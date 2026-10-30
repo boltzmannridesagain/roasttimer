@@ -92,8 +92,12 @@ export default function MealEditor({ meal, actions }) {
   const appliances = household ? household.appliances : []
   const chefs = meal.chefs.map((c) => ({ id: c.chef, name: c.name }))
   const [dishes, setDishes] = useState([])
+  const [templates, setTemplates] = useState([])
   const [choice, setChoice] = useState('')
-  useEffect(() => { get('dishes').then(setDishes) }, [])
+  useEffect(() => {
+    get('dishes').then(setDishes)
+    get('templates').then(setTemplates)
+  }, [])
   const groups = {}
   for (const d of dishes) (groups[d.category] = groups[d.category] || []).push(d)
 
@@ -107,6 +111,14 @@ export default function MealEditor({ meal, actions }) {
       <WhoIsCooking meal={meal} actions={actions} />
       <section>
         <h3>Dishes</h3>
+        {templates.length > 0 && (
+          <div className="templates">
+            <span className="muted">Start from:</span>
+            {templates.map((t) => (
+              <button key={t.id} title={t.description} onClick={() => actions.applyTemplate(t.id)}>{t.name}</button>
+            ))}
+          </div>
+        )}
         {meal.dishes.map((d) => <DishCard key={d.id} dish={d} actions={actions} skills={skills} appliances={appliances} chefs={chefs} />)}
         <form className="add-dish" onSubmit={(e) => { e.preventDefault(); if (choice) actions.addDish(Number(choice)); setChoice('') }}>
           <select value={choice} onChange={(e) => setChoice(e.target.value)} aria-label="Dish to add">

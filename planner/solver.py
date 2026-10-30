@@ -15,6 +15,7 @@ from ortools.sat.python import cp_model
 from .types import PlanInput, Step
 
 WAIT_WEIGHT = 10
+SAME_UNIT_GAP = 10  # Minutes: a follow-on step this soon after stays in the same oven.
 KIND_NAMES = {'oven': 'an oven', 'hob': 'a hob', 'microwave': 'a microwave', 'other': 'that appliance'}
 
 
@@ -101,6 +102,7 @@ def _no_appliance_problem(step: Step, data: PlanInput):
 MAX_DELAY = 240
 DELAY_WEIGHT = 1000  # Per minute late. Serving late is worse than...
 OVER_WEIGHT = 100  # ...a minute of food waiting longer than it should (it can be kept warm).
+MINOR_OVER = 5  # Minutes over that are worth a mention but not a warning of their own.
 DIAGNOSE_TIME = 2.0
 
 # What to relax, one at a time, to find out what's stopping a plan, and how to say so.
@@ -152,13 +154,22 @@ def solve(data: PlanInput):
             suggestion=f'Serve {result["delay"]} minutes later, or change what\'s causing it.'))
     else:
         result['status'] = 'stretched'
+    minor = []
     for t in result['tasks']:
-        if t['over']:
+        if t['over'] > MINOR_OVER:
             what = 'before serving' if t['final'] else 'before the next step'
             problems.append(Problem(
                 'wait', f'{t["dish_name"]}: "{t["name"]}" would be ready {t["wait"]} minutes {what}, '
                         f'{t["over"]} longer than it should wait.', [t['step']],
                 'Keep it warm, or change what\'s causing the squeeze.'))
+        elif t['over']:
+            minor.append(t)
+    if minor:
+        names = sorted({t['dish_name'].lower() for t in minor})
+        listed = ', '.join(names[:-1]) + f' and {names[-1]}' if len(names) > 1 else names[0]
+        problems.append(Problem(
+            'wait', f'A few things wait a little longer than ideal (up to {max(t["over"] for t in minor)} minutes '
+                    f'more): {listed}.', [t['step'] for t in minor], 'Keep them warm; it won\'t spoil anything.'))
     result['problems'] = problems + causes
     result['explanation'] = explain(result, data)
     return result
@@ -351,12 +362,13 @@ class _Model:
                     for b in steps[i + 1:]:
                         if temps_clash(a, b, data.temp_tolerance):
                             m.AddNoOverlap([self.on_unit[a.id][unit_id][1], self.on_unit[b.id][unit_id][1]])
-        # A step that follows straight on from another on the same kind of appliance stays on the same unit
-        # (Yorkshire pudding tins heated, then the batter goes in).
+        # A step that follows on within a few minutes from another on the same kind of appliance stays on the
+        # same unit (Yorkshire pudding tins heated, then the batter goes in; beef seared, then roasted).
         for step in data.steps:
             for link in step.after:
                 prev = self.steps[link.step]
-                if link.max_gap == 0 and step.appliance_kind and step.appliance_kind == prev.appliance_kind:
+                if (link.max_gap is not None and link.max_gap <= SAME_UNIT_GAP and step.appliance_kind
+                        and step.appliance_kind == prev.appliance_kind):
                     for unit_id, (present, _) in self.on_unit[step.id].items():
                         prev_on = self.on_unit[prev.id].get(unit_id)
                         if prev_on is None:

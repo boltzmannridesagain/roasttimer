@@ -50,3 +50,13 @@ Choices made while building, with the reason for each. Chris made the ones marke
 32. **Compromise plans are solved in two stages** (least lateness and over-waiting, then the rest). Doing both at once took 10 seconds and still found a worse plan. Two stages took 3 seconds and proved it the best. One solver thread was faster than eight here, and keeps plans repeatable.
 33. **Explanation facts come from the scheduler, sentences from the app.** The scheduler knows minutes-before-serving; the app turns those into clock times ("Start at 15:23…"). The chat can use the same facts.
 34. **Moving a step in the plan fixes its start time** (the same "fixed start" as in Edit meal). It's the simplest way to keep a hand edit: the plan works around it until you unfix it.
+
+## Phase 4
+
+35. **Recipe data lives in code** (`recipes/library.py`) and is loaded into the database on start-up, matched by key, updating steps in place. It can be reviewed in git like any other change, and meals that copied a step keep their link to it.
+36. **Timings follow standard UK guidance** (BBC Good Food-style times per 450 g, fan oven), stated in the library's notes. Beef is "medium" and lamb "medium"; the dish tips say how to adjust for rare or well done, and anyone can make their own version.
+37. **Ingredient amounts are per unit of the dish's quantity** (per gram of potatoes, per Yorkshire pudding), not per person, so they follow any quantity change including hand edits. Each ingredient rounds up to a sensible step (25 g of butter, whole eggs).
+38. **Standard dishes are read-only; "Make my own version" copies.** Library updates can then never overwrite your changes, and your changes never affect anyone else. Copies remember which standard dish they came from.
+39. **Templates add dishes in library order** (meat, potatoes, veg, Yorkshires, gravy), skipping dishes already in the meal. A template only renames a meal still called the default "Roast dinner".
+40. **Small over-waits are grouped.** With one cook, a big roast often needs several dishes to wait a few minutes longer than ideal. Listing each was noise, so up to 5 minutes over goes in one line.
+41. **One cook doing a full roast for 6 gets a "stretched" plan.** That's honest: it's a lot of last-hour work for one person. The plan still works on time, and it names a second cook as the fix. I didn't loosen holding times further to hide it.

@@ -104,3 +104,20 @@ Under the start time, the plan explains itself:
 ## Moving a step yourself
 
 In the plan's **Step by step** list, choose **Move** next to any step, pick a time and choose **Fix here**. The step stays at that time and everything else is planned around it. It's marked **fixed time**. Choose **Unfix** to let the plan decide again.
+
+## Recipes
+
+Go to **Recipes** to see every dish. There are 18 standard ones (roasts, potatoes, vegetables, Yorkshires, gravy, stuffing, pigs in blankets) plus any of your own, marked **yours**.
+
+- **Standard dishes** show their steps, times and what to buy. Times for meat follow the weight: a bigger chicken roasts longer, and a very big order is cooked as two pieces side by side.
+- **Make my own version** copies a standard dish so you can change anything: how much per person, every step and how its time grows with the amount, and the shopping ingredients.
+- **+ New dish** starts one from scratch. Give it a category, say what it's measured in (grams, ml or items) and how much per person, then add its steps and ingredients.
+- Your dishes appear in the **Add a dish…** list in every meal. Other people can't see them.
+
+## Starting from a template
+
+In **Edit meal**, under **Dishes**, choose a **Start from** button (Roast chicken dinner, Roast beef dinner, Roast lamb dinner, Roast pork dinner). It adds that meal's usual dishes for your number of people. Dishes you've already added aren't doubled.
+
+## Shopping list
+
+The **Shopping** tab on a meal lists everything to buy for its dishes and quantities. Amounts are added up across dishes and rounded up. Each item says which dishes it's for. Tick things off as you go, or **Print** it.

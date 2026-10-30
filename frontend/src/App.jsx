@@ -4,6 +4,8 @@ import Meals from './pages/Meals.jsx'
 import MealPage from './pages/MealPage.jsx'
 import Kitchen from './pages/Kitchen.jsx'
 import Chefs from './pages/Chefs.jsx'
+import Recipes from './pages/Recipes.jsx'
+import DishPage from './pages/DishPage.jsx'
 
 function Account() {
   const { household } = useHousehold()
@@ -36,6 +38,7 @@ export default function App() {
           <NavLink to="/" end>Meals</NavLink>
           <NavLink to="/kitchen">Kitchen</NavLink>
           <NavLink to="/chefs">Chefs</NavLink>
+          <NavLink to="/recipes">Recipes</NavLink>
         </nav>
         <Account />
       </header>
@@ -45,6 +48,8 @@ export default function App() {
           <Route path="/meals/:mealId/*" element={<MealPage />} />
           <Route path="/kitchen" element={<Kitchen />} />
           <Route path="/chefs" element={<Chefs />} />
+          <Route path="/recipes" element={<Recipes />} />
+          <Route path="/recipes/:dishId" element={<DishPage />} />
           <Route path="*" element={<p className="page">Page not found.</p>} />
         </Routes>
       </main>

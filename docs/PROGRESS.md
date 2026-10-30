@@ -152,3 +152,48 @@ A running log of what's been built, phase by phase, and how it was tested. Newes
   - Named causes: "more hands-on work than the people cooking can do" and "not enough room in the oven".
   - Adding a second cook leaves only the oven-room cause.
   - It plans in about 4–5 seconds.
+
+## Phase 4: the recipe library (2026-10-30)
+
+**Built**
+- **18 standard dishes**: roast chicken, beef, lamb and pork; roast and mashed potatoes; carrots, roast parsnips, broccoli, Brussels sprouts, peas, green beans, cauliflower cheese; Yorkshire puddings; gravy (from the meat juices, or from granules); sage and onion stuffing; pigs in blankets.
+- **Portions per person**, rounded up, with a minimum (never less than a small chicken).
+- **Cooking time by weight.** Joints follow standard UK guidance:
+  - chicken 20 minutes per 450 g + 20
+  - beef seared 20 minutes hot, then 15 minutes per 450 g for medium
+  - lamb 40 minutes per kg + 20
+  - pork: a crackling blast, then 50 minutes per kg
+  Prep scales too: peeling 1 kg of potatoes takes 17 minutes, 3 kg take 41.
+- **Big joints are cooked as pieces side by side.** 3 kg of chicken is two 1.5 kg birds, roasted for the time of one.
+- **Beef and pork use two oven temperatures** (sear or crackle hot, then roast lower). The plan reminds you to turn the oven down, and keeps the joint in the same oven.
+- **Four meal templates**: roast chicken, beef, lamb and pork dinners. In Edit meal, "Start from" adds a template's dishes for the number of people, skipping any already there.
+- **Shopping list** (a Shopping tab on each meal). Every dish's ingredients at its quantity, added up across dishes (potatoes for roasties and mash together) and rounded up. It shows which dishes each item is for, with tick boxes and a print button.
+- **Your own dishes.** A Recipes section lists standard dishes and your own:
+  - Standard dishes are read-only; **Make my own version** copies one with its steps and ingredients.
+  - Your own dishes can be edited completely: portions, pieces, every step (including how the time scales: per kg, per item, or per kg of one piece) and the shopping ingredients.
+  - Or start a **New dish** from scratch.
+  - Other households can't see your dishes.
+- Tidier warnings. Over-waits of 5 minutes or less are grouped into one line ("A few things wait a little longer than ideal…"). Only bigger ones get a warning each.
+- Realism fixes found while testing:
+  - Yorkshire tins can sit in the hot oven up to 10 minutes before the batter goes in. With the batter required the instant the oil was hot, one cook carving at that moment broke the plan.
+  - Any step that follows another on the same appliance within 10 minutes stays in the same oven.
+
+**Tested**
+- Back end: 79 tests (12 new):
+  - portions and rounding
+  - chicken time by weight (1.5 kg is 86 min; 2.25 kg is 119)
+  - pieces side by side
+  - prep scaling
+  - beef seared then turned down in the same oven
+  - templates (and not adding twice)
+  - shopping list sums and rounding
+  - standard dishes protected; copies editable
+  - a from-scratch dish in a meal with its shopping list
+  - privacy between households
+  - **every standard dish plans on its own for 4**
+  - **every template plans for 6 with one cook, without serving late**
+- Front end: 19 tests (a standard dish read-only with its weight-based time and copying it; editing your own dish; the shopping list). Builds cleanly.
+- Live check, every template for 6 with one cook in the default kitchen:
+  - The lamb dinner plans cleanly.
+  - Chicken, beef and pork are "stretched". The cause named is "more hands-on work than the people cooking can do"; a second cook fixes it.
+  - Each plans in under 2 seconds.

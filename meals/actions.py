@@ -286,3 +286,24 @@ def remove_meal_chef(meal, chef_id):
     if not deleted:
         raise NotFound('Chef in this meal')
     touch(meal)
+
+
+@transaction.atomic
+def apply_template(meal, template_id):
+    """Adds a meal template's dishes (any not already in the meal), at quantities for the number of people."""
+    from django.db.models import Q
+
+    from recipes.models import MealTemplate
+
+    template = MealTemplate.objects.filter(Q(household=None) | Q(household=meal.household), id=template_id).first()
+    if template is None:
+        raise NotFound('Meal template')
+    present = set(meal.dishes.values_list('dish_id', flat=True))
+    added = []
+    for dish in template.dishes.all().order_by('order'):
+        if dish.id not in present:
+            added.append(add_dish(meal, dish.id))
+    if template.name and meal.name == 'Roast dinner':
+        meal.name = template.name
+        meal.save(update_fields=['name'])
+    return added

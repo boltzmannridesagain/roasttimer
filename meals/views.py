@@ -3,6 +3,7 @@ from core.api import HouseholdView, ok
 from . import actions
 from .planning import build_plan
 from .serialize import meal_dict, meal_summary
+from .shopping import shopping_list
 
 
 class MealList(HouseholdView):
@@ -84,3 +85,15 @@ class MealChefDetail(HouseholdView):
         meal = actions.get_meal(self.household, meal_id)
         actions.remove_meal_chef(meal, chef_id)
         return ok(meal_dict(meal))
+
+
+class MealTemplateApply(HouseholdView):
+    def post(self, request, meal_id):
+        meal = actions.get_meal(self.household, meal_id)
+        actions.apply_template(meal, request.data.get('template'))
+        return ok(meal_dict(meal))
+
+
+class MealShopping(HouseholdView):
+    def get(self, request, meal_id):
+        return ok(shopping_list(actions.get_meal(self.household, meal_id)))
