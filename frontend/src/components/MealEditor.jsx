@@ -3,6 +3,7 @@ import { get } from '../lib/api.js'
 import { useHousehold } from '../lib/household.jsx'
 import { toLocalInput } from '../lib/time.js'
 import { Field, Select } from './Field.jsx'
+import WhoIsCooking from './WhoIsCooking.jsx'
 
 const KINDS = [['', 'No appliance'], ['oven', 'Oven'], ['hob', 'Hob'], ['microwave', 'Microwave'], ['other', 'Other']]
 export const CATEGORY = { meat: 'Meat', potatoes: 'Potatoes', veg: 'Vegetables', yorkshire: 'Yorkshire puddings', sauce: 'Gravy and sauces', side: 'Sides' }
@@ -12,7 +13,7 @@ function applianceOptions(appliances) {
   return [...KINDS, ...specific]
 }
 
-function StepRow({ step, edit, remove, skills, appliances }) {
+function StepRow({ step, edit, remove, skills, appliances, chefs }) {
   const set = (field) => (value) => edit(step.id, { [field]: value })
   const applianceValue = step.pinned_appliance ? `id:${step.pinned_appliance}` : (step.appliance_kind || '')
   function setAppliance(value) {
@@ -45,6 +46,8 @@ function StepRow({ step, edit, remove, skills, appliances }) {
         )}
       </td>
       <td className="num"><Field type="number" min="0" value={step.hold_after} onSave={set('hold_after')} label="Can wait (minutes)" data-bare /></td>
+      <td><Select value={step.pinned_chef ? String(step.pinned_chef) : ''} onSave={(v) => edit(step.id, { pinned_chef: v ? Number(v) : null })}
+        label="Who does it" options={[['', 'Whoever is free'], ...chefs.map((c) => [String(c.id), c.name])]} /></td>
       <td>
         <Field type="datetime-local" value={step.pinned_start ? toLocalInput(step.pinned_start) : ''}
           onSave={(v) => edit(step.id, { pinned_start: v || null })} label="Fixed start time" data-bare />
@@ -54,7 +57,7 @@ function StepRow({ step, edit, remove, skills, appliances }) {
   )
 }
 
-function DishCard({ dish, actions, skills, appliances }) {
+function DishCard({ dish, actions, skills, appliances, chefs }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="dish-card">
@@ -71,10 +74,10 @@ function DishCard({ dish, actions, skills, appliances }) {
         <div className="steps-wrap">
           <table className="steps">
             <thead>
-              <tr><th>Step</th><th>Minutes</th><th>Hands-on</th><th>Skill</th><th>Appliance</th><th>Oven °C (fan)</th><th>Can wait</th><th>Fixed start</th><th /></tr>
+              <tr><th>Step</th><th>Minutes</th><th>Hands-on</th><th>Skill</th><th>Appliance</th><th>Oven °C (fan)</th><th>Can wait</th><th>Who</th><th>Fixed start</th><th /></tr>
             </thead>
             <tbody>
-              {dish.steps.map((s) => <StepRow key={s.id} step={s} edit={actions.step} remove={actions.removeStep} skills={skills} appliances={appliances} />)}
+              {dish.steps.map((s) => <StepRow key={s.id} step={s} edit={actions.step} remove={actions.removeStep} skills={skills} appliances={appliances} chefs={chefs} />)}
             </tbody>
           </table>
           <button className="link" onClick={() => actions.addStep(dish.id, { name: 'New step', duration: 10 })}>+ Add a step</button>
@@ -87,6 +90,7 @@ function DishCard({ dish, actions, skills, appliances }) {
 export default function MealEditor({ meal, actions }) {
   const { skills, household } = useHousehold()
   const appliances = household ? household.appliances : []
+  const chefs = meal.chefs.map((c) => ({ id: c.chef, name: c.name }))
   const [dishes, setDishes] = useState([])
   const [choice, setChoice] = useState('')
   useEffect(() => { get('dishes').then(setDishes) }, [])
@@ -100,9 +104,10 @@ export default function MealEditor({ meal, actions }) {
         <Field label="Serve at" type="datetime-local" value={toLocalInput(meal.serve_at)} onSave={(v) => actions.meal({ serve_at: v })} />
         <Field label="People" type="number" min="1" max="50" value={meal.guests} onSave={(v) => actions.meal({ guests: v })} />
       </section>
+      <WhoIsCooking meal={meal} actions={actions} />
       <section>
         <h3>Dishes</h3>
-        {meal.dishes.map((d) => <DishCard key={d.id} dish={d} actions={actions} skills={skills} appliances={appliances} />)}
+        {meal.dishes.map((d) => <DishCard key={d.id} dish={d} actions={actions} skills={skills} appliances={appliances} chefs={chefs} />)}
         <form className="add-dish" onSubmit={(e) => { e.preventDefault(); if (choice) actions.addDish(Number(choice)); setChoice('') }}>
           <select value={choice} onChange={(e) => setChoice(e.target.value)} aria-label="Dish to add">
             <option value="">Add a dish…</option>

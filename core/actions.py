@@ -67,3 +67,58 @@ def _apply(appliance, data):
         appliance.is_fan = bool(data['is_fan'])
     if 'max_temp' in data:
         appliance.max_temp = as_int(data['max_temp'], 'max_temp', 100, 350, 'maximum temperature')
+
+
+def get_chef(household, chef_id):
+    chef = household.chefs.filter(id=chef_id).first()
+    if chef is None:
+        raise NotFound('Chef')
+    return chef
+
+
+def _skills(household, keys):
+    from django.db.models import Q
+
+    from .models import Skill
+
+    if keys is None:
+        return list(Skill.objects.filter(Q(household=None) | Q(household=household)))
+    if not isinstance(keys, (list, tuple)):
+        raise ActionError('Skills must be a list', 'skills')
+    found = {s.key: s for s in Skill.objects.filter(Q(household=None) | Q(household=household), key__in=keys)}
+    missing = [k for k in keys if k not in found]
+    if missing:
+        raise ActionError(f'There is no skill called "{missing[0]}"', 'skills')
+    return list(found.values())
+
+
+@transaction.atomic
+def add_chef(household, data):
+    """A new chef. Without a list of skills they can do everything."""
+    from .models import Chef
+
+    order = (household.chefs.aggregate(m=Max('order'))['m'] or 0) + 1
+    chef = Chef.objects.create(household=household, name=as_text(data.get('name'), 'name', 60), order=order,
+                               notes=as_text(data.get('notes'), 'notes', 200, required=False))
+    chef.skills.set(_skills(household, data.get('skills')))
+    _stale_meals(household)
+    return chef
+
+
+@transaction.atomic
+def update_chef(chef, data):
+    if 'name' in data:
+        chef.name = as_text(data['name'], 'name', 60)
+    if 'notes' in data:
+        chef.notes = as_text(data['notes'], 'notes', 200, required=False)
+    chef.save()
+    if 'skills' in data:
+        chef.skills.set(_skills(chef.household, data['skills']))
+    _stale_meals(chef.household)
+    return chef
+
+
+def remove_chef(chef):
+    household = chef.household
+    chef.delete()
+    _stale_meals(household)

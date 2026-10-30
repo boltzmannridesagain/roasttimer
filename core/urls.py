@@ -7,4 +7,6 @@ urlpatterns = [
     path('skills', views.SkillList.as_view()),
     path('appliances', views.ApplianceList.as_view()),
     path('appliances/<int:appliance_id>', views.ApplianceDetail.as_view()),
+    path('chefs', views.ChefList.as_view()),
+    path('chefs/<int:chef_id>', views.ChefDetail.as_view()),
 ]

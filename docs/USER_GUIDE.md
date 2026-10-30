@@ -59,3 +59,27 @@ The plan's step list shows which oven or ring each step uses, and at what temper
 Recipe temperatures are for a **fan oven**. If yours is conventional, Roast Timer adds 20°C for you.
 
 To make one step use a particular appliance (say the small top oven), open the dish in **Edit meal** and choose that appliance in the step's **Appliance** column.
+
+## Chefs
+
+Go to **Chefs** to list everyone who might cook. A new household starts with one chef, "You", who can do everything.
+
+- **Add a chef** by typing their name and choosing **+ Add chef**.
+- **Tick what each chef can and will do**: peeling, chopping, slicing, mixing, hob cooking, handling the oven, gravy and sauces, carving. Only ticked jobs are given to them.
+- **Notes** are just for you, e.g. "hates peeling sprouts".
+
+### Who's cooking a meal, and when they're free
+
+In **Edit meal**, under **Who's cooking**:
+- Tick the chefs cooking this meal. Everyone is ticked on a new meal.
+- Each ticked chef is free the whole time unless you say otherwise. Choose **+ Only free at certain times**, then set **from** and/or **to**. Add several times if someone pops out and comes back.
+
+To make one particular person do a step, open the dish and choose them in the step's **Who** column.
+
+### How jobs are shared out
+
+Each step says whether someone is needed the **whole time** (peeling) or just at the **start and end** (roasting, where someone puts it in and takes it out, and maybe turns it halfway). While something roasts, its cook is free for other jobs.
+
+Nobody is ever given two hands-on jobs at once, a job they can't do, or a job when they're not around. Work is shared as evenly as the skills allow.
+
+The plan page shows **Who does what**: each chef's own list in time order. "(start)", "(check)" and "(finish)" say which part of a longer step it is.

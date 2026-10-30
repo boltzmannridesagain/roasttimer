@@ -4,7 +4,10 @@ from collections import defaultdict
 from django.utils import timezone
 
 from planner.solver import solve
-from planner.types import ApplianceUnit, Link, PlanInput, Step
+from django.utils.dateparse import parse_datetime
+
+from planner.solver import Problem, _impossible
+from planner.types import ApplianceUnit, Chef, Link, PlanInput, Step
 
 from .models import Meal, MealStep
 
@@ -48,7 +51,8 @@ def plan_input(meal: Meal, now=None) -> PlanInput:
                 oven_steps[md.category].append(s.id)
             steps.append(Step(
                 id=str(s.id), dish=str(md.id), dish_name=md.name, name=s.name, duration=s.duration,
-                skill=s.skill.key if s.skill else None, appliance_kind=s.appliance_kind or None,
+                skill=s.skill.key if s.skill else None, skill_name=s.skill.name.lower() if s.skill else None,
+                appliance_kind=s.appliance_kind or None,
                 appliance=str(s.pinned_appliance_id) if s.pinned_appliance_id else None,
                 trays=s.trays, temp_min=s.temp_min, temp_max=s.temp_max, attention=attention_for(s),
                 hold_after=s.hold_after,
@@ -61,8 +65,23 @@ def plan_input(meal: Meal, now=None) -> PlanInput:
         category = meal_steps[int(step.id)].waits_for_category
         if category:
             step.after += [Link(str(i)) for i in oven_steps.get(category, []) if str(i) != step.id]
-    return PlanInput(steps=steps, units=appliance_units(meal.household),
+    return PlanInput(steps=steps, units=appliance_units(meal.household), chefs=meal_chefs(meal),
                      now=minutes_from_serve(meal, now) if now else None)
+
+
+def meal_chefs(meal):
+    chefs = []
+    for mc in meal.meal_chefs.select_related('chef').prefetch_related('chef__skills'):
+        windows = None
+        if mc.windows:
+            windows = []
+            for w in mc.windows:
+                start = minutes_from_serve(meal, parse_datetime(w['from'])) if w.get('from') else -24 * 60
+                end = minutes_from_serve(meal, parse_datetime(w['to'])) if w.get('to') else 24 * 60
+                windows.append((start, end))
+        chefs.append(Chef(id=str(mc.chef_id), name=mc.chef.name, skills={s.key for s in mc.chef.skills.all()},
+                          windows=windows))
+    return chefs
 
 
 def appliance_units(household):
@@ -84,7 +103,12 @@ def appliance_units(household):
 
 
 def build_plan(meal: Meal, now=None):
-    result = solve(plan_input(meal, now=now))
+    data = plan_input(meal, now=now)
+    if data.steps and not data.chefs:
+        result = _impossible([Problem('chef', 'Nobody is cooking this meal yet.',
+                                      suggestion='Add at least one chef to the meal.')])
+    else:
+        result = solve(data)
     result['serve_at'] = timezone.localtime(meal.serve_at).isoformat()
     meal.plan = result
     meal.plan_stale = False

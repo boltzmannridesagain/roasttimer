@@ -31,3 +31,13 @@ Choices made while building, with the reason for each. Chris made the ones marke
 ## Model change (during phase 2)
 
 21. **The chat uses Claude Haiku 5.5 instead of GPT-6 Luna** **(Chris)**. It runs on Bedrock's EU route (`eu.anthropic.claude-haiku-5-5`, eu-west-1), so requests stay in Europe, which Luna's global-only route couldn't do. The connection code is unchanged (Converse API); only the `LLM_MODEL` setting moved, and Luna can be switched back with one line in `.env`. Price is similar ($0.11 per million tokens in, $0.55 out). The $2 test budget still applies.
+
+## Phase 2
+
+22. **Free times belong to the meal, not the chef.** "Sam can't get here until 6" is about tonight. A chef's skills are kept with the chef because they rarely change. A chef with no windows is free throughout.
+23. **Free times can be clock times on the day.** "17:00" means 5pm on the day of the meal. It's what people (and the chat) naturally say. Full date-times also work, for meals that run past midnight.
+24. **Each hands-on moment can go to a different chef.** One person can put the chicken in and another take it out. That matches how kitchens work and gives the scheduler more room.
+25. **Hands-on moments are exclusive.** A chef does one hands-on thing at a time, even a 2-minute one. It keeps plans realistic and readable. The cost is that a lone cook's last 20 minutes get crowded, which showed up straight away.
+26. **Holding times were relaxed to real-world values rather than making the scheduler looser.** Gravy, carved meat, roast potatoes and boiled veg all keep warm for longer than I'd first allowed. The rules stay strict, and the data now says what really can wait. Every one of these can be changed per meal in the editor.
+27. **"Fair" means the busiest chef is as little busy as possible.** It comes after the two more important goals (least waiting, latest start), so it never makes the food worse. It just stops one person getting everything when two could share.
+28. **Removing a chef from the household removes them from every meal.** A chef removed from just one meal stays in the household.

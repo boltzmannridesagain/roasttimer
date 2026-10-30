@@ -68,3 +68,44 @@ A running log of what's been built, phase by phase, and how it was tested. Newes
   - potatoes in at 17:10 with the oven up to 180°C
   - chicken out at 17:28 and the oven up to 210°C for the Yorkshires and stuffing
   - everything ready at 18:00
+
+## Phase 2: chefs (2026-10-30)
+
+**Built**
+- Chef edits (`core/actions.py`) and API: add, rename, remove, tick skills, add notes. A chef added without a skills list can do everything.
+- **Who's cooking each meal.** New meals include every chef. Chefs can be taken off a meal or added back, with the times they're free: any number of from/to windows, given as clock times on the day ("17:00") or full date-times. No windows means free throughout.
+- The scheduler gives every hands-on moment to exactly one chef. That chef has the skill, is free at that time, and isn't doing anything else hands-on. Hands-off time is free: while the chicken roasts, its cook can peel potatoes. Mostly hands-off steps have up to three hands-on moments: start, a check halfway (turning the potatoes) and finish. Each can go to a different chef.
+- A step can be given to one particular chef.
+- **Fair sharing.** Among equally good plans, the scheduler picks the one where the busiest chef is least busy.
+- **Each chef's own list in the plan:** their jobs in order, which part of a step it is (start, check, finish) and their hands-on minutes.
+- **Plain problems:**
+  - "needs someone who can do carving, and nobody cooking can"
+  - "is given to Alex, who can't do carving"
+  - "Nobody is cooking this meal yet"
+- **Front end.**
+  - A Chefs page: names, skill tick boxes, notes.
+  - "Who's cooking" in the meal editor, with free times.
+  - A "Who" column for each step.
+  - "Who does what" next to the step list in the plan.
+- **Recipe holding times made realistic.** With one cook, a 4-person roast came out impossible: too many last-minute jobs in the final 20 minutes. I took one dish out at a time and relaxed one rule at a time to find the squeeze. The fixes:
+  - gravy can wait 45 minutes (keep warm)
+  - carved meat 30 minutes under foil
+  - roast potatoes 20 minutes, kept warm at the bottom of the oven
+  - Yorkshires 5 minutes
+  - boiled veg 10 minutes
+
+**Tested**
+- Back end: 54 tests (17 new):
+  - one chef never doing two hands-on things at once
+  - two chefs in parallel
+  - hands-off time freeing the cook (peeling during roasting without starting earlier)
+  - skills deciding who does what
+  - missing skills explained
+  - free times respected (a late arrival only gets late jobs)
+  - steps given to a chef, including to one without the skill
+  - work shared evenly
+  - the chef and meal-chef API, including clock-time windows and their checks
+- Front end: 13 tests (ticking skills saves, adding a chef, each chef's list with clock times and parts). Builds cleanly.
+- Live check: a roast for 6 with "You" (all skills) and Sam (peel, chop, hob; arrives at 17:00). It plans in 0.03 s:
+  - You start at 15:23 and do the meat, potatoes, Yorkshires, stuffing, gravy and carving: 131 minutes hands-on.
+  - Sam does the carrots and broccoli from 17:29: 26 minutes.

@@ -20,6 +20,7 @@ class Step:
     name: str
     duration: int
     skill: str | None = None
+    skill_name: str | None = None  # For messages: "Peeling" rather than "peel".
     appliance_kind: str | None = None
     appliance: str | None = None  # A specific appliance id this step must use.
     trays: int = 1

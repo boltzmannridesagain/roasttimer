@@ -227,3 +227,62 @@ def _chef(household, chef_id):
     if chef is None:
         raise NotFound('Chef')
     return chef
+
+
+def parse_window_time(meal, value, field):
+    """A window edge: an ISO date-time, or a clock time like "17:30" on the day of the meal. None = open."""
+    from datetime import datetime, time
+
+    from django.utils import timezone
+
+    if value in (None, ''):
+        return None
+    text = str(value).strip()
+    if len(text) <= 5 and ':' in text:
+        try:
+            hours, minutes = (int(x) for x in text.split(':'))
+            clock = time(hours, minutes)
+        except ValueError:
+            raise ActionError(f'"{text}" isn\'t a time like 17:30', field)
+        serve_day = timezone.localtime(meal.serve_at).date()
+        return timezone.make_aware(datetime.combine(serve_day, clock))
+    return as_datetime(text, field, 'time')
+
+
+def clean_windows(meal, windows):
+    if windows in (None, ''):
+        return []
+    if not isinstance(windows, list):
+        raise ActionError('Free times must be a list of {"from", "to"} times', 'windows')
+    out = []
+    for w in windows:
+        if not isinstance(w, dict):
+            raise ActionError('Each free time needs a "from" and/or a "to"', 'windows')
+        start = parse_window_time(meal, w.get('from'), 'windows')
+        end = parse_window_time(meal, w.get('to'), 'windows')
+        if start is None and end is None:
+            continue
+        if start and end and end <= start:
+            raise ActionError('A free time must end after it starts', 'windows')
+        out.append({'from': start.isoformat() if start else None, 'to': end.isoformat() if end else None})
+    return out
+
+
+@transaction.atomic
+def set_meal_chef(meal, chef_id, windows=None):
+    """Adds a chef to the meal (or updates them) with the times they're free. No windows = free throughout."""
+    chef = _chef(meal.household, chef_id)
+    if chef is None:
+        raise ActionError('Choose a chef', 'chef')
+    mc, _ = MealChef.objects.get_or_create(meal=meal, chef=chef)
+    mc.windows = clean_windows(meal, windows)
+    mc.save()
+    touch(meal)
+    return mc
+
+
+def remove_meal_chef(meal, chef_id):
+    deleted, _ = MealChef.objects.filter(meal=meal, chef_id=chef_id).delete()
+    if not deleted:
+        raise NotFound('Chef in this meal')
+    touch(meal)

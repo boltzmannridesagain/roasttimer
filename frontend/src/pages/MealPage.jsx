@@ -45,6 +45,8 @@ export function useMeal(mealId) {
     step: (id, data) => run(() => patch(`meal-steps/${id}`, data)),
     removeStep: (id) => run(() => del(`meal-steps/${id}`)),
     replan: () => run(() => post(`meals/${mealId}/plan`)),
+    setChef: (chef, windows) => run(() => post(`meals/${mealId}/chefs`, { chef, windows })),
+    removeChef: (chef) => run(() => del(`meals/${mealId}/chefs/${chef}`)),
     set: setMeal,
   }
   return { meal, error, busy, actions, setError }

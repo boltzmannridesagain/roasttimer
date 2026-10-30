@@ -7,6 +7,8 @@ urlpatterns = [
     path('meals/<int:meal_id>', views.MealDetail.as_view()),
     path('meals/<int:meal_id>/dishes', views.MealDishes.as_view()),
     path('meals/<int:meal_id>/plan', views.MealPlan.as_view()),
+    path('meals/<int:meal_id>/chefs', views.MealChefs.as_view()),
+    path('meals/<int:meal_id>/chefs/<int:chef_id>', views.MealChefDetail.as_view()),
     path('meal-dishes/<int:meal_dish_id>', views.MealDishDetail.as_view()),
     path('meal-dishes/<int:meal_dish_id>/steps', views.MealDishSteps.as_view()),
     path('meal-steps/<int:step_id>', views.MealStepDetail.as_view()),

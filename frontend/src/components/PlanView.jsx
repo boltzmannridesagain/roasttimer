@@ -1,5 +1,6 @@
 import Gantt from './Gantt.jsx'
 import Timeline from './Timeline.jsx'
+import ChefLists from './ChefLists.jsx'
 import { clockAt, duration } from '../lib/time.js'
 
 export function PlanSummary({ plan }) {
@@ -35,7 +36,16 @@ export default function PlanView({ meal }) {
     <div className="plan">
       <PlanSummary plan={plan} />
       <div className="gantt-wrap"><Gantt meal={meal} plan={plan} /></div>
-      <Timeline plan={plan} />
+      <div className="plan-columns">
+        <div>
+          <h3>Step by step</h3>
+          <Timeline plan={plan} />
+        </div>
+        <div>
+          <h3>Who does what</h3>
+          <ChefLists plan={plan} />
+        </div>
+      </div>
     </div>
   )
 }

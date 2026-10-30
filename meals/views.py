@@ -70,3 +70,17 @@ class MealPlan(HouseholdView):
         meal = actions.get_meal(self.household, meal_id)
         build_plan(meal)
         return ok(meal_dict(meal))
+
+
+class MealChefs(HouseholdView):
+    def post(self, request, meal_id):
+        meal = actions.get_meal(self.household, meal_id)
+        actions.set_meal_chef(meal, request.data.get('chef'), request.data.get('windows'))
+        return ok(meal_dict(meal))
+
+
+class MealChefDetail(HouseholdView):
+    def delete(self, request, meal_id, chef_id):
+        meal = actions.get_meal(self.household, meal_id)
+        actions.remove_meal_chef(meal, chef_id)
+        return ok(meal_dict(meal))

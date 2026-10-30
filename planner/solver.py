@@ -2,9 +2,11 @@
 
 It's a constraint model solved with Google OR-Tools (CP-SAT). Each step is an interval of time. Rules
 (constraints) keep steps in order within a dish, make every dish ready by serving, stop appliances
-being overbooked (oven space, hob rings, the microwave) and only let dishes share an oven when their
-temperatures agree. Among the plans that follow every rule, it picks the one with the least food sitting
-around waiting, then the one that starts latest (so nobody starts cooking earlier than they need to).
+being overbooked (oven space, hob rings, the microwave), only let dishes share an oven when their
+temperatures agree, and give every hands-on moment to a chef who can do it, is free then, and isn't
+doing something else. Among the plans that follow every rule, it picks the one with the least food
+sitting around waiting, then the one that starts latest (so nobody starts cooking earlier than they
+need to), then the one that spreads the work most evenly between chefs.
 """
 from collections import defaultdict
 
@@ -58,7 +60,26 @@ def check_inputs(data: PlanInput):
         if step.appliance or step.appliance_kind:
             if not candidate_units(step, data):
                 problems.append(_no_appliance_problem(step, data))
+        if data.chefs and step.attention_segments() and not candidate_chefs(step, data):
+            problems.append(_no_chef_problem(step, data))
     return problems
+
+
+def candidate_chefs(step: Step, data: PlanInput):
+    return [c for c in data.chefs if c.can(step.skill) and (step.pinned_chef is None or c.id == step.pinned_chef)]
+
+
+def _no_chef_problem(step: Step, data: PlanInput):
+    label = f'{step.dish_name}: "{step.name}"'
+    if step.pinned_chef and not any(c.id == step.pinned_chef for c in data.chefs):
+        return Problem('chef', f'{label} is given to someone who isn\'t cooking this meal.', [step.id],
+                       'Choose someone else for this step, or add them to the meal.')
+    if step.pinned_chef:
+        name = next(c.name for c in data.chefs if c.id == step.pinned_chef)
+        return Problem('skill', f'{label} is given to {name}, who can\'t do {step.skill_name or step.skill}.',
+                       [step.id], f'Give it to someone else, or tick {step.skill_name or step.skill} for {name} in Chefs.')
+    return Problem('skill', f'{label} needs someone who can do {step.skill_name or step.skill}, and nobody cooking can.',
+                   [step.id], 'Tick that skill for one of the chefs, or add a chef who can.')
 
 
 def _no_appliance_problem(step: Step, data: PlanInput):
@@ -81,7 +102,7 @@ def solve(data: PlanInput):
         return _impossible(problems)
     if not data.steps:
         return {'status': 'planned', 'start': 0, 'tasks': [], 'problems': [], 'explanation': [], 'oven_settings': [],
-                'reminders': []}
+                'reminders': [], 'chefs': []}
 
     built = _Model(data)
     solver = cp_model.CpSolver()
@@ -112,11 +133,19 @@ class _Model:
             end = model.NewIntVar(data.earliest, horizon_end, f'end_{step.id}')
             self.interval[step.id] = model.NewIntervalVar(start, step.duration, end, f'step_{step.id}')
             self.start[step.id], self.end[step.id] = start, end
+        self.seg_chef = {}  # (step id, segment index) -> chef id -> presence literal
+        self.load = []
         self._timing()
         self._appliances()
+        self._chefs()
         first = model.NewIntVar(data.earliest, 0, 'first_start')
         model.AddMinEquality(first, list(self.start.values()))
-        model.Minimize(WAIT_WEIGHT * sum(self.waits) - first)
+        objective = WAIT_WEIGHT * sum(self.waits) - first
+        if self.load:
+            busiest = model.NewIntVar(0, 24 * 60, 'busiest_chef')
+            model.AddMaxEquality(busiest, self.load)
+            objective += busiest
+        model.Minimize(objective)
 
     def _timing(self):
         m, data = self.model, self.data
@@ -180,12 +209,49 @@ class _Model:
                         else:
                             m.Add(present == prev_on[0])
 
+    def _chefs(self):
+        """Every hands-on moment goes to exactly one chef who has the skill and is free; nobody does two at once."""
+        m, data = self.model, self.data
+        if not data.chefs:
+            return
+        busy = defaultdict(list)
+        minutes = defaultdict(list)
+        for step in data.steps:
+            allowed = candidate_chefs(step, data)
+            for k, (off, mins) in enumerate(step.attention_segments()):
+                literals = {}
+                for chef in allowed:
+                    present = m.NewBoolVar(f'chef_{step.id}_{k}_{chef.id}')
+                    start = self.start[step.id] + off
+                    busy[chef.id].append(m.NewOptionalIntervalVar(start, mins, start + mins, present,
+                                                                  f'hands_{step.id}_{k}_{chef.id}'))
+                    minutes[chef.id].append(mins * present)
+                    literals[chef.id] = present
+                m.AddExactlyOne(literals.values())
+                self.seg_chef[(step.id, k)] = literals
+        for chef in data.chefs:
+            intervals = busy[chef.id] + [
+                m.NewIntervalVar(a, b - a, b, f'away_{chef.id}_{a}') for a, b in unavailable(chef, data)
+            ]
+            if len(intervals) > 1:
+                m.AddNoOverlap(intervals)
+            total = m.NewIntVar(0, 24 * 60, f'load_{chef.id}')
+            m.Add(total == sum(minutes[chef.id]))
+            self.load.append(total)
+
     def result(self, solver):
         tasks = []
         for step in self.data.steps:
             s = solver.Value(self.start[step.id])
             unit = next((self.units[u] for u, (lit, _) in self.on_unit[step.id].items() if solver.Value(lit)), None)
-            tasks.append(_task(step, s, unit))
+            task = _task(step, s, unit)
+            chefs = {c.id: c for c in self.data.chefs}
+            for k, seg in enumerate(task['segments']):
+                literals = self.seg_chef.get((step.id, k), {})
+                chef_id = next((c for c, lit in literals.items() if solver.Value(lit)), None)
+                seg['chef'] = chef_id
+                seg['chef_name'] = chefs[chef_id].name if chef_id else None
+            tasks.append(task)
         tasks.sort(key=lambda t: (t['start'], t['dish_name'], t['name']))
         settings = oven_settings(tasks, self.steps, self.units)
         for t in tasks:
@@ -198,7 +264,40 @@ class _Model:
             'explanation': [],
             'oven_settings': settings,
             'reminders': oven_reminders(settings, self.units),
+            'chefs': chef_lists(tasks, self.data.chefs),
         }
+
+
+def unavailable(chef, data: PlanInput):
+    """The times a chef can't work, as (start, end) blocks covering everything outside their windows."""
+    if chef.windows is None:
+        return []
+    lo, hi = data.earliest - 1, 24 * 60
+    blocks, cursor = [], lo
+    for a, b in sorted(chef.windows):
+        a, b = max(a, lo), min(b, hi)
+        if a > cursor:
+            blocks.append((cursor, a))
+        cursor = max(cursor, b)
+    if cursor < hi:
+        blocks.append((cursor, hi))
+    return blocks
+
+
+def chef_lists(tasks, chefs):
+    """Each chef's own list: what they do and when, and how many minutes of hands-on work that is."""
+    out = []
+    for chef in chefs:
+        items = []
+        for t in tasks:
+            for seg in t['segments']:
+                if seg.get('chef') == chef.id:
+                    items.append({'step': t['step'], 'name': t['name'], 'dish_name': t['dish_name'],
+                                  'start': seg['start'], 'end': seg['end'], 'part': seg['part']})
+        items.sort(key=lambda i: i['start'])
+        out.append({'id': chef.id, 'name': chef.name, 'items': items,
+                    'minutes': sum(i['end'] - i['start'] for i in items)})
+    return out
 
 
 def oven_settings(tasks, steps, units):
@@ -278,7 +377,8 @@ def _task(step: Step, start, unit=None):
         'end': start + step.duration,
         'duration': step.duration,
         'segments': [
-            {'start': start + off, 'end': start + off + mins, 'chef': None}
+            {'start': start + off, 'end': start + off + mins, 'chef': None, 'chef_name': None,
+             'part': _part(step, off, mins)}
             for off, mins in step.attention_segments()
         ],
         'unit': unit.id if unit else None,
@@ -289,6 +389,17 @@ def _task(step: Step, start, unit=None):
     }
 
 
+def _part(step: Step, off, mins):
+    """Which bit of a mostly hands-off step this is: getting it going, checking it, or finishing it."""
+    if step.attention is None:
+        return 'all'
+    if off == 0:
+        return 'start'
+    if off + mins >= step.duration:
+        return 'finish'
+    return 'check'
+
+
 def _impossible(problems):
     return {'status': 'impossible', 'start': None, 'tasks': [], 'problems': problems, 'explanation': [],
-            'oven_settings': [], 'reminders': []}
+            'oven_settings': [], 'reminders': [], 'chefs': []}

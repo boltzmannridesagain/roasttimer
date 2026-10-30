@@ -104,3 +104,16 @@ button:disabled { opacity: 0.5; cursor: default; }
 .kind-dot[data-kind="microwave"] { background: var(--microwave); } .kind-dot[data-kind="other"] { background: var(--other); }
 .add-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .timeline li.reminder { color: var(--muted); font-style: italic; }
+
+.chef-card { margin-bottom: 10px; }
+.skills { border: 0; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.skills legend { font-size: 13px; padding: 0; margin-bottom: 4px; }
+.cook-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.cook-row > label { min-width: 120px; font-weight: 600; }
+.windows { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.window { display: inline-flex; gap: 4px; align-items: center; }
+.plan-columns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+.chef-lists { display: grid; gap: 10px; }
+.chef-lists h3 { margin: 0 0 6px; }
+.timeline.compact li { grid-template-columns: 50px 1fr; padding: 3px 0; }
+@media (max-width: 900px) { .plan-columns { grid-template-columns: 1fr; } }
