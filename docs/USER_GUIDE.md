@@ -83,3 +83,24 @@ Each step says whether someone is needed the **whole time** (peeling) or just at
 Nobody is ever given two hands-on jobs at once, a job they can't do, or a job when they're not around. Work is shared as evenly as the skills allow.
 
 The plan page shows **Who does what**: each chef's own list in time order. "(start)", "(check)" and "(finish)" say which part of a longer step it is.
+
+## When the plan can't do everything
+
+Sometimes there's more cooking than the kitchen or the cooks can manage by the serve time. Roast Timer still gives you the nearest workable plan and says plainly what's wrong:
+
+- **"This plan works, but some food waits longer than it should."** Everything is ready on time, but some dishes are ready early and need keeping warm. Each one is listed, with how much longer than ideal it waits.
+- **"This plan can't be ready on time."** It says the earliest everything can be ready (e.g. 18:15, 15 minutes late). Usually this is because someone isn't free early enough.
+- **"This plan can't be done as it stands."** Something has to change first, like a missing appliance or a step fixed after the serve time.
+
+Underneath, it says **what's causing it** and what you could do. For example: "There's more hands-on work than the people cooking can do in time: add a chef, or let some dishes wait longer". Or "There isn't enough room in the oven: add oven shelves or a second oven".
+
+## Why the plan is the way it is
+
+Under the start time, the plan explains itself:
+- which dish sets the start time
+- the busiest half hour, and how many people share it
+- which dishes will be ready early and need keeping warm
+
+## Moving a step yourself
+
+In the plan's **Step by step** list, choose **Move** next to any step, pick a time and choose **Fix here**. The step stays at that time and everything else is planned around it. It's marked **fixed time**. Choose **Unfix** to let the plan decide again.

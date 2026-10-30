@@ -41,3 +41,12 @@ Choices made while building, with the reason for each. Chris made the ones marke
 26. **Holding times were relaxed to real-world values rather than making the scheduler looser.** Gravy, carved meat, roast potatoes and boiled veg all keep warm for longer than I'd first allowed. The rules stay strict, and the data now says what really can wait. Every one of these can be changed per meal in the editor.
 27. **"Fair" means the busiest chef is as little busy as possible.** It comes after the two more important goals (least waiting, latest start), so it never makes the food worse. It just stops one person getting everything when two could share.
 28. **Removing a chef from the household removes them from every meal.** A chef removed from just one meal stays in the household.
+
+## Phase 3
+
+29. **When a plan can't follow every rule, food waiting too long is preferred to serving late.** One minute late counts as ten minutes of extra waiting. Most hosts have a fixed time; a dish kept warm for a few more minutes is the usual real-world fix. Serving late is only used when waiting can't help: someone arriving late, a fixed time, or cooking day running behind.
+30. **Serving later on its own doesn't fix clashes**, because it moves every deadline together. Two dishes that both have to come out of one oven at the last minute still clash at 18:15. That's why the compromise stretches waiting times first.
+31. **Causes are found by relaxing rules, not guessed.** Each candidate cause is tested by removing that rule (then pairs of rules) and checking whether a plan then fits. A cause is only named if removing it would really fix things. These checks are near-instant, because proving "no plan" is fast for meals this size.
+32. **Compromise plans are solved in two stages** (least lateness and over-waiting, then the rest). Doing both at once took 10 seconds and still found a worse plan. Two stages took 3 seconds and proved it the best. One solver thread was faster than eight here, and keeps plans repeatable.
+33. **Explanation facts come from the scheduler, sentences from the app.** The scheduler knows minutes-before-serving; the app turns those into clock times ("Start at 15:23…"). The chat can use the same facts.
+34. **Moving a step in the plan fixes its start time** (the same "fixed start" as in Edit meal). It's the simplest way to keep a hand edit: the plan works around it until you unfix it.

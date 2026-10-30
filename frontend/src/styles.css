@@ -117,3 +117,14 @@ button:disabled { opacity: 0.5; cursor: default; }
 .chef-lists h3 { margin: 0 0 6px; }
 .timeline.compact li { grid-template-columns: 50px 1fr; padding: 3px 0; }
 @media (max-width: 900px) { .plan-columns { grid-template-columns: 1fr; } }
+
+.status-late, .status-impossible { color: var(--error); }
+.status-stretched { color: var(--accent); }
+.problem.kind-wait { border-left-color: var(--accent); }
+.tag.pin { background: var(--accent); color: var(--accent-ink); }
+.tag.warn { color: var(--error); }
+.timeline li.over time { color: var(--accent); }
+.timeline li.done { opacity: 0.55; }
+button.small, .small { font-size: 13px; }
+.move { display: inline-flex; gap: 6px; align-items: center; margin-left: 6px; }
+.move input { padding: 2px 6px; }

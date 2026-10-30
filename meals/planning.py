@@ -1,5 +1,6 @@
 """Builds the scheduler's input from a meal, runs it, and stores the plan on the meal."""
 from collections import defaultdict
+from datetime import timedelta
 
 from django.utils import timezone
 
@@ -102,6 +103,39 @@ def appliance_units(household):
     return units
 
 
+def clock(meal: Meal, minutes):
+    return timezone.localtime(meal.serve_at + timedelta(minutes=minutes)).strftime('%H:%M')
+
+
+def span(minutes):
+    hours, mins = divmod(int(minutes), 60)
+    if not hours:
+        return f'{mins} min'
+    return f'{hours} h {mins} min' if mins else f'{hours} h'
+
+
+def describe(meal: Meal, result):
+    """Puts clock times into the scheduler's explanation facts and its "late" message."""
+    for fact in result.get('explanation', []):
+        if fact['kind'] == 'start':
+            fact['text'] = (f'Start at {clock(meal, fact["start"])} with "{fact["step_name"]}": '
+                            f'{fact["dish_name"].lower()} takes longest, {span(fact["minutes"])} from first step to the table.')
+        elif fact['kind'] == 'busiest':
+            people = 'one person' if fact['people'] == 1 else f'{fact["people"]} people'
+            fact['text'] = (f'Busiest half hour: {clock(meal, fact["start"])}–{clock(meal, fact["end"])}, '
+                            f'with {fact["minutes"]} minutes of hands-on work for {people}.')
+        elif fact['kind'] == 'early':
+            fact['text'] = (f'{fact["dish_name"]} will be ready {fact["minutes"]} minutes before serving: '
+                            f'keep it warm (it can wait {fact["hold"]}).')
+    if result.get('delay'):
+        result['ready_at'] = clock(meal, result['delay'])
+        for problem in result['problems']:
+            if problem['kind'] == 'late':
+                problem['message'] = (f'Everything can\'t be ready by {clock(meal, 0)}. '
+                                      f'The earliest it can all be ready is {result["ready_at"]} ({result["delay"]} minutes late).')
+    return result
+
+
 def build_plan(meal: Meal, now=None):
     data = plan_input(meal, now=now)
     if data.steps and not data.chefs:
@@ -109,6 +143,7 @@ def build_plan(meal: Meal, now=None):
                                       suggestion='Add at least one chef to the meal.')])
     else:
         result = solve(data)
+    describe(meal, result)
     result['serve_at'] = timezone.localtime(meal.serve_at).isoformat()
     meal.plan = result
     meal.plan_stale = False

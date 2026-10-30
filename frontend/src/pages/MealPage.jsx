@@ -71,7 +71,7 @@ export default function MealPage() {
       {error && <p className="error" role="alert">{error}</p>}
       {busy && <p className="busy" aria-live="polite">Updating the plan…</p>}
       <Routes>
-        <Route index element={<PlanView meal={meal} />} />
+        <Route index element={<PlanView meal={meal} actions={actions} />} />
         <Route path="edit" element={<MealEditor meal={meal} actions={actions} />} />
       </Routes>
     </div>

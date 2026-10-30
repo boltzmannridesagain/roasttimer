@@ -109,3 +109,46 @@ A running log of what's been built, phase by phase, and how it was tested. Newes
 - Live check: a roast for 6 with "You" (all skills) and Sam (peel, chop, hob; arrives at 17:00). It plans in 0.03 s:
   - You start at 15:23 and do the meat, potatoes, Yorkshires, stuffing, gravy and carving: 131 minutes hands-on.
   - Sam does the carrots and broccoli from 17:29: 26 minutes.
+
+## Phase 3: a better scheduler (2026-10-30)
+
+**Built**
+- **The nearest workable plan, instead of none.** When every rule can't be met, the scheduler still produces a plan:
+  - First it lets food wait longer than its limit (kept warm), as little as possible, and names each case: "Roast potatoes would be ready 36 minutes before serving, 16 longer than it should wait".
+  - Only if that isn't enough does it serve late, and it says the earliest time everything can be ready ("18:15, 15 minutes late").
+  - Plans are marked **planned**, **stretched** (food waits too long), **late**, or **impossible**. Impossible is now rare: things like a step fixed after serving, or a missing appliance.
+- **What's in the way.** The scheduler relaxes one kind of rule at a time to see which makes the plan fit, then pairs of rules if no single one does. It names the cause with a suggestion:
+  - a fixed start time
+  - people not free in time
+  - too much hands-on work for the cooks
+  - clashing oven temperatures
+  - not enough oven room, hob rings or microwave
+  These checks take milliseconds.
+- **Why the plan is as it is**, in sentences with clock times:
+  - which dish sets the start time, and how long it takes to the table
+  - the busiest half hour and how many people share it
+  - which dishes will be ready well before serving and need keeping warm
+- **Hand edits.** Every step in the plan's list has **Move**: pick a time and the step is fixed there; the plan works around it. **Unfix** lets the plan choose again. Steps with a fixed time are marked.
+- **Ready for cooking day.** Steps already done keep their times, and nothing new starts before "now". Phase 6 uses this.
+- **Speed.** The compromise plan is found in two stages: least lateness and over-waiting first, then the best plan within that. For the hardest test meal this went from 10 seconds (with a worse plan) to about 3–5 seconds. Normal meals that fit still plan in well under a second.
+
+**Tested**
+- Back end: 67 tests (13 new):
+  - clashing oven temperatures giving a stretched plan with the reason
+  - too few hob rings
+  - too much work for one cook
+  - a cook arriving too late (late plan, with the time)
+  - a fixed time that leaves food waiting
+  - a fixed time after serving (impossible)
+  - the explanation facts
+  - waits per step
+  - nothing starting before "now"
+  - done steps keeping their times
+  - two squeezes named together
+  - the API's clock-time sentences and late message ("ready at 18:15")
+- Front end: 16 tests (late plan summary with reasons and explanation; moving a step to a new time; unfixing). Builds cleanly.
+- Live check: a roast for 8 (beef, potatoes, Yorkshires, carrots, sprouts, cauliflower cheese, gravy, stuffing) with one cook and one 3-shelf oven:
+  - The result is stretched. The potatoes and cauliflower cheese wait longer than ideal.
+  - Named causes: "more hands-on work than the people cooking can do" and "not enough room in the oven".
+  - Adding a second cook leaves only the oven-room cause.
+  - It plans in about 4–5 seconds.

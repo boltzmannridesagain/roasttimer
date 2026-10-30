@@ -51,8 +51,9 @@ def test_pin_that_breaks_the_waiting_limit_is_reported():
     steps = chain('carrots', ('Peel', 10, 5), ('Boil', 15, 0))
     steps[0].pinned_start = -120  # Peeled 2 hours early, but they can only wait 5 minutes.
     result = solve(PlanInput(steps=steps))
-    assert result['status'] == 'impossible'
-    assert result['problems'][0]['kind'] == 'timing'
+    assert result['status'] == 'stretched'  # Still a plan, with the over-long wait and its cause named.
+    assert [p['kind'] for p in result['problems']] == ['wait', 'pins']
+    assert result['problems'][1]['steps'] == ['carrots-0']
 
 
 def test_several_dishes_each_ready_for_serving():

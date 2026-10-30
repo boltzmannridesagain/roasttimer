@@ -106,3 +106,25 @@ def test_removing_steps_and_dishes(client, meal):
     assert client.post(f"/api/meals/{meal['id']}/plan").json()['plan']['status'] == 'planned'
     data = client.delete(f"/api/meal-dishes/{md['id']}").json()
     assert data['dishes'] == []
+
+
+def test_plan_explains_itself_with_clock_times(client, meal):
+    for key in ('roast-beef', 'roast-potatoes', 'carrots', 'gravy'):
+        add(client, meal, key)
+    plan = client.post(f"/api/meals/{meal['id']}/plan").json()['plan']
+    start = next(e for e in plan['explanation'] if e['kind'] == 'start')
+    assert start['text'].startswith('Start at ') and 'roast beef takes longest' in start['text']
+    assert all('text' in e for e in plan['explanation'])
+
+
+def test_late_plan_says_when_it_can_be_ready(client, meal, serve_at):
+    data = add(client, meal, 'carrots')
+    me = data['chefs'][0]['chef']
+    # The only cook is free from 15 minutes before serving: peeling, chopping and boiling take 30.
+    client.post(f"/api/meals/{meal['id']}/chefs", {'chef': me, 'windows': [{'from': '17:45'}]}, format='json')
+    plan = client.post(f"/api/meals/{meal['id']}/plan").json()['plan']
+    assert plan['status'] == 'late'
+    assert plan['ready_at'] == '18:15'
+    assert plan['problems'][0]['message'] == ("Everything can't be ready by 18:00. "
+                                              "The earliest it can all be ready is 18:15 (15 minutes late).")
+    assert 'windows' in [p['kind'] for p in plan['problems']]
