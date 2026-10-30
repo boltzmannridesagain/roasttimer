@@ -57,7 +57,7 @@ DISHES = [
              dict(name='Parboil the potatoes', skill='hob', appliance='hob', duration=15, ends=(3, 3), hold=30),
              dict(name='Drain and rough up the potatoes', skill='hob', duration=5, hold=30),
              dict(name='Roast the potatoes', skill='oven', appliance='oven', duration=50, ends=(5, 5), mid=3,
-                  per_tray=1500, temp=(180, 200), hold=10),
+                  per_tray=1500, temp=(180, 220), hold=10),
          ]),
     dict(key='carrots', name='Carrots', category='veg', unit='g', per_person=80, round_to=50,
          description='Boiled carrots with butter.',
@@ -85,16 +85,16 @@ DISHES = [
              dict(name='Parboil the cauliflower', skill='hob', appliance='hob', duration=6, ends=(1, 1), hold=30),
              dict(name='Make the cheese sauce', skill='sauce', appliance='hob', duration=15, hold=30, after=[]),
              dict(name='Bake the cauliflower cheese', skill='oven', appliance='oven', duration=25, ends=(3, 3),
-                  per_tray=1200, temp=(180, 200), hold=10, after=[1, 2]),
+                  per_tray=1200, temp=(170, 210), hold=20, after=[1, 2]),
          ]),
     dict(key='yorkshire-puddings', name='Yorkshire puddings', category='yorkshire', unit='each', per_person=2,
          round_to=1, min_quantity=4, description='Yorkshire puddings in a hot muffin tin.',
          steps=[
              dict(name='Make the batter', skill='mix', duration=10, hold=240),
              dict(name='Heat the oil in the tins', skill='oven', appliance='oven', duration=10, ends=(2, 0),
-                  per_tray=12, temp=(220, 230), hold=0),
+                  per_tray=12, temp=(210, 230), hold=0),
              dict(name='Bake the Yorkshire puddings', skill='oven', appliance='oven', duration=22, ends=(2, 2),
-                  per_tray=12, temp=(220, 230), hold=3),
+                  per_tray=12, temp=(210, 230), hold=3),
          ]),
     dict(key='gravy', name='Gravy', category='sauce', unit='ml', per_person=100, round_to=50,
          description='Gravy made with the meat juices.',
@@ -106,7 +106,7 @@ DISHES = [
          steps=[
              dict(name='Mix and shape the stuffing', skill='mix', duration=10, hold=240),
              dict(name='Bake the stuffing', skill='oven', appliance='oven', duration=30, ends=(3, 3),
-                  per_tray=1000, temp=(180, 200), hold=15),
+                  per_tray=1000, temp=(180, 220), hold=30),
          ]),
 ]
 

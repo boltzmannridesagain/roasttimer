@@ -18,3 +18,12 @@ Choices made while building, with the reason for each. Chris made the ones marke
 12. **The plan rebuilds after every edit in the editor.** It's fast (well under a second for a normal meal), and it means the plan on screen always matches the meal.
 13. **Front end without a CSS framework.** Plain CSS with colour variables and a dark mode. It keeps the build small and simple.
 14. **Every model call is logged** with tokens and estimated cost, including failures. bizi's log turned out to have gaps, so this one logs everything, and `llm_usage` reports it per day.
+
+## Phase 1
+
+15. **Appliances are counted in identical units.** "Hob, 4 rings" is one appliance with count 4, and "2 ovens the same" is count 2. The scheduler treats each unit separately and names them "Hob ring 1" and so on. This keeps the kitchen screen short.
+16. **Oven space is measured in trays (shelves).** Each oven step needs a number of trays, worked out from the quantity (e.g. 1.5 kg of potatoes per tray). A hob ring or microwave holds one thing at a time.
+17. **Oven temperatures are matched by range.** Two steps can be in the same oven at once only if their fan-temperature ranges overlap. Because they're ranges, checking each pair is enough to guarantee one setting suits everything in the oven. The setting shown is the lowest that suits all of them.
+18. **Preheating is a reminder, not a scheduled step.** "Turn on the oven" appears 15 minutes before the oven is first needed. An oven empty for less than 30 minutes stays on. Turning it up or down happens as soon as the earlier dish comes out. Switching an oven on takes a few seconds of someone's time, so it doesn't need to be planned around chefs.
+19. **Small kit (roasting tins, steamers, slow cookers) is left out** for now, as the roadmap said. "Other" appliances cover anything unusual.
+20. **No serve time is missed silently.** If something can't fit, the plan says so rather than overbooking an appliance. Phase 3 makes this explain exactly what doesn't fit.

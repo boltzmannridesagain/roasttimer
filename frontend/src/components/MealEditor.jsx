@@ -7,8 +7,18 @@ import { Field, Select } from './Field.jsx'
 const KINDS = [['', 'No appliance'], ['oven', 'Oven'], ['hob', 'Hob'], ['microwave', 'Microwave'], ['other', 'Other']]
 export const CATEGORY = { meat: 'Meat', potatoes: 'Potatoes', veg: 'Vegetables', yorkshire: 'Yorkshire puddings', sauce: 'Gravy and sauces', side: 'Sides' }
 
-function StepRow({ step, edit, remove, skills }) {
+function applianceOptions(appliances) {
+  const specific = appliances.map((a) => [`id:${a.id}`, `${a.name} only`])
+  return [...KINDS, ...specific]
+}
+
+function StepRow({ step, edit, remove, skills, appliances }) {
   const set = (field) => (value) => edit(step.id, { [field]: value })
+  const applianceValue = step.pinned_appliance ? `id:${step.pinned_appliance}` : (step.appliance_kind || '')
+  function setAppliance(value) {
+    if (value && value.startsWith('id:')) edit(step.id, { pinned_appliance: Number(value.slice(3)) })
+    else edit(step.id, { appliance_kind: value || '', pinned_appliance: null })
+  }
   return (
     <tr className={step.done_at ? 'done' : ''}>
       <td><Field value={step.name} onSave={set('name')} label="Step name" data-bare /></td>
@@ -25,7 +35,7 @@ function StepRow({ step, edit, remove, skills }) {
       </td>
       <td><Select value={step.skill || ''} onSave={set('skill')} label="Skill"
         options={[['', 'Anyone'], ...skills.map((s) => [s.key, s.name])]} /></td>
-      <td><Select value={step.appliance_kind || ''} onSave={(v) => edit(step.id, { appliance_kind: v || '' })} label="Appliance" options={KINDS} /></td>
+      <td><Select value={applianceValue} onSave={setAppliance} label="Appliance" options={applianceOptions(appliances)} /></td>
       <td className="num">
         {step.appliance_kind === 'oven' && (
           <span className="temps">
@@ -44,7 +54,7 @@ function StepRow({ step, edit, remove, skills }) {
   )
 }
 
-function DishCard({ dish, actions, skills }) {
+function DishCard({ dish, actions, skills, appliances }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="dish-card">
@@ -64,7 +74,7 @@ function DishCard({ dish, actions, skills }) {
               <tr><th>Step</th><th>Minutes</th><th>Hands-on</th><th>Skill</th><th>Appliance</th><th>Oven °C (fan)</th><th>Can wait</th><th>Fixed start</th><th /></tr>
             </thead>
             <tbody>
-              {dish.steps.map((s) => <StepRow key={s.id} step={s} edit={actions.step} remove={actions.removeStep} skills={skills} />)}
+              {dish.steps.map((s) => <StepRow key={s.id} step={s} edit={actions.step} remove={actions.removeStep} skills={skills} appliances={appliances} />)}
             </tbody>
           </table>
           <button className="link" onClick={() => actions.addStep(dish.id, { name: 'New step', duration: 10 })}>+ Add a step</button>
@@ -75,7 +85,8 @@ function DishCard({ dish, actions, skills }) {
 }
 
 export default function MealEditor({ meal, actions }) {
-  const { skills } = useHousehold()
+  const { skills, household } = useHousehold()
+  const appliances = household ? household.appliances : []
   const [dishes, setDishes] = useState([])
   const [choice, setChoice] = useState('')
   useEffect(() => { get('dishes').then(setDishes) }, [])
@@ -91,7 +102,7 @@ export default function MealEditor({ meal, actions }) {
       </section>
       <section>
         <h3>Dishes</h3>
-        {meal.dishes.map((d) => <DishCard key={d.id} dish={d} actions={actions} skills={skills} />)}
+        {meal.dishes.map((d) => <DishCard key={d.id} dish={d} actions={actions} skills={skills} appliances={appliances} />)}
         <form className="add-dish" onSubmit={(e) => { e.preventDefault(); if (choice) actions.addDish(Number(choice)); setChoice('') }}>
           <select value={choice} onChange={(e) => setChoice(e.target.value)} aria-label="Dish to add">
             <option value="">Add a dish…</option>

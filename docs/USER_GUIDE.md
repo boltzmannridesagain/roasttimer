@@ -38,3 +38,24 @@ Everything in a meal can be changed in **Edit meal**:
 ## If the plan can't be done
 
 The plan page says so in red, with the reason and a suggestion. For example, a fixed start time might leave food waiting longer than it can.
+
+## Your kitchen
+
+Go to **Kitchen** (top of the page) to tell Roast Timer what you cook with. A new kitchen starts with one fan oven (3 shelves), a 4-ring hob and a microwave.
+
+- **Change a setting** by editing it; it saves when you click away.
+  - **Ovens**: how many shelves (trays at once), fan or conventional, and the hottest it goes.
+  - **Hobs**: how many rings.
+- **Add** another oven, hob, microwave or "other" appliance with the buttons at the bottom.
+- **Remove** an appliance with **×**.
+
+Plans never book more than your kitchen has:
+- one pan per hob ring
+- only as many trays as an oven has shelves
+- two dishes only share an oven when they're happy at the same temperature
+
+The plan's step list shows which oven or ring each step uses, and at what temperature. It also reminds you when to turn the oven on (15 minutes ahead), up or down, and off.
+
+Recipe temperatures are for a **fan oven**. If yours is conventional, Roast Timer adds 20°C for you.
+
+To make one step use a particular appliance (say the small top oven), open the dish in **Edit meal** and choose that appliance in the step's **Appliance** column.

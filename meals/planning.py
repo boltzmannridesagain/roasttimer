@@ -4,7 +4,7 @@ from collections import defaultdict
 from django.utils import timezone
 
 from planner.solver import solve
-from planner.types import Link, PlanInput, Step
+from planner.types import ApplianceUnit, Link, PlanInput, Step
 
 from .models import Meal, MealStep
 
@@ -61,7 +61,26 @@ def plan_input(meal: Meal, now=None) -> PlanInput:
         category = meal_steps[int(step.id)].waits_for_category
         if category:
             step.after += [Link(str(i)) for i in oven_steps.get(category, []) if str(i) != step.id]
-    return PlanInput(steps=steps, now=minutes_from_serve(meal, now) if now else None)
+    return PlanInput(steps=steps, units=appliance_units(meal.household),
+                     now=minutes_from_serve(meal, now) if now else None)
+
+
+def appliance_units(household):
+    """Each appliance as separate units: a 4-ring hob is 4 rings, two identical ovens are 2 ovens."""
+    units = []
+    for a in household.appliances.all():
+        for i in range(a.count):
+            if a.count == 1:
+                name = a.name
+            elif a.kind == 'hob':
+                name = f'{a.name} ring {i + 1}'
+            else:
+                name = f'{a.name} {i + 1}'
+            units.append(ApplianceUnit(
+                id=f'{a.id}:{i}', appliance=str(a.id), name=name, kind=a.kind,
+                capacity=a.capacity if a.kind == 'oven' else 1, is_fan=a.is_fan, max_temp=a.max_temp,
+            ))
+    return units
 
 
 def build_plan(meal: Meal, now=None):

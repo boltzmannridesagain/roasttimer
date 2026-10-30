@@ -2,6 +2,7 @@ import { NavLink, Route, Routes } from 'react-router-dom'
 import { HouseholdProvider, useHousehold } from './lib/household.jsx'
 import Meals from './pages/Meals.jsx'
 import MealPage from './pages/MealPage.jsx'
+import Kitchen from './pages/Kitchen.jsx'
 
 function Account() {
   const { household } = useHousehold()
@@ -32,6 +33,7 @@ export default function App() {
         <NavLink to="/" className="brand">Roast Timer</NavLink>
         <nav>
           <NavLink to="/" end>Meals</NavLink>
+          <NavLink to="/kitchen">Kitchen</NavLink>
         </nav>
         <Account />
       </header>
@@ -39,6 +41,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Meals />} />
           <Route path="/meals/:mealId/*" element={<MealPage />} />
+          <Route path="/kitchen" element={<Kitchen />} />
           <Route path="*" element={<p className="page">Page not found.</p>} />
         </Routes>
       </main>

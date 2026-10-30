@@ -31,3 +31,40 @@ A running log of what's been built, phase by phase, and how it was tested. Newes
 - Front end: 7 tests (time formatting including British Summer Time, the plan chart and step list). Builds cleanly.
 - Live check with curl: the page, JS and CSS load, and creating a meal and reading the household work through the real server.
 - One real Luna call (`llm_ping`): 13 tokens in, 5 out, under $0.0001.
+
+## Phase 1: the kitchen (2026-10-30)
+
+**Built**
+- Kitchen edits (`core/actions.py`) and API: add, change and remove appliances. Each has a kind (oven, hob, microwave, other), how many identical ones there are (hob rings), oven shelves, fan or conventional, and the hottest it goes.
+- The scheduler now books appliances:
+  - one pan per hob ring, one dish in a microwave
+  - ovens shared by trays up to their shelves
+  - dishes only share an oven when their temperature ranges overlap
+  - a step can be fixed to one appliance
+  - a step that follows straight on from another on the same appliance (heating the Yorkshire tins, then the batter) stays in the same oven
+- **Oven settings and reminders.** The plan works out what each oven should be set to over time: the lowest temperature that suits everything in it, plus 20°C for a conventional oven. It adds reminders to turn the oven on (15 minutes ahead), turn it up or down, and turn it off.
+- **Plain problems before solving.** "Needs a hob, and the kitchen doesn't have one", "hotter than any oven goes", "more trays than any oven holds".
+- **Front end.**
+  - A Kitchen page.
+  - In the meal editor, a step can use a kind of appliance or one particular appliance.
+  - The step list shows which oven or ring each step uses, at what temperature, with the oven reminders in time order.
+- **Recipe temperatures widened.** A realistic one-oven roast (chicken, potatoes, Yorkshires, stuffing) came out impossible with the narrow ranges I'd first set. Roast potatoes now take 180–220°C, Yorkshires 210–230°C, stuffing 180–220°C and can wait 30 minutes.
+
+**Tested**
+- Back end: 37 tests (16 new):
+  - ovens shared when temperatures agree
+  - taking turns or using a second oven when they don't
+  - trays filling shelves
+  - one pan per ring
+  - missing or too-small appliances explained
+  - follow-on steps staying in one oven
+  - reminders
+  - conventional oven temperatures
+  - kitchen API edits and checks
+  - a step fixed to one oven
+- Front end: 10 tests (kitchen page shows and saves settings and adds appliances; reminders sort before steps). Builds cleanly.
+- Live check: a full roast for 6 in one oven (chicken, roast potatoes, Yorkshires, carrots, broccoli, gravy, stuffing) plans in 0.01 s:
+  - 15:43 turn the oven on to 170°C, chicken in at 15:58
+  - potatoes in at 17:10 with the oven up to 180°C
+  - chicken out at 17:28 and the oven up to 210°C for the Yorkshires and stuffing
+  - everything ready at 18:00
