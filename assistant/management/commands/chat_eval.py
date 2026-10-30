@@ -1,0 +1,72 @@
+"""Runs scripted conversations against the real model, in a throwaway household, and prints what happened:
+the replies, what the chat changed, the plan's status, and tokens and cost. Stops at the budget."""
+from datetime import timedelta
+
+from django.core.management.base import BaseCommand
+from django.db.models import Sum
+from django.utils import timezone
+
+from assistant.chat import run_turn
+from assistant.models import ChatMessage, ModelCall
+from core.households import create_household
+from meals import actions
+
+CONVERSATIONS = {
+    'roast': [
+        "I'm doing a roast dinner for 8 o'clock for 6 people.",
+        'Actually make it beef. And my partner Sam can help from 6pm, but he only peels and chops.',
+        "We've only got one oven and it only has 2 shelves.",
+    ],
+    'small': [
+        'Lamb for 4 at 1pm on Sunday, with roast potatoes, peas and gravy. Just me cooking.',
+        'What do I need to buy?',
+    ],
+}
+
+
+class Command(BaseCommand):
+    help = 'Try the chat against the real model with scripted conversations (costs a little money).'
+
+    def add_arguments(self, parser):
+        parser.add_argument('--only', choices=sorted(CONVERSATIONS), help='Run just one conversation.')
+        parser.add_argument('--budget', type=float, default=0.10, help='Stop when this many US dollars are spent.')
+
+    def handle(self, *args, only=None, budget=0.10, **options):
+        started = timezone.now()
+        for name, turns in CONVERSATIONS.items():
+            if only and name != only:
+                continue
+            household = create_household(guest_key=f'eval-{name}-{started.timestamp()}')
+            meal = actions.create_meal(household, {'serve_at': (timezone.localtime() + timedelta(days=1)).replace(
+                hour=18, minute=0, second=0, microsecond=0).isoformat()})
+            self.stdout.write(f'\n=== {name} ===')
+            try:
+                for text in turns:
+                    spent = float(ModelCall.objects.filter(created_at__gte=started).aggregate(c=Sum('cost_usd'))['c'] or 0)
+                    if spent >= budget:
+                        self.stdout.write(f'Budget of ${budget} reached; stopping.')
+                        return
+                    self.stdout.write(f'\n> {text}')
+                    for m in run_turn(meal, text):
+                        if m.kind == ChatMessage.TOOL:
+                            for note in m.notes:
+                                self.stdout.write(f'    [{note}]')
+                            for block in m.content:
+                                if block['toolResult']['status'] == 'error':
+                                    self.stdout.write(f'    [tool error: {block["toolResult"]["content"][0]["json"]}]')
+                        elif m.kind == ChatMessage.ASSISTANT:
+                            for block in m.content:
+                                if 'toolUse' in block:
+                                    self.stdout.write(f'    -> {block["toolUse"]["name"]}({block["toolUse"]["input"]})')
+                            if m.text:
+                                self.stdout.write(m.text)
+                    meal.refresh_from_db()
+                    plan = meal.plan or {}
+                    self.stdout.write(f'    (plan: {plan.get("status")}, {len(plan.get("tasks", []))} steps)')
+            finally:
+                household.delete()
+        calls = ModelCall.objects.filter(created_at__gte=started)
+        totals = calls.aggregate(i=Sum('input_tokens'), o=Sum('output_tokens'), r=Sum('cache_read_tokens'),
+                                 w=Sum('cache_write_tokens'), c=Sum('cost_usd'))
+        self.stdout.write(f'\n{calls.count()} model calls: {totals["i"]} in, {totals["o"]} out, '
+                          f'{totals["r"]} cache read, {totals["w"]} cache write; ${float(totals["c"] or 0):.4f}')

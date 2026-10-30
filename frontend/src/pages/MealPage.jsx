@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Route, Routes, useParams } from 'react-router-dom'
+import { NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { del, get, patch, post } from '../lib/api.js'
 import { clock, day } from '../lib/time.js'
 import MealEditor from '../components/MealEditor.jsx'
 import PlanView from '../components/PlanView.jsx'
 import Shopping from '../components/Shopping.jsx'
+import ChatPanel from '../components/ChatPanel.jsx'
 
 // Runs an edit, then rebuilds the plan, so the plan always matches what's on screen.
 export function useMeal(mealId) {
@@ -56,10 +57,12 @@ export function useMeal(mealId) {
 
 export default function MealPage() {
   const { mealId } = useParams()
+  const location = useLocation()
   const { meal, error, busy, actions } = useMeal(mealId)
   if (!meal) return <div className="page">{error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>}</div>
   return (
-    <div className="page meal-page">
+    <div className="page meal-layout">
+      <div className="meal-page">
       <div className="meal-head">
         <div>
           <h1>{meal.name}</h1>
@@ -78,6 +81,8 @@ export default function MealPage() {
         <Route path="edit" element={<MealEditor meal={meal} actions={actions} />} />
         <Route path="shopping" element={<Shopping meal={meal} />} />
       </Routes>
+      </div>
+      <ChatPanel meal={meal} onMeal={actions.set} firstMessage={location.state && location.state.ask} />
     </div>
   )
 }

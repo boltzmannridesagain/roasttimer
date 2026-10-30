@@ -34,6 +34,7 @@ docker compose run --rm frontend npx vitest run      # front end components
 docker compose run --rm web python manage.py llm_ping          # one tiny model call to check the keys
 docker compose run --rm web python manage.py llm_usage --days 14   # model calls, tokens and cost per day
 docker compose run --rm web python manage.py load_library      # reload the standard recipes
+docker compose run --rm web python manage.py chat_eval --budget 0.10   # try the chat against the real model
 ```
 
 ## How it's built

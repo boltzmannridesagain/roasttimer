@@ -197,3 +197,54 @@ A running log of what's been built, phase by phase, and how it was tested. Newes
   - The lamb dinner plans cleanly.
   - Chicken, beef and pork are "stretched". The cause named is "more hands-on work than the people cooking can do"; a second cook fixes it.
   - Each plans in under 2 seconds.
+
+## Phase 5: the chat (2026-10-30)
+
+**Built**
+- **A chat beside every meal's plan**, and a **"What are you cooking?"** box on the home page. Typing "a roast dinner for 6 at 8pm" there creates the meal and sends the message.
+- **15 tools for the model.** Change the meal (serve time, people, name), add a template, add / rescale / remove dishes, change any step (including fixing a time or giving it to someone), add or update chefs and when they're free, change the kitchen, build the plan, and the shopping list.
+  - Every tool calls the same edit actions as the screens, with the same checks and plain error messages. A mistake goes back to the model as an error it can correct.
+  - The chat can only touch its own meal and household.
+- **The model never works out times.** It's told to call `build_plan` after any change and to quote only times that came back from it. The plan it gets back has:
+  - clock times
+  - oven reminders
+  - problems and causes
+  - explanations
+  - each chef's jobs (added after it described Sam's jobs wrongly from the raw step list)
+- **What the model is told.** Fixed instructions, the recipe library, templates and skills (the same every call, and cached), then the meal as it stands: dishes and steps with ids, chefs and when they're free, and the kitchen.
+- **The conversation is kept with each meal.** People see their messages, the replies, and a short note of every change ("✓ Added Roast beef (1 kg)").
+- **Allowances.**
+  - Guests get 300,000 tokens a day, about 15–20 messages; accounts get 2 million.
+  - There's an overall cap of $5 a day.
+  - When a limit is reached, the chat says so plainly and the editor keeps working.
+  - Every call is logged.
+- **Safety nets.**
+  - The plan is rebuilt if the model changes things without planning.
+  - A runaway tool loop stops after 10 rounds.
+  - A failed model call gives a plain apology.
+- `chat_eval`: runs scripted conversations against the real model with a budget, and prints replies, tool calls, changes, plan status, tokens and cost.
+
+**Problems found and fixed with real calls**
+- Haiku 5.5's "thinking" is tied to the exact system prompt. Putting the live meal into the system prompt broke the second call of every turn. The system prompt is now fixed for a whole turn, and thinking from earlier turns is left out of the history.
+- Haiku read "8 o'clock" as 18:00. The instructions now cover 12-hour times ("for 8 o'clock" for dinner is 20:00), and editing a meal's serve time accepts a clock time on the same day.
+
+**Tested**
+- Back end: 90 tests (11 new for the chat, using a scripted stand-in model, at no cost):
+  - a roast request building the meal, template and plan, with the model getting scheduler times and the library
+  - history remembered and never split mid-tool-call
+  - chat edits getting the screens' checks
+  - no reaching other households
+  - the plan rebuilt after unplanned edits
+  - chef and kitchen changes
+  - a model failure
+  - the guest allowance (with the editor still working)
+  - the spending cap
+  - runaway loops
+- Front end: 23 tests (sending a message shows notes and the reply and updates the meal; the home-page question is sent straight away; an allowance refusal shows the message and keeps the draft; replies render bullets and bold but never HTML). Builds cleanly.
+- **Real Haiku 5.5 conversations** (`chat_eval`):
+  - "Roast dinner for 8 o'clock for 6" built a chicken dinner for 20:00.
+  - "Make it beef, Sam can help from 6pm but only peels and chops" swapped to the beef dinner and added Sam with his skills and time.
+  - "One oven, 2 shelves" changed the oven and suggested dropping the parsnips to clear it.
+  - "Lamb for 4 at 1pm on Sunday…" picked the right Sunday, added exactly the dishes asked for, gave a clean plan, then a shopping list from the tool.
+  - One real message through the running web server with curl.
+- **Spend:** all live testing so far (Luna and Haiku, including the Phase 0 ping) cost about $0.015, well under the $2 budget.

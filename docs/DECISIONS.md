@@ -60,3 +60,15 @@ Choices made while building, with the reason for each. Chris made the ones marke
 39. **Templates add dishes in library order** (meat, potatoes, veg, Yorkshires, gravy), skipping dishes already in the meal. A template only renames a meal still called the default "Roast dinner".
 40. **Small over-waits are grouped.** With one cook, a big roast often needs several dishes to wait a few minutes longer than ideal. Listing each was noise, so up to 5 minutes over goes in one line.
 41. **One cook doing a full roast for 6 gets a "stretched" plan.** That's honest: it's a lot of last-hour work for one person. The plan still works on time, and it names a second cook as the fix. I didn't loosen holding times further to hide it.
+
+## Phase 5
+
+42. **The chat builds first and asks after.** Asked for "a roast dinner for 6 at 8pm", it makes a complete plan straight away from sensible defaults (the roast chicken dinner when no meat is named), then asks at most one question about its biggest assumption. Chris's example was about getting dishes, quantities and timings in one go, and a usable plan you can tweak beats a round of questions.
+43. **The chat lives on a meal.** Starting from the home page creates a meal (named "New meal", tomorrow at 18:00 or today if it's earlier), and the chat sets the real details. Every conversation is kept with its meal.
+44. **The model only touches the kitchen and chefs when told to.** Chef skills are household-wide (they apply to every meal); free times are just for the meal.
+45. **People see notes of every change, not the raw tool calls.** "✓ Added Roast beef (1 kg)" shows what the chat really did, separately from what it says it did.
+46. **Prompt caching.** The fixed part (instructions, library, tools) is marked for caching. Only the meal's current state, after the cache point, changes between calls. In testing about 60% of input was read from cache, which is 10 times cheaper.
+47. **The system prompt is fixed for a whole turn**, and the model's thinking from earlier turns isn't sent back. Haiku 5.5 rejects thinking blocks made under a different system prompt. Tool results carry any changes within a turn.
+48. **Allowances count every token** (input, output and cache), per household per day, reset at UK midnight. Guests: 300,000 a day (about 15–20 messages); accounts: 2,000,000; plus an overall $5 a day cap. All are settings in `.env`, and the amounts are Chris's to decide. Refusals say what still works.
+49. **No streaming yet.** A reply takes about 10–20 seconds with tools; the panel shows "Working it out…". Streaming would mean a different server setup and wasn't needed to prove the chat works. It's a candidate for later.
+50. **Replies get minimal formatting** (paragraphs, bullets, bold), rendered as text so a reply can never inject HTML.

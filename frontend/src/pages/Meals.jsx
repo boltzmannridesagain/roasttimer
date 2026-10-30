@@ -7,6 +7,7 @@ export default function Meals() {
   const [meals, setMeals] = useState(null)
   const [form, setForm] = useState({ name: 'Roast dinner', serve_at: nextServeTime(), guests: 4 })
   const [error, setError] = useState(null)
+  const [question, setQuestion] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => { get('meals').then(setMeals).catch((e) => setError(e.message)) }, [])
@@ -21,10 +22,32 @@ export default function Meals() {
     }
   }
 
+  async function ask(e) {
+    e.preventDefault()
+    if (!question.trim()) return
+    try {
+      const meal = await post('meals', { name: 'New meal', serve_at: nextServeTime(), guests: 4 })
+      navigate(`/meals/${meal.id}`, { state: { ask: question.trim() } })
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   return (
     <div className="page narrow">
+      <section className="card ask">
+        <h1>What are you cooking?</h1>
+        <form onSubmit={ask}>
+          <textarea value={question} rows={2} aria-label="What are you cooking?"
+            placeholder="e.g. A roast dinner for 6 at 8pm"
+            onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) ask(e) }} />
+          <button type="submit" className="primary" disabled={!question.trim()}>Plan it</button>
+        </form>
+        <p className="muted">The chat builds the meal and works out every timing. You can change anything by hand afterwards.</p>
+      </section>
       <section className="card">
-        <h1>Plan a meal</h1>
+        <h2>Or plan it yourself</h2>
         <form className="row-form" onSubmit={create}>
           <label>Name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <label>Serve at<input type="datetime-local" value={form.serve_at} onChange={(e) => setForm({ ...form, serve_at: e.target.value })} required /></label>

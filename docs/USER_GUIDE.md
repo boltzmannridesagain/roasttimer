@@ -121,3 +121,30 @@ In **Edit meal**, under **Dishes**, choose a **Start from** button (Roast chicke
 ## Shopping list
 
 The **Shopping** tab on a meal lists everything to buy for its dishes and quantities. Amounts are added up across dishes and rounded up. Each item says which dishes it's for. Tick things off as you go, or **Print** it.
+
+## The chat
+
+The quickest way to plan is to ask. On the **Meals** page, type what you're cooking into **What are you cooking?**, e.g. "A roast dinner for 6 at 8pm", and choose **Plan it**. Roast Timer:
+
+1. creates the meal, sets the serve time and number of people
+2. picks the dishes (the usual roast chicken dinner if you don't say which meat) with quantities for your numbers
+3. works out every timing
+4. replies with the menu, when to start, the key moments, who does what, and anything that doesn't fit
+
+The plan, chart and shopping list update beside the chat as it works. Under each of your messages, small ✓ notes list exactly what it changed.
+
+Keep talking to change things:
+- "Make it beef instead." / "Add pigs in blankets." / "Only 1 kg of potatoes."
+- "Serve at 7:30 instead." / "It's for 8 now."
+- "Sam can help from 6, but he only peels and chops." / "Jo can't come."
+- "We've only got one oven, and it has 2 shelves." / "We've got a second oven."
+- "Put the beef in at 4." / "Can Sam do the carrots?"
+- "What do I need to buy?" / "Why do I have to start so early?"
+
+The chat never guesses timings. Every time it gives you comes from the same planner as the rest of the app.
+
+Everything the chat does is an ordinary change you could make yourself in **Edit meal**, **Kitchen** or **Chefs**, and you can change it back the same way. You never have to use the chat at all.
+
+### Chat allowance
+
+The chat has a daily allowance, shown under the message box. Guests get enough for a good planning session (about 15–20 messages); signing up gives much more. When it runs out, the chat says so. Everything else in Roast Timer keeps working, and the allowance resets at midnight.

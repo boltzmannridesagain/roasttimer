@@ -50,16 +50,22 @@ def bedrock_client():
 fake_backend = None
 
 
-def converse(messages, system=None, tools=None, *, household=None, meal=None, purpose='chat', max_tokens=None):
-    """Calls the model. Returns the Converse response dict (output.message, stopReason, usage)."""
+def converse(messages, system=None, tools=None, *, household=None, meal=None, purpose='chat', max_tokens=None,
+             raw_system=None, raw_tools=None):
+    """Calls the model. Returns the Converse response dict (output.message, stopReason, usage).
+    raw_system / raw_tools pass Converse blocks as they are (e.g. with cache points)."""
     model = settings.LLM['model']
     kwargs = dict(
         modelId=model, messages=messages,
         inferenceConfig={'maxTokens': max_tokens or settings.LLM['max_tokens']},
     )
-    if system:
+    if raw_system:
+        kwargs['system'] = raw_system
+    elif system:
         kwargs['system'] = [{'text': system}]
-    if tools:
+    if raw_tools:
+        kwargs['toolConfig'] = raw_tools
+    elif tools:
         kwargs['toolConfig'] = {'tools': [{'toolSpec': t} for t in tools]}
     fake = settings.LLM['fake'] or fake_backend is not None
     started = time.monotonic()

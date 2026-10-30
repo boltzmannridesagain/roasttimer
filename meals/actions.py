@@ -73,7 +73,11 @@ def _apply_meal_fields(meal, data, creating=False):
     if 'name' in data or creating:
         meal.name = as_text(data.get('name') or 'Roast dinner', 'name', 100)
     if 'serve_at' in data or creating:
-        meal.serve_at = as_datetime(data.get('serve_at'), 'serve_at', 'serve time')
+        value = data.get('serve_at')
+        if not creating and value and len(str(value).strip()) <= 5:
+            meal.serve_at = parse_window_time(meal, value, 'serve_at')  # "20:00": same day, new time.
+        else:
+            meal.serve_at = as_datetime(value, 'serve_at', 'serve time')
     if 'guests' in data or creating:
         meal.guests = as_int(data.get('guests', 4), 'guests', 1, 50, 'number of people')
     if 'notes' in data:

@@ -28,3 +28,28 @@ class ModelCall(models.Model):
     @property
     def total_tokens(self):
         return self.input_tokens + self.output_tokens + self.cache_read_tokens + self.cache_write_tokens
+
+
+class ChatMessage(models.Model):
+    """One message in a meal's chat, stored in the model's own (Converse) format so the conversation can
+    be sent back as it was. `notes` are short descriptions of what the chat changed, for showing to people."""
+
+    USER, ASSISTANT, TOOL = 'user', 'assistant', 'tool'
+    KINDS = [(USER, 'Person'), (ASSISTANT, 'Assistant'), (TOOL, 'Tool results')]
+
+    meal = models.ForeignKey('meals.Meal', on_delete=models.CASCADE, related_name='chat_messages')
+    kind = models.CharField(max_length=10, choices=KINDS)
+    content = models.JSONField()
+    notes = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+
+    @property
+    def role(self):
+        return 'assistant' if self.kind == self.ASSISTANT else 'user'
+
+    @property
+    def text(self):
+        return '\n'.join(b['text'] for b in self.content if 'text' in b).strip()
