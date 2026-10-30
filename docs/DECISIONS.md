@@ -86,3 +86,8 @@ Choices made while building, with the reason for each. Chris made the ones marke
 54. **Ticking a step done without starting it** assumes it took its planned time and ended now.
 55. **The shared link is read-only and needs no login.** It's for whoever is helping in the kitchen, possibly on their own phone. The token is long and random, shows one meal's plan only, and gives no access to anything else. Letting cooks tick steps from their link would be easy to add, but it means anyone with the link could change the plan, so I left it out.
 56. **The beep is optional and off by default.** A browser can only play sound after someone taps something, and not everyone wants beeps. The highlight 5 minutes before each job always shows.
+
+## Extra: the bug button
+
+57. **Built the same way as bizi's**: in the chat header, html2canvas screenshot in the browser, saved with a details file on the server, and the details plus file paths copied. Reports go to `var/bug-reports/` in the project folder (not in git), where they can be read straight away.
+58. **On by default only while running locally** (`DJANGO_DEBUG=1`), as in bizi. On a public site, saving screenshots from anyone's browser shouldn't happen without a decision. `BUG_REPORTS=1` or `0` overrides it.

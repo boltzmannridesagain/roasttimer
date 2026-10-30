@@ -182,3 +182,7 @@ button.big { font-size: 18px; padding: 10px 22px; }
 .share-links { padding-left: 18px; } .share-links code { font-size: 12px; overflow-wrap: anywhere; }
 .cook-page .field { margin: 10px 0; }
 @media (max-width: 640px) { .clock { font-size: 34px; } .checklist li { grid-template-columns: 48px 1fr; } .checklist .buttons { grid-column: 2; } }
+
+.chat-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 14px; }
+.chat-head .bug { display: inline-flex; align-items: center; padding: 4px; }
+.chat-head .bug:hover { color: var(--accent); }

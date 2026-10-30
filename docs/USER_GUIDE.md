@@ -164,3 +164,7 @@ Open the meal's **Cook** tab and choose **Start cooking** when you begin.
 ### A link for each cook
 
 At the bottom of the Cook tab, each cook has their own link. Send it to them (text, WhatsApp…). On their phone they see a clock and just their jobs, now and next. It updates by itself and needs no login. The link only shows the plan; it can't change anything.
+
+## Reporting a problem
+
+Something look wrong? Choose the small **bug** icon at the top of the chat panel. Running locally, it saves a screenshot of the page and the details of the moment (which meal, which page, the last reply, the plan's state) in `var/bug-reports/`. It then copies those details, with where the files were saved, ready to paste into a message. Elsewhere it just copies the details.

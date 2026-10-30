@@ -132,3 +132,7 @@ LOGGING = {
 
 WHITENOISE_USE_FINDERS = True
 WHITENOISE_AUTOREFRESH = DEBUG
+
+# The bug button in the chat: saves a screenshot and details to var/bug-reports/ (on by default while DEBUG).
+BUG_REPORTS = env_bool('BUG_REPORTS', DEBUG)
+BUG_REPORT_DIR = Path(env('BUG_REPORT_DIR', str(BASE_DIR / 'var' / 'bug-reports')))

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { get, post } from '../lib/api.js'
 import { Markdown } from '../lib/markdown.jsx'
+import { useHousehold } from '../lib/household.jsx'
+import { copyBugDetails, detailsText } from '../lib/bugReport.js'
 
 // The chat beside the plan. Every change it makes is an ordinary edit, so it shows up in the plan and
 // in Edit meal straight away, and can be changed by hand.
@@ -10,8 +12,18 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(null)
   const [error, setError] = useState(null)
+  const [bugState, setBugState] = useState(null) // null, 'saving' or 'copied'
   const sentFirst = useRef(false)
   const bottom = useRef(null)
+  const { household } = useHousehold() || {}
+
+  function reportBug() {
+    if (bugState === 'saving') return
+    const text = detailsText({ meal, messages, error, pending })
+    setBugState('saving')
+    copyBugDetails({ mealId: meal.id, text, save: !!(household && household.bug_reports) })
+      .then(() => { setBugState('copied'); setTimeout(() => setBugState(null), 1500) }, () => setBugState(null))
+  }
 
   useEffect(() => {
     get(`meals/${meal.id}/chat`).then((data) => {
@@ -52,6 +64,17 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
 
   return (
     <aside className="chat" aria-label="Chat">
+      <header className="chat-head">
+        <span>Chat</span>
+        <button type="button" className="icon bug" onClick={reportBug}
+          title="Copy details for a bug report" aria-label="Copy details for a bug report">
+          {bugState === 'saving' ? '…' : bugState === 'copied' ? '✓' : (
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor">
+              <path d="M12 3a4 4 0 0 1 4 4v.3A6 6 0 0 1 18 11h2a1 1 0 1 1 0 2h-2v1h2a1 1 0 1 1 0 2h-2.3A6 6 0 0 1 12 21a6 6 0 0 1-5.7-5H4a1 1 0 1 1 0-2h2v-1H4a1 1 0 1 1 0-2h2a6 6 0 0 1 2-3.7V7a4 4 0 0 1 4-4zm-1 8v7.9a4 4 0 0 0 2 0V11h-2z" />
+            </svg>
+          )}
+        </button>
+      </header>
       <div className="chat-log" aria-live="polite">
         {messages.length === 0 && !pending && (
           <div className="chat-hint">

@@ -1,3 +1,6 @@
+from django.conf import settings
+
+
 def skill_dict(s):
     return {'key': s.key, 'name': s.name, 'description': s.description, 'standard': s.household_id is None}
 
@@ -19,4 +22,5 @@ def household_dict(h, user=None):
         'user': {'username': user.username, 'name': user.first_name} if user and user.is_authenticated else None,
         'appliances': [appliance_dict(a) for a in h.appliances.all()],
         'chefs': [chef_dict(c) for c in h.chefs.prefetch_related('skills')],
+        'bug_reports': settings.BUG_REPORTS,
     }

@@ -306,3 +306,18 @@ A running log of what's been built, phase by phase, and how it was tested. Newes
 **Worth knowing.**
 - Plans for one cook doing a full roast for 6 come out "stretched". That's honest about the last-hour squeeze, and a second cook clears it.
 - The compromise solve for very tight meals takes 3–5 seconds; everything else takes well under a second.
+
+## Extra: the bug button (2026-10-30)
+
+**Built**
+- **The same bug button as bizi**, in the chat panel's header (a small bug icon). Clicking it:
+  1. writes the details needed to look that moment up afterwards: the meal, the page, the last reply, the plan's status and when it was built, cooking mode, any error on screen, the window size, the site and the time
+  2. while bug reports are on, takes a screenshot of the window in the browser (html2canvas, like bizi) and saves both to `var/bug-reports/<time>-m<meal>.png` and `.txt` in the project folder, with who it was
+  3. copies the details, plus where the files were saved, to the clipboard, ready to paste into a message
+- On by default while running locally (`DJANGO_DEBUG=1`); the `BUG_REPORTS` setting turns it on or off. When off, the button only copies the details.
+- The screenshot code loads only when the button is clicked, so it doesn't slow the page.
+- Only PNGs are accepted, and only for your own meals.
+
+**Tested**
+- Back end: 103 tests (5 new: saving details and screenshot, details alone, refusing anything that isn't a PNG, off means off, other people's meals refused).
+- Front end: 29 tests (3 new: the details text; saving a screenshot and copying where it went; copying only when switched off). Builds cleanly, and the screenshot file is served.

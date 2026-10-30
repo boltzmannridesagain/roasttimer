@@ -142,3 +142,11 @@ class CookView(APIView):
         return ok({'name': meal.name, 'serve_at': timezone.localtime(meal.serve_at).isoformat(),
                    'guests': meal.guests, 'started_at': meal.started_at.isoformat() if meal.started_at else None,
                    'plan': meal.plan})
+
+
+class MealBugReport(HouseholdView):
+    def post(self, request, meal_id):
+        from .bug_reports import save_bug_report
+
+        meal = actions.get_meal(self.household, meal_id)
+        return ok(save_bug_report(meal, request.data.get('details'), request.data.get('screenshot'), request.user))
