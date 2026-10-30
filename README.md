@@ -1,61 +1,51 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Roast Timer
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Plan a roast dinner, or any meal with lots of timed steps. Tell it what you're cooking, when you want to eat, who's cooking and what your kitchen has, and it works out when every step happens and who does it.
 
-## About Laravel
+- **[ROADMAP.md](ROADMAP.md)**: the plan, phase by phase.
+- **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)**: how to use it.
+- **[docs/PROGRESS.md](docs/PROGRESS.md)**: what's been built and tested.
+- **[docs/DECISIONS.md](docs/DECISIONS.md)**: the choices made along the way, and why.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Running it locally
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Needs Docker. Everything runs in containers.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```bash
+cp .env.example .env              # then add the two ASSISTANT_AWS_* model keys (same pair as bizi)
+docker compose run --rm frontend  # builds the React front end into frontend/dist
+docker compose up -d web          # starts Postgres and the app
+```
 
-## Learning Laravel
+Open http://localhost:8100. The app starts as a guest; sign up to keep your work in an account.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+The web container brings the database up to date and loads the standard recipe library each time it starts.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+## Tests
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+docker compose run --rm web pytest                    # back end: scheduler, API, chat
+docker compose run --rm frontend npx vitest run      # front end components
+```
 
-## Laravel Sponsors
+## Useful commands
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+docker compose run --rm web python manage.py llm_ping          # one tiny model call to check the keys
+docker compose run --rm web python manage.py llm_usage --days 14   # model calls, tokens and cost per day
+docker compose run --rm web python manage.py load_library      # reload the standard recipes
+```
 
-### Premium Partners
+## How it's built
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+| Part | What it is |
+| --- | --- |
+| `planner/` | The scheduler. Plain Python with Google OR-Tools (CP-SAT); knows nothing about the web app. |
+| `core/` | Households (a guest's or an account's), the kitchen (appliances), chefs and skills. |
+| `recipes/` | The recipe library: dishes, steps, ingredients, meal templates. `library.py` holds the standard recipes. |
+| `meals/` | Meals: dishes at quantities, their steps, who's cooking, and the plan. `actions.py` holds every edit. |
+| `assistant/` | The chat: the model connection (Bedrock Converse), tools, usage log and limits. |
+| `web/` | The page that loads the React app, and sign-up / log-in pages. |
+| `frontend/` | The React app (Vite). |
 
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Ports: the app is on 8100, bound to 127.0.0.1. Postgres isn't published.

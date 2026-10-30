@@ -1,0 +1,229 @@
+"""Every change to a meal goes through these functions: the screens' API and the chat's tools both call
+them, so anything the chat does could have been done by hand, and is checked the same way."""
+from decimal import Decimal
+
+from django.db import transaction
+from django.db.models import Max
+
+from core.api import ActionError, NotFound, as_datetime, as_decimal, as_int, as_text
+from core.models import Appliance, Chef, Skill
+from recipes.models import Dish
+
+from .models import Meal, MealChef, MealDish, MealStep
+from .scaling import step_fields
+
+MEAL_FIELDS = ('name', 'serve_at', 'guests', 'notes')
+
+
+def get_meal(household, meal_id):
+    meal = Meal.objects.filter(household=household, id=meal_id).first()
+    if meal is None:
+        raise NotFound('Meal')
+    return meal
+
+
+def get_meal_dish(household, meal_dish_id):
+    md = MealDish.objects.filter(meal__household=household, id=meal_dish_id).select_related('meal').first()
+    if md is None:
+        raise NotFound('Dish in this meal')
+    return md
+
+
+def get_meal_step(household, step_id):
+    step = MealStep.objects.filter(meal_dish__meal__household=household, id=step_id).select_related(
+        'meal_dish__meal').first()
+    if step is None:
+        raise NotFound('Step')
+    return step
+
+
+def usable_dishes(household):
+    return Dish.objects.filter(household=None) | Dish.objects.filter(household=household)
+
+
+def touch(meal):
+    meal.plan_stale = True
+    meal.save(update_fields=['plan_stale', 'updated_at'])
+
+
+@transaction.atomic
+def create_meal(household, data):
+    meal = Meal(household=household)
+    _apply_meal_fields(meal, data, creating=True)
+    meal.save()
+    for chef in household.chefs.all():
+        MealChef.objects.create(meal=meal, chef=chef)
+    return meal
+
+
+@transaction.atomic
+def update_meal(meal, data):
+    old_guests = meal.guests
+    _apply_meal_fields(meal, data)
+    meal.plan_stale = True
+    meal.save()
+    if data.get('rescale', True) and meal.guests != old_guests:
+        for md in meal.dishes.all():
+            if md.dish_id:
+                set_dish_quantity(md, md.dish.quantity_for(meal.guests))
+    return meal
+
+
+def _apply_meal_fields(meal, data, creating=False):
+    if 'name' in data or creating:
+        meal.name = as_text(data.get('name') or 'Roast dinner', 'name', 100)
+    if 'serve_at' in data or creating:
+        meal.serve_at = as_datetime(data.get('serve_at'), 'serve_at', 'serve time')
+    if 'guests' in data or creating:
+        meal.guests = as_int(data.get('guests', 4), 'guests', 1, 50, 'number of people')
+    if 'notes' in data:
+        meal.notes = as_text(data.get('notes'), 'notes', 2000, required=False)
+
+
+def delete_meal(meal):
+    meal.delete()
+
+
+@transaction.atomic
+def add_dish(meal, dish_id, quantity=None):
+    dish = usable_dishes(meal.household).filter(id=dish_id).first()
+    if dish is None:
+        raise NotFound('Dish')
+    qty = dish.quantity_for(meal.guests) if quantity in (None, '') else as_decimal(quantity, 'quantity', Decimal('0.01'))
+    order = (meal.dishes.aggregate(m=Max('order'))['m'] or 0) + 1
+    md = MealDish.objects.create(
+        meal=meal, dish=dish, name=dish.name, category=dish.category, quantity=qty, unit=dish.unit,
+        max_piece=dish.max_piece, order=order,
+    )
+    for step in dish.steps.all():
+        MealStep.objects.create(meal_dish=md, **step_fields(step, qty, dish.unit, md.pieces))
+    touch(meal)
+    return md
+
+
+@transaction.atomic
+def set_dish_quantity(md, quantity):
+    """Changes the quantity and rescales every step that hasn't been edited by hand."""
+    md.quantity = as_decimal(quantity, 'quantity', Decimal('0.01'))
+    md.save(update_fields=['quantity'])
+    for step in md.steps.select_related('source'):
+        if step.source_id and not step.edited:
+            fields = step_fields(step.source, md.quantity, md.unit, md.pieces)
+            step.duration, step.trays = fields['duration'], fields['trays']
+            step.save(update_fields=['duration', 'trays'])
+    touch(md.meal)
+    return md
+
+
+def update_meal_dish(md, data):
+    if 'name' in data:
+        md.name = as_text(data['name'], 'name', 80)
+        md.save(update_fields=['name'])
+        touch(md.meal)
+    if 'quantity' in data:
+        set_dish_quantity(md, data['quantity'])
+    return md
+
+
+def remove_dish(md):
+    meal = md.meal
+    md.delete()
+    touch(meal)
+
+
+STEP_INT_FIELDS = {
+    'duration': (1, 24 * 60), 'attend_start': (0, 600), 'attend_end': (0, 600), 'attend_mid': (0, 600),
+    'trays': (1, 20), 'hold_after': (0, 24 * 60),
+}
+
+
+@transaction.atomic
+def update_step(step, data):
+    household = step.meal_dish.meal.household
+    for field, (lo, hi) in STEP_INT_FIELDS.items():
+        if field in data:
+            setattr(step, field, as_int(data[field], field, lo, hi))
+    if 'name' in data:
+        step.name = as_text(data['name'], 'name', 80)
+    if 'instructions' in data:
+        step.instructions = as_text(data['instructions'], 'instructions', 300, required=False)
+    if 'hands_on' in data:
+        if data['hands_on'] not in ('all', 'ends'):
+            raise ActionError('Hands-on must be "all" or "ends"', 'hands_on')
+        step.hands_on = data['hands_on']
+    for field in ('temp_min', 'temp_max'):
+        if field in data:
+            setattr(step, field, None if data[field] in (None, '') else as_int(data[field], field, 30, 300, 'temperature'))
+    if step.temp_min and step.temp_max and step.temp_min > step.temp_max:
+        raise ActionError('The lowest temperature must not be above the highest', 'temp_min')
+    if 'appliance_kind' in data:
+        kind = data['appliance_kind'] or ''
+        if kind and kind not in dict(Appliance.KINDS):
+            raise ActionError('Appliance must be oven, hob, microwave, other or none', 'appliance_kind')
+        step.appliance_kind = kind
+    if 'skill' in data:
+        step.skill = _skill(household, data['skill'])
+    if 'pinned_start' in data:
+        step.pinned_start = as_datetime(data['pinned_start'], 'pinned_start', 'start time') if data['pinned_start'] else None
+    if 'pinned_appliance' in data:
+        step.pinned_appliance = _appliance(household, data['pinned_appliance'])
+        if step.pinned_appliance:
+            step.appliance_kind = step.pinned_appliance.kind
+    if 'pinned_chef' in data:
+        step.pinned_chef = _chef(household, data['pinned_chef'])
+    step.edited = True
+    step.save()
+    touch(step.meal_dish.meal)
+    return step
+
+
+@transaction.atomic
+def add_step(md, data):
+    order = (md.steps.aggregate(m=Max('order'))['m'] or 0) + 1
+    step = MealStep.objects.create(
+        meal_dish=md, order=order, name=as_text(data.get('name'), 'name', 80),
+        duration=as_int(data.get('duration', 10), 'duration', 1, 24 * 60), edited=True,
+    )
+    rest = {k: v for k, v in data.items() if k not in ('name', 'duration')}
+    return update_step(step, rest) if rest else step
+
+
+def remove_step(step):
+    meal = step.meal_dish.meal
+    order = step.order
+    md = step.meal_dish
+    step.delete()
+    # Steps that waited for this one now wait for whatever it waited for.
+    for other in md.steps.exclude(after=None):
+        if order in other.after:
+            other.after = [o for o in other.after if o != order]
+            other.save(update_fields=['after'])
+    touch(meal)
+
+
+def _skill(household, key):
+    if key in (None, ''):
+        return None
+    skill = Skill.objects.filter(key=key, household__in=[household]).first() or Skill.objects.filter(
+        key=key, household=None).first()
+    if skill is None:
+        raise ActionError(f'There is no skill called "{key}"', 'skill')
+    return skill
+
+
+def _appliance(household, appliance_id):
+    if appliance_id in (None, ''):
+        return None
+    appliance = household.appliances.filter(id=appliance_id).first()
+    if appliance is None:
+        raise NotFound('Appliance')
+    return appliance
+
+
+def _chef(household, chef_id):
+    if chef_id in (None, ''):
+        return None
+    chef = Chef.objects.filter(household=household, id=chef_id).first()
+    if chef is None:
+        raise NotFound('Chef')
+    return chef

@@ -1,0 +1,56 @@
+name: roasttimer
+
+# Ports already in use on this machine: 80 443 2222 3000 3306-3308 5173 5174 6379 8080 8090 8095 8096 8123 8443 8888 9000.
+# Roast Timer: 8100 (bound to 127.0.0.1). Postgres is not published.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: roasttimer
+      POSTGRES_USER: roasttimer
+      POSTGRES_PASSWORD: roasttimer
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roasttimer"]
+      interval: 3s
+      retries: 20
+    cpus: 1
+    mem_limit: 512m
+
+  web:
+    build: .
+    image: roasttimer-web:dev
+    command: ["sh", "docker/start.sh"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_HOST: db
+    volumes:
+      - ./:/app
+    ports:
+      - "127.0.0.1:8100:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    cpus: 2
+    mem_limit: 2g
+
+  # Builds the React front end into frontend/dist: `docker compose run --rm frontend`.
+  frontend:
+    image: node:22-alpine
+    working_dir: /app/frontend
+    user: "1000:1000"
+    environment:
+      npm_config_cache: /app/var/npm-cache
+    command: ["sh", "-c", "npm install --no-audit --no-fund && npm run build"]
+    volumes:
+      - ./:/app
+    profiles: ["tools"]
+    cpus: 2
+    mem_limit: 2g
+
+volumes:
+  pgdata:

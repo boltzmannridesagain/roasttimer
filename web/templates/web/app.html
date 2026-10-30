@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roast Timer</title>
+  <link rel="stylesheet" href="/static/app/app.css?v={{ version }}">
+</head>
+<body>
+  <div id="root"></div>
+  {% if not version %}<p style="font-family: sans-serif; padding: 24px">The front end hasn't been built yet: run <code>docker compose run --rm frontend</code>.</p>{% endif %}
+  <script type="module" src="/static/app/app.js?v={{ version }}"></script>
+</body>
+</html>

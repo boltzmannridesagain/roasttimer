@@ -1,0 +1,20 @@
+# Decisions
+
+Choices made while building, with the reason for each. Chris made the ones marked **(Chris)**; the rest are defaults I picked so the work could carry on without stopping to ask. Any of them can be changed.
+
+## Phase 0
+
+1. **Python and Django, with React, rebuilt on a new branch.** (Chris left the stack to me.) The scheduler is the hard part, and OR-Tools in Python is built for this kind of timetabling. ferret and house-designer are also Python and call Luna the same way. The Laravel draft stays in git history; its starter data was carried across.
+2. **GPT-6 Luna on Bedrock via Converse; keys copied from bizi's pair** **(Chris)**. Settings `LLM_MODEL` and `LLM_REGION` default to `global.openai.gpt-6-luna` in eu-west-1. `max_tokens` is 16,000 because Luna's thinking counts against it. Haiku 5.5 on the EU route also works now; its price is in the settings in case we switch.
+3. **Postgres in Docker, not SQLite.** It's the same as ferret, handles several people using it at once, and costs nothing extra locally.
+4. **Port 8100**, bound to 127.0.0.1, to stay clear of bizi, answer, ferret and house-designer.
+5. **Households own everything.** A guest gets one tied to their browser session; signing up or logging in moves it into their account, unless the account already has one, in which case the account's is kept. New households start with a default kitchen (one fan oven with 3 shelves, a 4-ring hob, a microwave) and one chef, "You", who can do everything.
+6. **Times are minutes relative to serving inside the scheduler** (0 = serve time, -90 = an hour and a half before). It keeps the scheduler free of dates and time zones. The app converts to UK clock times; serve times without a time zone are taken as UK time.
+7. **Recipe temperatures are fan-oven ranges** (e.g. 180–200°C). Ranges, not single numbers, are what let two dishes share an oven when their ranges overlap. A conventional oven is shown 20 degrees higher.
+8. **The plan prefers the least food sitting around, then the latest start.** The scheduler minimises the total time results wait between steps and before serving, then starts as late as it can, so nobody starts cooking earlier than they need to.
+9. **The same input always gives the same plan.** The solver runs single-threaded with a fixed seed. Plans are small, so it's still fast.
+10. **Steps are copied into the meal.** Adding a dish copies its library steps, scaled to the quantity. Every detail can then be edited for that meal without changing the library. Steps edited by hand are marked, and changing the quantity later doesn't overwrite them.
+11. **Every edit goes through one set of actions** (`meals/actions.py`, later `core/actions.py`). The API calls them, and the chat's tools will too (ground rule 2), so the chat can't do anything a person couldn't, and the same checks and messages apply.
+12. **The plan rebuilds after every edit in the editor.** It's fast (well under a second for a normal meal), and it means the plan on screen always matches the meal.
+13. **Front end without a CSS framework.** Plain CSS with colour variables and a dark mode. It keeps the build small and simple.
+14. **Every model call is logged** with tokens and estimated cost, including failures. bizi's log turned out to have gaps, so this one logs everything, and `llm_usage` reports it per day.

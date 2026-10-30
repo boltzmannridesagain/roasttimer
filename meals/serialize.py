@@ -1,0 +1,50 @@
+"""Meals as plain dicts for the API and the chat."""
+from django.utils import timezone
+
+
+def step_dict(s):
+    return {
+        'id': s.id, 'order': s.order, 'name': s.name, 'instructions': s.instructions,
+        'skill': s.skill.key if s.skill else None, 'appliance_kind': s.appliance_kind or None,
+        'duration': s.duration, 'hands_on': s.hands_on, 'attend_start': s.attend_start,
+        'attend_end': s.attend_end, 'attend_mid': s.attend_mid, 'trays': s.trays,
+        'temp_min': s.temp_min, 'temp_max': s.temp_max, 'hold_after': s.hold_after,
+        'waits_for_category': s.waits_for_category or None, 'after': s.after,
+        'pinned_start': s.pinned_start.isoformat() if s.pinned_start else None,
+        'pinned_appliance': s.pinned_appliance_id, 'pinned_chef': s.pinned_chef_id, 'edited': s.edited,
+        'started_at': s.started_at.isoformat() if s.started_at else None,
+        'done_at': s.done_at.isoformat() if s.done_at else None,
+    }
+
+
+def meal_dish_dict(md):
+    return {
+        'id': md.id, 'dish': md.dish_id, 'name': md.name, 'category': md.category,
+        'quantity': float(md.quantity), 'unit': md.unit, 'pieces': md.pieces,
+        'steps': [step_dict(s) for s in md.steps.all()],
+    }
+
+
+def meal_summary(meal):
+    return {
+        'id': meal.id, 'name': meal.name, 'serve_at': timezone.localtime(meal.serve_at).isoformat(), 'guests': meal.guests,
+        'updated_at': meal.updated_at.isoformat(),
+    }
+
+
+def meal_dict(meal):
+    data = meal_summary(meal)
+    data.update({
+        'notes': meal.notes,
+        'dishes': [meal_dish_dict(md) for md in meal.dishes.prefetch_related('steps__skill')],
+        'chefs': [
+            {'chef': mc.chef_id, 'name': mc.chef.name, 'windows': mc.windows}
+            for mc in meal.meal_chefs.select_related('chef')
+        ],
+        'plan': meal.plan,
+        'plan_stale': meal.plan_stale,
+        'plan_built_at': meal.plan_built_at.isoformat() if meal.plan_built_at else None,
+        'started_at': meal.started_at.isoformat() if meal.started_at else None,
+        'share_token': meal.share_token,
+    })
+    return data

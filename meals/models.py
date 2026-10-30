@@ -1,0 +1,111 @@
+"""A meal: what's being cooked, for when and how many, who's cooking, and the plan.
+
+Dishes in a meal are copies of library dishes at a quantity, and their steps are copied too, so every
+detail of a meal (times, appliances, who does what) can be edited without touching the library.
+"""
+import secrets
+
+from django.db import models
+
+from core.models import Appliance, Chef, Household, Skill
+from recipes.models import Dish, DishStep
+
+
+def new_share_token():
+    return secrets.token_urlsafe(16)
+
+
+class Meal(models.Model):
+    household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name='meals')
+    name = models.CharField(max_length=100, default='Roast dinner')
+    serve_at = models.DateTimeField()
+    guests = models.PositiveSmallIntegerField(default=4)
+    notes = models.TextField(blank=True)
+    # The last plan the scheduler produced (see planner.result), and whether edits since then make it stale.
+    plan = models.JSONField(null=True, blank=True)
+    plan_stale = models.BooleanField(default=True)
+    plan_built_at = models.DateTimeField(null=True, blank=True)
+    # Cooking day: when live mode started; and a link token so each chef can see their own list.
+    started_at = models.DateTimeField(null=True, blank=True)
+    share_token = models.CharField(max_length=40, default=new_share_token, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-serve_at']
+
+    def __str__(self):
+        return f'{self.name} at {self.serve_at:%Y-%m-%d %H:%M}'
+
+
+class MealDish(models.Model):
+    meal = models.ForeignKey(Meal, on_delete=models.CASCADE, related_name='dishes')
+    dish = models.ForeignKey(Dish, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    name = models.CharField(max_length=80)
+    category = models.CharField(max_length=20, choices=Dish.CATEGORIES)
+    quantity = models.DecimalField(max_digits=8, decimal_places=2)
+    unit = models.CharField(max_length=8, choices=Dish.UNITS)
+    max_piece = models.DecimalField(max_digits=8, decimal_places=0, null=True, blank=True)
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order', 'id']
+
+    @property
+    def pieces(self):
+        """Joints bigger than the biggest piece are cooked as several pieces side by side."""
+        if not self.max_piece or self.unit != Dish.GRAMS:
+            return 1
+        return max(1, -(-int(self.quantity) // int(self.max_piece)))
+
+    def __str__(self):
+        return self.name
+
+
+class MealStep(models.Model):
+    meal_dish = models.ForeignKey(MealDish, on_delete=models.CASCADE, related_name='steps')
+    source = models.ForeignKey(DishStep, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    order = models.PositiveSmallIntegerField(default=0)
+    name = models.CharField(max_length=80)
+    instructions = models.CharField(max_length=300, blank=True)
+    skill = models.ForeignKey(Skill, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    appliance_kind = models.CharField(max_length=20, choices=Appliance.KINDS, blank=True)
+    duration = models.PositiveSmallIntegerField()
+    hands_on = models.CharField(max_length=8, choices=DishStep.HANDS_ON, default=DishStep.ALL)
+    attend_start = models.PositiveSmallIntegerField(default=0)
+    attend_end = models.PositiveSmallIntegerField(default=0)
+    attend_mid = models.PositiveSmallIntegerField(default=0)
+    trays = models.PositiveSmallIntegerField(default=1)
+    temp_min = models.PositiveSmallIntegerField(null=True, blank=True)
+    temp_max = models.PositiveSmallIntegerField(null=True, blank=True)
+    hold_after = models.PositiveSmallIntegerField(default=0)
+    waits_for_category = models.CharField(max_length=20, choices=Dish.CATEGORIES, blank=True)
+    after = models.JSONField(null=True, blank=True)  # As DishStep.after: orders within the same dish.
+    # Hand edits the scheduler must keep: a fixed start time, a fixed appliance, a fixed chef.
+    pinned_start = models.DateTimeField(null=True, blank=True)
+    pinned_appliance = models.ForeignKey(Appliance, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    pinned_chef = models.ForeignKey(Chef, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    # Set when someone edits the step by hand, so changing the dish quantity doesn't overwrite their timings.
+    edited = models.BooleanField(default=False)
+    # Cooking day.
+    started_at = models.DateTimeField(null=True, blank=True)
+    done_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['meal_dish__order', 'meal_dish_id', 'order', 'id']
+
+    def __str__(self):
+        return f'{self.meal_dish}: {self.name}'
+
+
+class MealChef(models.Model):
+    """A chef cooking this meal, and when they're free. No windows means free the whole time."""
+
+    meal = models.ForeignKey(Meal, on_delete=models.CASCADE, related_name='meal_chefs')
+    chef = models.ForeignKey(Chef, on_delete=models.CASCADE, related_name='+')
+    # [{"from": iso datetime or null, "to": iso datetime or null}, ...]
+    windows = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ['chef__order', 'chef_id']
+        constraints = [models.UniqueConstraint(fields=['meal', 'chef'], name='unique_meal_chef')]
