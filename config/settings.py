@@ -100,11 +100,11 @@ REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'core.api.exception_handler',
 }
 
-# Language model (GPT-6 Luna on Bedrock via the Converse API).
+# Language model: Claude Haiku 5.5 on Bedrock's EU route, via the Converse API (GPT-6 Luna also supported).
 LLM = {
-    'model': env('LLM_MODEL', 'global.openai.gpt-6-luna'),
+    'model': env('LLM_MODEL', 'eu.anthropic.claude-haiku-5-5'),
     'region': env('LLM_REGION', 'eu-west-1'),
-    # Luna is a reasoning model: its thinking counts against max_tokens, so keep this large.
+    # Room for long replies (and for Luna's thinking, if LLM_MODEL is switched back to it).
     'max_tokens': int(env('LLM_MAX_TOKENS', '16000')),
     'fake': env_bool('LLM_FAKE', False),
     'access_key_id': env('ASSISTANT_AWS_ACCESS_KEY_ID'),

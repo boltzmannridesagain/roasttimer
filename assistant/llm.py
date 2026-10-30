@@ -1,4 +1,4 @@
-"""The language model behind one function, `converse`: Bedrock Runtime's Converse API (GPT-6 Luna by default).
+"""The language model behind one function, `converse`: Bedrock Runtime's Converse API (Claude Haiku 5.5 by default).
 
 Every call is logged as a ModelCall with its tokens and cost. With LLM_FAKE=1 (and in tests) a scripted
 stand-in answers instead, so nothing is spent.

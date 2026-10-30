@@ -5,7 +5,7 @@ Choices made while building, with the reason for each. Chris made the ones marke
 ## Phase 0
 
 1. **Python and Django, with React, rebuilt on a new branch.** (Chris left the stack to me.) The scheduler is the hard part, and OR-Tools in Python is built for this kind of timetabling. ferret and house-designer are also Python and call Luna the same way. The Laravel draft stays in git history; its starter data was carried across.
-2. **GPT-6 Luna on Bedrock via Converse; keys copied from bizi's pair** **(Chris)**. Settings `LLM_MODEL` and `LLM_REGION` default to `global.openai.gpt-6-luna` in eu-west-1. `max_tokens` is 16,000 because Luna's thinking counts against it. Haiku 5.5 on the EU route also works now; its price is in the settings in case we switch.
+2. **GPT-6 Luna on Bedrock via Converse; keys copied from bizi's pair** **(Chris)**. *Replaced by decision 21: Haiku 5.5.* Settings `LLM_MODEL` and `LLM_REGION` default to `global.openai.gpt-6-luna` in eu-west-1. `max_tokens` is 16,000 because Luna's thinking counts against it. Haiku 5.5 on the EU route also works now; its price is in the settings in case we switch.
 3. **Postgres in Docker, not SQLite.** It's the same as ferret, handles several people using it at once, and costs nothing extra locally.
 4. **Port 8100**, bound to 127.0.0.1, to stay clear of bizi, answer, ferret and house-designer.
 5. **Households own everything.** A guest gets one tied to their browser session; signing up or logging in moves it into their account, unless the account already has one, in which case the account's is kept. New households start with a default kitchen (one fan oven with 3 shelves, a 4-ring hob, a microwave) and one chef, "You", who can do everything.
@@ -27,3 +27,7 @@ Choices made while building, with the reason for each. Chris made the ones marke
 18. **Preheating is a reminder, not a scheduled step.** "Turn on the oven" appears 15 minutes before the oven is first needed. An oven empty for less than 30 minutes stays on. Turning it up or down happens as soon as the earlier dish comes out. Switching an oven on takes a few seconds of someone's time, so it doesn't need to be planned around chefs.
 19. **Small kit (roasting tins, steamers, slow cookers) is left out** for now, as the roadmap said. "Other" appliances cover anything unusual.
 20. **No serve time is missed silently.** If something can't fit, the plan says so rather than overbooking an appliance. Phase 3 makes this explain exactly what doesn't fit.
+
+## Model change (during phase 2)
+
+21. **The chat uses Claude Haiku 5.5 instead of GPT-6 Luna** **(Chris)**. It runs on Bedrock's EU route (`eu.anthropic.claude-haiku-5-5`, eu-west-1), so requests stay in Europe, which Luna's global-only route couldn't do. The connection code is unchanged (Converse API); only the `LLM_MODEL` setting moved, and Luna can be switched back with one line in `.env`. Price is similar ($0.11 per million tokens in, $0.55 out). The $2 test budget still applies.
