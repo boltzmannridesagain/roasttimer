@@ -72,3 +72,17 @@ Choices made while building, with the reason for each. Chris made the ones marke
 48. **Allowances count every token** (input, output and cache), per household per day, reset at UK midnight. Guests: 300,000 a day (about 15–20 messages); accounts: 2,000,000; plus an overall $5 a day cap. All are settings in `.env`, and the amounts are Chris's to decide. Refusals say what still works.
 49. **No streaming yet.** A reply takes about 10–20 seconds with tools; the panel shows "Working it out…". Streaming would mean a different server setup and wasn't needed to prove the chat works. It's a candidate for later.
 50. **Replies get minimal formatting** (paragraphs, bullets, bold), rendered as text so a reply can never inject HTML.
+
+## Phase 6
+
+51. **Cooking mode is switched on with "Start cooking"**, not by the clock. Planning a meal at 3pm for 6pm shouldn't silently turn into a cooking-day plan. While it's on, every replan, including edits and the chat, starts from now.
+52. **Replanning from now is a button, not automatic.** Kitchens are messy: someone may have started a step without ticking it. A replan that jumps around by itself every minute would be confusing, so you press it when you're behind, and the plan is otherwise stable.
+53. **What "now" changes:**
+  - Done steps keep their real start and end, use no appliance or cook any more, and never make later food "wait too long".
+  - Steps under way stay where they started, and overrunning ones are assumed to finish from now.
+  - Untouched steps start no earlier than now.
+  - Fixed times already in the past are dropped.
+  - Hands-on moments that have already happened aren't given to anyone.
+54. **Ticking a step done without starting it** assumes it took its planned time and ended now.
+55. **The shared link is read-only and needs no login.** It's for whoever is helping in the kitchen, possibly on their own phone. The token is long and random, shows one meal's plan only, and gives no access to anything else. Letting cooks tick steps from their link would be easy to add, but it means anyone with the link could change the plan, so I left it out.
+56. **The beep is optional and off by default.** A browser can only play sound after someone taps something, and not everyone wants beeps. The highlight 5 minutes before each job always shows.

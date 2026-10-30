@@ -6,6 +6,7 @@ import MealEditor from '../components/MealEditor.jsx'
 import PlanView from '../components/PlanView.jsx'
 import Shopping from '../components/Shopping.jsx'
 import ChatPanel from '../components/ChatPanel.jsx'
+import CookingDay from '../components/CookingDay.jsx'
 
 // Runs an edit, then rebuilds the plan, so the plan always matches what's on screen.
 export function useMeal(mealId) {
@@ -47,6 +48,8 @@ export function useMeal(mealId) {
     step: (id, data) => run(() => patch(`meal-steps/${id}`, data)),
     removeStep: (id) => run(() => del(`meal-steps/${id}`)),
     replan: () => run(() => post(`meals/${mealId}/plan`)),
+    cooking: (action) => run(() => post(`meals/${mealId}/cooking`, { action })),
+    progress: (step, state) => run(() => post(`meal-steps/${step}/progress`, { state })),
     applyTemplate: (template) => run(() => post(`meals/${mealId}/template`, { template })),
     setChef: (chef, windows) => run(() => post(`meals/${mealId}/chefs`, { chef, windows })),
     removeChef: (chef) => run(() => del(`meals/${mealId}/chefs/${chef}`)),
@@ -72,6 +75,7 @@ export default function MealPage() {
           <NavLink to="" end>Plan</NavLink>
           <NavLink to="edit">Edit meal</NavLink>
           <NavLink to="shopping">Shopping</NavLink>
+          <NavLink to="cook">Cook</NavLink>
         </nav>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
@@ -80,6 +84,7 @@ export default function MealPage() {
         <Route index element={<PlanView meal={meal} actions={actions} />} />
         <Route path="edit" element={<MealEditor meal={meal} actions={actions} />} />
         <Route path="shopping" element={<Shopping meal={meal} />} />
+        <Route path="cook" element={<CookingDay meal={meal} actions={actions} />} />
       </Routes>
       </div>
       <ChatPanel meal={meal} onMeal={actions.set} firstMessage={location.state && location.state.ask} />

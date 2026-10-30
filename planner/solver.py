@@ -336,7 +336,7 @@ class _Model:
         m, data = self.model, self.data
         by_unit = defaultdict(list)
         for step in data.steps:
-            units = candidate_units(step, data)
+            units = [] if step.done else candidate_units(step, data)  # Done steps no longer use anything.
             if not units:
                 continue
             literals = []
@@ -388,6 +388,8 @@ class _Model:
                 continue
             allowed = candidate_chefs(step, data)
             for k, (off, mins) in enumerate(step.attention_segments()):
+                if data.now is not None and step.pinned_start is not None and step.pinned_start + off + mins <= data.now:
+                    continue  # A moment that's already happened (the start of something under way).
                 literals = {}
                 for chef in allowed:
                     present = m.NewBoolVar(f'chef_{step.id}_{k}_{chef.id}')
@@ -419,6 +421,8 @@ class _Model:
             task['final'] = step.final
             task['pinned'] = step.pinned_start is not None
             task['done'] = step.done
+            task['under_way'] = (not step.done and step.pinned_start is not None and self.data.now is not None
+                                 and step.pinned_start <= self.data.now)
             chefs = {c.id: c for c in self.data.chefs}
             for k, seg in enumerate(task['segments']):
                 literals = self.seg_chef.get((step.id, k), {})

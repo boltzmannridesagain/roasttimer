@@ -148,3 +148,19 @@ Everything the chat does is an ordinary change you could make yourself in **Edit
 ### Chat allowance
 
 The chat has a daily allowance, shown under the message box. Guests get enough for a good planning session (about 15–20 messages); signing up gives much more. When it runs out, the chat says so. Everything else in Roast Timer keeps working, and the allowance resets at midnight.
+
+## On the day: cooking mode
+
+Open the meal's **Cook** tab and choose **Start cooking** when you begin.
+
+- **The clock** at the top shows the time now, when you're serving, and how long until then.
+- **Each cook has a card**: what they're doing **now**, what's **next** (with a countdown, turning orange 5 minutes before), and what comes after.
+- **Oven reminders** coming up are shown above the cards ("Turn the oven up to 210°C, in 6 min").
+- **Every step** is listed underneath. Choose **Start** when you begin a step and **Done** when it's finished (**Undo** if you tick the wrong one). Steps that should already have started are flagged.
+- **Running late? Replan from now** reworks the rest of the plan from the current time. It keeps what's done and what's under way where they are. If everything can't be ready by the serve time, it says when it can.
+- Tick **Beep for each step** for a sound as each step comes due.
+- **Stop cooking** leaves cooking mode.
+
+### A link for each cook
+
+At the bottom of the Cook tab, each cook has their own link. Send it to them (text, WhatsApp…). On their phone they see a clock and just their jobs, now and next. It updates by itself and needs no login. The link only shows the plan; it can't change anything.

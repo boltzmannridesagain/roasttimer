@@ -1,6 +1,9 @@
-from core.api import HouseholdView, ok
+from rest_framework.views import APIView
+
+from core.api import HouseholdView, NotFound, ok
 
 from . import actions
+from .models import Meal
 from .planning import build_plan
 from .serialize import meal_dict, meal_summary
 from .shopping import shopping_list
@@ -97,3 +100,45 @@ class MealTemplateApply(HouseholdView):
 class MealShopping(HouseholdView):
     def get(self, request, meal_id):
         return ok(shopping_list(actions.get_meal(self.household, meal_id)))
+
+
+class MealCooking(HouseholdView):
+    def post(self, request, meal_id):
+        meal = actions.get_meal(self.household, meal_id)
+        what = request.data.get('action')
+        if what == 'start':
+            actions.start_cooking(meal)
+        elif what in ('stop', 'reset'):
+            actions.stop_cooking(meal, reset=what == 'reset')
+        elif what != 'replan':
+            from core.api import ActionError
+            raise ActionError('Action must be start, stop, reset or replan', 'action')
+        build_plan(meal)
+        return ok(meal_dict(meal))
+
+
+class MealStepProgress(HouseholdView):
+    def post(self, request, step_id):
+        step = actions.set_step_progress(actions.get_meal_step(self.household, step_id), request.data.get('state'))
+        meal = step.meal_dish.meal
+        build_plan(meal)
+        return ok(meal_dict(meal))
+
+
+class CookView(APIView):
+    """A chef's view of a meal from a shared link: read-only, no login, no household."""
+
+    authentication_classes = []
+    permission_classes = []
+
+    def get(self, request, token):
+        from django.utils import timezone
+
+        meal = Meal.objects.filter(share_token=token).first()
+        if meal is None:
+            raise NotFound('Meal')
+        if meal.started_at and (not meal.plan_built_at or (timezone.now() - meal.plan_built_at).total_seconds() > 120):
+            build_plan(meal)  # Keep a cooking-day plan fresh for people following the link.
+        return ok({'name': meal.name, 'serve_at': timezone.localtime(meal.serve_at).isoformat(),
+                   'guests': meal.guests, 'started_at': meal.started_at.isoformat() if meal.started_at else None,
+                   'plan': meal.plan})

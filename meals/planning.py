@@ -33,9 +33,12 @@ def attention_for(step: MealStep):
 
 
 def plan_input(meal: Meal, now=None) -> PlanInput:
+    """The scheduler's input for a meal. On cooking day (`now` given): steps already done keep their real times
+    and no longer hold anything up; steps under way stay where they started; nothing else starts before now."""
     dishes = list(meal.dishes.prefetch_related('steps__skill'))
     steps, oven_steps = [], defaultdict(list)
     meal_steps = {}
+    now_m = minutes_from_serve(meal, now) if now else None
     for md in dishes:
         ordered = list(md.steps.all())
         by_order = {s.order: s for s in ordered}
@@ -50,17 +53,29 @@ def plan_input(meal: Meal, now=None) -> PlanInput:
             meal_steps[s.id] = s
             if s.appliance_kind == 'oven':
                 oven_steps[md.category].append(s.id)
+            duration, pinned, hold = s.duration, (minutes_from_serve(meal, s.pinned_start) if s.pinned_start else None), s.hold_after
+            if s.done_at:
+                ended = minutes_from_serve(meal, s.done_at)
+                started = minutes_from_serve(meal, s.started_at) if s.started_at else ended - s.duration
+                pinned, duration, hold = started, max(1, ended - started), 24 * 60
+            elif s.started_at:
+                pinned = minutes_from_serve(meal, s.started_at)
+                if now_m is not None and pinned + duration <= now_m:
+                    duration = now_m - pinned + 1  # Running over: assume it finishes from now.
+            elif now_m is not None and pinned is not None and pinned < now_m:
+                pinned = None  # A fixed time that's already passed can't be kept.
             steps.append(Step(
-                id=str(s.id), dish=str(md.id), dish_name=md.name, name=s.name, duration=s.duration,
+                id=str(s.id), dish=str(md.id), dish_name=md.name, name=s.name, duration=duration,
                 skill=s.skill.key if s.skill else None, skill_name=s.skill.name.lower() if s.skill else None,
                 appliance_kind=s.appliance_kind or None,
                 appliance=str(s.pinned_appliance_id) if s.pinned_appliance_id else None,
                 trays=s.trays, temp_min=s.temp_min, temp_max=s.temp_max, attention=attention_for(s),
-                hold_after=s.hold_after,
-                after=[Link(str(p.id), 0, p.hold_after) for p in preds[s.id]],
+                hold_after=hold,
+                after=[Link(str(p.id), 0, None if p.done_at else p.hold_after) for p in preds[s.id]],
                 final=s.id not in needed,
-                pinned_start=minutes_from_serve(meal, s.pinned_start) if s.pinned_start else None,
+                pinned_start=pinned,
                 pinned_chef=str(s.pinned_chef_id) if s.pinned_chef_id else None,
+                done=s.done_at is not None,
             ))
     for step in steps:
         category = meal_steps[int(step.id)].waits_for_category
@@ -137,6 +152,8 @@ def describe(meal: Meal, result):
 
 
 def build_plan(meal: Meal, now=None):
+    if now is None and meal.started_at:
+        now = timezone.now()  # While cooking, every replan starts from now.
     data = plan_input(meal, now=now)
     if data.steps and not data.chefs:
         result = _impossible([Problem('chef', 'Nobody is cooking this meal yet.',

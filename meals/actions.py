@@ -1,5 +1,6 @@
 """Every change to a meal goes through these functions: the screens' API and the chat's tools both call
 them, so anything the chat does could have been done by hand, and is checked the same way."""
+from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
@@ -311,3 +312,42 @@ def apply_template(meal, template_id):
         meal.name = template.name
         meal.save(update_fields=['name'])
     return added
+
+
+
+def start_cooking(meal):
+    """Cooking day: from now on every replan starts from the current time."""
+    from django.utils import timezone
+
+    meal.started_at = timezone.now()
+    meal.save(update_fields=['started_at', 'updated_at'])
+    return meal
+
+
+def stop_cooking(meal, reset=False):
+    meal.started_at = None
+    meal.save(update_fields=['started_at', 'updated_at'])
+    if reset:
+        MealStep.objects.filter(meal_dish__meal=meal).update(started_at=None, done_at=None)
+    touch(meal)
+    return meal
+
+
+def set_step_progress(step, state):
+    """Mark a step as under way, done, or not started (to undo a mistaken tick)."""
+    from django.utils import timezone
+
+    now = timezone.now()
+    if state == 'started':
+        step.started_at, step.done_at = now, None
+    elif state == 'done':
+        step.done_at = now
+        if step.started_at is None:
+            step.started_at = now - timedelta(minutes=step.duration)  # Ticked straight off: assume it took as planned.
+    elif state == 'not_started':
+        step.started_at = step.done_at = None
+    else:
+        raise ActionError('Progress must be started, done or not_started', 'state')
+    step.save(update_fields=['started_at', 'done_at'])
+    touch(step.meal_dish.meal)
+    return step

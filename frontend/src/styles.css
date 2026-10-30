@@ -158,3 +158,27 @@ button.small, .small { font-size: 13px; }
   .meal-layout { grid-template-columns: 1fr; }
   .chat { position: static; height: 70vh; }
 }
+
+.cooking-start { max-width: 560px; }
+button.big { font-size: 18px; padding: 10px 22px; }
+.cooking-head { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.cooking-head p { margin: 0 0 6px; }
+.clock { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.row-buttons { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.oven-next { list-style: none; padding: 8px 12px; margin: 0 0 12px; background: var(--soft); border-radius: var(--radius); }
+.chef-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.chef-live h3 { margin: 0 0 8px; }
+.chef-live .label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.chef-live .now { border-left: 3px solid var(--accent); padding-left: 10px; margin-bottom: 10px; }
+.chef-live .next { padding: 8px 10px; border-radius: 8px; background: var(--soft); margin-bottom: 8px; }
+.chef-live .next.soon { background: var(--accent); color: var(--accent-ink); }
+.chef-live .next.soon .label, .chef-live .next.soon .muted { color: var(--accent-ink); }
+.checklist { list-style: none; padding: 0; margin: 0; }
+.checklist li { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.checklist time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.checklist li.done { opacity: 0.5; } .checklist li.done strong { text-decoration: line-through; }
+.checklist li.under-way time { color: var(--accent); }
+.checklist .buttons { display: flex; gap: 6px; }
+.share-links { padding-left: 18px; } .share-links code { font-size: 12px; overflow-wrap: anywhere; }
+.cook-page .field { margin: 10px 0; }
+@media (max-width: 640px) { .clock { font-size: 34px; } .checklist li { grid-template-columns: 48px 1fr; } .checklist .buttons { grid-column: 2; } }

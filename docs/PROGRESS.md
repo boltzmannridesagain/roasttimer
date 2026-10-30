@@ -248,3 +248,37 @@ A running log of what's been built, phase by phase, and how it was tested. Newes
   - "Lamb for 4 at 1pm on Sunday…" picked the right Sunday, added exactly the dishes asked for, gave a clean plan, then a shopping list from the tool.
   - One real message through the running web server with curl.
 - **Spend:** all live testing so far (Luna and Haiku, including the Phase 0 ping) cost about $0.015, well under the $2 budget.
+
+## Phase 6: on the day (2026-10-30)
+
+**Built**
+- **A Cook tab on every meal.**
+  - **Start cooking** switches the meal into cooking mode. From then on every replan starts from the current time.
+  - **A big clock**, the serve time and how long until it.
+  - **Each cook's card**: what they're doing now (and until when), what's next with a countdown (highlighted from 5 minutes before), then the next few jobs.
+  - **The next oven reminders** with countdowns ("Turn the oven up to 210°C, in 6 min").
+  - **Every step as a checklist** with **Start**, **Done** and **Undo**. Steps that should have started are flagged.
+  - **Running late? Replan from now.** Done steps keep their real times and stop holding anything up. Steps under way stay where they started (and if one overruns, it's assumed to finish from now). Fixed times that have already passed are let go. Nothing else starts before now.
+  - If it can't be ready on time, the plan says when it can ("ready at 19:45").
+  - **Beep for each step**: an optional sound when each step becomes due.
+  - **Stop cooking**, which keeps the ticks; a reset clears them.
+- **A link for each cook** (`/cook/<token>?chef=<id>`):
+  - shows just their jobs, now and next, with a clock
+  - refreshes every 30 seconds, and keeps the plan fresh while cooking
+  - read-only, needs no login, and creates nothing for the visitor
+  - the token gives no access to the meal's API
+  - "Who are you?" switches between cooks
+- **Phone-friendly.** The cooking pages stack on narrow screens, with a smaller clock and buttons under each step.
+
+**Tested**
+- Back end: 98 tests (8 new):
+  - starting cooking plans from now
+  - a step ticked done early keeps its real time and doesn't stretch the plan
+  - a step under way stays put, and undo works
+  - running late gives the new ready time
+  - a fixed time that's passed is let go
+  - stop and reset
+  - bad progress explained
+  - the shared link works without logging in, creates nothing, rejects bad tokens, and gives no other access
+- Front end: 26 tests (a chef's now / next / later skipping done jobs; countdown wording; the heads-up highlight). Builds cleanly.
+- Live check: the shared cook page and its API answer on the running server, without a session.

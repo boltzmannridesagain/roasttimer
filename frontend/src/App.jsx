@@ -6,6 +6,7 @@ import Kitchen from './pages/Kitchen.jsx'
 import Chefs from './pages/Chefs.jsx'
 import Recipes from './pages/Recipes.jsx'
 import DishPage from './pages/DishPage.jsx'
+import CookPage from './pages/CookPage.jsx'
 
 function Account() {
   const { household } = useHousehold()
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/chefs" element={<Chefs />} />
           <Route path="/recipes" element={<Recipes />} />
           <Route path="/recipes/:dishId" element={<DishPage />} />
+          <Route path="/cook/:token" element={<CookPage />} />
           <Route path="*" element={<p className="page">Page not found.</p>} />
         </Routes>
       </main>
