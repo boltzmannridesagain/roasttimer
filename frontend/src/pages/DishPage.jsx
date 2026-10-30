@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { del, get, patch, post } from '../lib/api.js'
 import { useHousehold } from '../lib/household.jsx'
-import { CATEGORY } from '../components/MealEditor.jsx'
 import { Field, Select } from '../components/Field.jsx'
 
 const KINDS = [['', 'No appliance'], ['oven', 'Oven'], ['hob', 'Hob'], ['microwave', 'Microwave'], ['other', 'Other']]
@@ -88,7 +87,7 @@ function Ingredients({ dish, save }) {
 
 export default function DishPage() {
   const { dishId } = useParams()
-  const { skills } = useHousehold()
+  const { skills, categories } = useHousehold()
   const [dish, setDish] = useState(null)
   const [error, setError] = useState(null)
   const navigate = useNavigate()
@@ -151,7 +150,7 @@ export default function DishPage() {
             <Field label="Name" value={dish.name} onSave={(v) => saveDish({ name: v })} />
             <label className="field">Category
               <select value={dish.category} onChange={(e) => saveDish({ category: e.target.value })}>
-                {Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {categories.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
               </select>
             </label>
             <label className="field">Measured in

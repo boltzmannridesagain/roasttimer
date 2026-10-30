@@ -2,6 +2,7 @@ from core.api import HouseholdView, ok
 from meals.actions import usable_dishes
 
 from . import actions
+from .categories import categories_for, category_dict, resolve_category
 from .models import MealTemplate
 from .serialize import dish_dict, template_dict
 
@@ -58,3 +59,12 @@ class TemplateList(HouseholdView):
     def get(self, request):
         templates = MealTemplate.objects.filter(household=None) | MealTemplate.objects.filter(household=self.household)
         return ok([template_dict(t) for t in templates.prefetch_related('dishes')])
+
+
+class CategoryList(HouseholdView):
+    def get(self, request):
+        return ok([category_dict(c) for c in categories_for(self.household)])
+
+    def post(self, request):
+        key = resolve_category(self.household, request.data.get('name'), create=True)
+        return ok(next(category_dict(c) for c in categories_for(self.household) if c.key == key), 201)

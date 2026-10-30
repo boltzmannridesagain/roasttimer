@@ -84,7 +84,7 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
         {messages.length === 0 && !pending && (
           <div className="chat-hint">
             <p><strong>Tell me what you're cooking.</strong></p>
-            <p className="muted">For example: "A roast dinner for 6 at 8pm", "Make it beef", "Sam can help from 6 but only peels", "We've only got one oven".</p>
+            <p className="muted">For example: "Dinner for 6 at 8pm", "Add garlic bread", "Sam can help from 6 but only peels", "We've only got one oven", "The packet says 25 minutes".</p>
           </div>
         )}
         {messages.map((m) => m.kind === 'tool' ? (

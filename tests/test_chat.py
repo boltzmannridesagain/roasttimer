@@ -231,7 +231,7 @@ def test_typing_instead_of_ticking_still_answers_the_question(client, meal, scri
 
 def test_the_chat_can_add_a_dish_that_is_not_in_the_library(client, meal, script):
     script(
-        reply(use('create_dish', name='Chicken kievs', category='main', unit='each', per_person=1,
+        reply(use('create_dish', name='Chicken kievs', category='Mains', unit='each', per_person=1,
                   steps=[{'name': 'Bake the kievs', 'minutes': 30, 'appliance': 'oven', 'temp_min': 180, 'temp_max': 200,
                           'can_wait': 5, 'per_tray': 8}])),
         say('Added chicken kievs (my estimate: check the packet).'),
@@ -260,3 +260,10 @@ def test_the_chat_can_correct_its_estimate_from_the_packet(client, meal, script)
     script(reply(use('update_dish_step', dish_step_id=dish_step, duration=25)), say('Changed to 25 minutes.'))
     chat(client, meal, 'The packet says 25 minutes')
     assert client.get(f"/api/dishes/{dish['id']}").json()['steps'][0]['duration'] == 25
+
+
+def test_the_chat_can_put_a_new_dish_in_a_new_category(client, meal, script):
+    script(reply(use('create_dish', name='Chicken tikka masala', category='Curries', unit='g', per_person=250,
+                     steps=[{'name': 'Simmer the curry', 'minutes': 25, 'appliance': 'hob'}])), say('Added.'))
+    chat(client, meal, 'Add a chicken tikka masala')
+    assert 'curries' in [c['key'] for c in client.get('/api/categories').json()]

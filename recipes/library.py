@@ -22,6 +22,25 @@ Timings follow standard UK guidance (e.g. chicken 20 minutes per 450 g plus 20 m
 roasted at 15 minutes per 450 g for medium; joints rested before carving).
 """
 
+# Kinds of dish (key, name), in the order they're listed. Households can add their own.
+CATEGORIES = [
+    ('meat', 'Meat'), ('main', 'Mains'), ('potatoes', 'Potatoes and chips'), ('veg', 'Vegetables'),
+    ('side', 'Sides'), ('sauce', 'Gravy and sauces'), ('starter', 'Starters'), ('party', 'Party food and snacks'),
+    ('dessert', 'Desserts and baking'), ('other', 'Other'),
+]
+
+# The standard skills (key, name, description). Each step needs one; each chef has some.
+SKILLS = [
+    ('peel', 'Peeling', 'Peeling potatoes, vegetables and fruit'),
+    ('chop', 'Chopping', 'Chopping, trimming and cutting'),
+    ('slice', 'Slicing', 'Slicing and fine knife work'),
+    ('mix', 'Mixing', 'Batters, doughs, mixing, mashing, wrapping, assembling'),
+    ('hob', 'Hob cooking', 'Boiling, steaming, frying and simmering on the hob'),
+    ('oven', 'Handling the oven', 'Putting things in and taking them out of a hot oven, turning and basting'),
+    ('sauce', 'Sauces', 'Making gravy and sauces'),
+    ('carve', 'Carving', 'Carving and portioning meat'),
+]
+
 CARVE = dict(skill='carve', duration=8, per=4, hold=30, instructions='Cover with foil to keep warm.')
 
 DISHES = [
@@ -170,7 +189,7 @@ DISHES = [
                       ('Butter', 0.06, 'g', 25), ('Plain flour', 0.06, 'g', 25)]),
 
     # Yorkshire puddings
-    dict(key='yorkshire-puddings', name='Yorkshire puddings', category='yorkshire', unit='each', per_person=2,
+    dict(key='yorkshire-puddings', name='Yorkshire puddings', category='side', unit='each', per_person=2,
          round_to=1, min_quantity=4, description='Yorkshire puddings in a hot muffin tin.',
          tips='Keep the oven door shut while they bake.',
          steps=[

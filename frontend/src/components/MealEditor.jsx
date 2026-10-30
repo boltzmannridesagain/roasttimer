@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { get } from '../lib/api.js'
-import { useHousehold } from '../lib/household.jsx'
+import { useCategoryNames, useHousehold } from '../lib/household.jsx'
 import { toLocalInput } from '../lib/time.js'
 import { Field, Select } from './Field.jsx'
 import WhoIsCooking from './WhoIsCooking.jsx'
 
 const KINDS = [['', 'No appliance'], ['oven', 'Oven'], ['hob', 'Hob'], ['microwave', 'Microwave'], ['other', 'Other']]
-export const CATEGORY = { meat: 'Meat', main: 'Mains', potatoes: 'Potatoes and chips', veg: 'Vegetables', yorkshire: 'Yorkshire puddings', sauce: 'Gravy and sauces', side: 'Sides', party: 'Party food and oven snacks' }
 
 function applianceOptions(appliances) {
   const specific = appliances.map((a) => [`id:${a.id}`, `${a.name} only`])
@@ -89,6 +88,7 @@ function DishCard({ dish, actions, skills, appliances, chefs }) {
 
 export default function MealEditor({ meal, actions }) {
   const { skills, household } = useHousehold()
+  const categoryNames = useCategoryNames()
   const appliances = household ? household.appliances : []
   const chefs = meal.chefs.map((c) => ({ id: c.chef, name: c.name }))
   const [dishes, setDishes] = useState([])
@@ -124,7 +124,7 @@ export default function MealEditor({ meal, actions }) {
           <select value={choice} onChange={(e) => setChoice(e.target.value)} aria-label="Dish to add">
             <option value="">Add a dish…</option>
             {Object.entries(groups).map(([cat, list]) => (
-              <optgroup key={cat} label={CATEGORY[cat] || cat}>
+              <optgroup key={cat} label={categoryNames[cat] || cat}>
                 {list.map((d) => <option key={d.id} value={d.id}>{d.name}{d.standard ? '' : ' (yours)'}</option>)}
               </optgroup>
             ))}

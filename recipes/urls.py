@@ -9,4 +9,5 @@ urlpatterns = [
     path('dishes/<int:dish_id>/steps', views.DishSteps.as_view()),
     path('dish-steps/<int:step_id>', views.DishStepDetail.as_view()),
     path('templates', views.TemplateList.as_view()),
+    path('categories', views.CategoryList.as_view()),
 ]

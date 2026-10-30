@@ -102,3 +102,18 @@ Choices made while building, with the reason for each. Chris made the ones marke
 64. **Oven steps that don't fit are cooked in batches**, split automatically by the planner, not stored in the meal. Change the quantity or the oven, and the batches follow. The first batch goes in first, so the plan doesn't swap identical batches around.
 65. **A plan whose only issue is a few minutes' extra keeping warm counts as "planned"**, with a note, rather than "stretched" with a cause. Pizza night flagged "not enough room in the oven" over chips waiting 5 minutes, which was alarming for nothing.
 66. **New categories: Mains, and Party food and oven snacks**; potatoes became "Potatoes and chips". The name "Roast Timer" now undersells it; left as it is for now **(Chris)**.
+
+## Keeping it generic (Chris: no food-specific logic, only examples)
+
+67. **No food-specific rules in the chat's instructions or tools.** They're general rules, with food only as marked examples:
+  - Build straight away only when the main dishes are known.
+  - Ask which, single choice, when a named meal has a few usual versions.
+  - Ask what food (and how many, when it could be many) when the request could mean many foods.
+  - A template whose name merely matches a broad description is a suggestion to offer, not a choice to make.
+  - Check total quantities make sense for the meal.
+  Dish suggestions come from the library, never from a list written into the instructions. The earlier rules ("a roast with no meat named is roast chicken", a party-food portion rule) are gone.
+68. **Dish categories are data**, a table loaded from the library like the dishes, and households can add their own. The chat's `create_dish` takes any category key or a new name (which becomes the household's own). The fixed list in the code (with "Yorkshire puddings" and "Party food") is gone. Yorkshire puddings are now a side, and Starters, Desserts and baking, and Other were added as general homes. "Waits for a category" (gravy waiting for whatever is in "meat") still works, because it only names a category.
+69. **The standard skills are data too**, in `recipes/library.py` beside the recipes.
+70. **New meals are called "New meal"**, and a template only renames a meal still called that.
+71. **The examples on screen vary** (a random example on the home page from roasts, pizza nights, a party, kids' tea, a Sunday lunch and "something easy"), so the app doesn't look like it only does roasts.
+72. **Gas marks and pounds** are covered in the chat's instructions as general conversions (gas mark 6 = 180°C fan; 1 lb is about 450 g).

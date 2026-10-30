@@ -15,9 +15,12 @@ def new_share_token():
     return secrets.token_urlsafe(16)
 
 
+DEFAULT_MEAL_NAME = 'New meal'
+
+
 class Meal(models.Model):
     household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name='meals')
-    name = models.CharField(max_length=100, default='Roast dinner')
+    name = models.CharField(max_length=100, default=DEFAULT_MEAL_NAME)
     serve_at = models.DateTimeField()
     guests = models.PositiveSmallIntegerField(default=4)
     notes = models.TextField(blank=True)
@@ -42,7 +45,7 @@ class MealDish(models.Model):
     meal = models.ForeignKey(Meal, on_delete=models.CASCADE, related_name='dishes')
     dish = models.ForeignKey(Dish, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     name = models.CharField(max_length=80)
-    category = models.CharField(max_length=20, choices=Dish.CATEGORIES)
+    category = models.CharField(max_length=40, default=Dish.OTHER)
     quantity = models.DecimalField(max_digits=8, decimal_places=2)
     unit = models.CharField(max_length=8, choices=Dish.UNITS)
     max_piece = models.DecimalField(max_digits=8, decimal_places=0, null=True, blank=True)
@@ -79,7 +82,7 @@ class MealStep(models.Model):
     temp_min = models.PositiveSmallIntegerField(null=True, blank=True)
     temp_max = models.PositiveSmallIntegerField(null=True, blank=True)
     hold_after = models.PositiveSmallIntegerField(default=0)
-    waits_for_category = models.CharField(max_length=20, choices=Dish.CATEGORIES, blank=True)
+    waits_for_category = models.CharField(max_length=40, blank=True)
     after = models.JSONField(null=True, blank=True)  # As DishStep.after: orders within the same dish.
     # Hand edits the scheduler must keep: a fixed start time, a fixed appliance, a fixed chef.
     pinned_start = models.DateTimeField(null=True, blank=True)

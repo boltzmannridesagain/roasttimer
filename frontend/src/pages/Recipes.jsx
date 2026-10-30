@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { get, post } from '../lib/api.js'
-import { CATEGORY } from '../components/MealEditor.jsx'
+import { useHousehold } from '../lib/household.jsx'
 
 export default function Recipes() {
   const [dishes, setDishes] = useState(null)
   const [error, setError] = useState(null)
   const navigate = useNavigate()
+  const { categories } = useHousehold()
   useEffect(() => { get('dishes').then(setDishes).catch((e) => setError(e.message)) }, [])
   if (!dishes) return <div className="page">{error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>}</div>
 
   async function create() {
     try {
-      const dish = await post('dishes', { name: 'New dish', category: 'side' })
+      const dish = await post('dishes', { name: 'New dish', category: 'other' })
       navigate(`/recipes/${dish.id}`)
     } catch (e) {
       setError(e.message)
@@ -31,7 +32,7 @@ export default function Recipes() {
         <button className="primary" onClick={create}>+ New dish</button>
       </div>
       {error && <p className="error">{error}</p>}
-      {Object.entries(CATEGORY).filter(([cat]) => groups[cat]).map(([cat, label]) => (
+      {categories.filter((c) => groups[c.key]).map(({ key: cat, name: label }) => (
         <section key={cat}>
           <h2>{label}</h2>
           <ul className="meal-list">

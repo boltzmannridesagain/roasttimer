@@ -28,7 +28,7 @@ function renderAt(path, element) {
 
 describe('dish page', () => {
   it('shows a standard dish read-only, with its weight-based time, and copies it', async () => {
-    const calls = stubFetch({ me, skills: [], 'dishes/3': standard, 'POST dishes/3/copy': { ...standard, id: 4, standard: false, name: 'Roast chicken (mine)' }, 'dishes/4': { ...standard, id: 4, standard: false, name: 'Roast chicken (mine)' } })
+    const calls = stubFetch({ me, skills: [], categories: [], 'dishes/3': standard, 'POST dishes/3/copy': { ...standard, id: 4, standard: false, name: 'Roast chicken (mine)' }, 'dishes/4': { ...standard, id: 4, standard: false, name: 'Roast chicken (mine)' } })
     renderAt('/recipes/3', <DishPage />)
     expect(await screen.findByText('Roast the chicken')).toBeTruthy()
     expect(screen.getByText(/20 min \+ 44 min per kg of one piece/)).toBeTruthy()
@@ -38,7 +38,7 @@ describe('dish page', () => {
 
   it('lets you edit your own dish', async () => {
     const mine = { ...standard, id: 4, standard: false, name: 'Spatchcock chicken', category: 'meat', round_to: 250 }
-    const calls = stubFetch({ me, skills: [], 'dishes/4': mine, 'PATCH dishes/4': mine })
+    const calls = stubFetch({ me, skills: [], categories: [], 'dishes/4': mine, 'PATCH dishes/4': mine })
     renderAt('/recipes/4', <DishPage />)
     const perPerson = await screen.findByLabelText('Per person')
     fireEvent.change(perPerson, { target: { value: '400' } })

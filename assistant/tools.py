@@ -1,6 +1,6 @@
 """The chat's tools. Each one calls the same edit actions the screens use (ground rule 2), so the chat can't
 do anything a person couldn't, and the same checks and messages apply. A tool returns a small JSON result
-for the model and a short note for people ("Added Roast potatoes, 1.5 kg")."""
+for the model and a short note for people ("Added Carrots, 500 g")."""
 from core import actions as kitchen
 from core.api import ActionError
 from meals import actions as meals
@@ -26,7 +26,7 @@ SPECS = [
     dict(name='update_meal', description='Change the meal\'s name, serve time, number of people or notes. '
          'Changing the number of people rescales every dish.',
          inputSchema=_schema({'name': STR, 'serve_at': TIME, 'guests': INT, 'notes': STR})),
-    dict(name='apply_template', description='Add a standard meal\'s dishes (e.g. roast chicken dinner) at quantities '
+    dict(name='apply_template', description='Add a meal template\'s dishes at quantities '
          'for the number of people. Dishes already in the meal are skipped.',
          inputSchema=_schema({'template_id': INT}, ['template_id'])),
     dict(name='add_dish', description='Add a dish from the library. Leave out quantity for the usual amount for '
@@ -62,13 +62,14 @@ SPECS = [
                               'is_fan': {'type': 'boolean'}, 'max_temp': INT}, ['appliance_id'])),
     dict(name='remove_appliance', description='Take an appliance out of the kitchen.',
          inputSchema=_schema({'appliance_id': INT}, ['appliance_id'])),
-    dict(name='create_dish', description='Add a dish to the household\'s own recipes when nothing in the library fits '
-         '(e.g. a particular frozen food), and add it to this meal. Give realistic steps with typical cooking times; '
+    dict(name='create_dish', description='Add a dish to the household\'s own recipes when nothing in the library fits, '
+         'and add it to this meal. Give realistic steps with typical cooking times; '
          'temperatures are FAN oven (packets\' conventional temperature minus 20). Say in your reply that the times are '
          'your estimate and should be checked against the packet.',
          inputSchema=_schema({
              'name': STR,
-             'category': {'type': 'string', 'enum': ['meat', 'main', 'potatoes', 'veg', 'yorkshire', 'sauce', 'side', 'party']},
+             'category': {'type': 'string', 'description': 'One of the category keys listed, or a new category name '
+                          '(it becomes one of the household\'s own).'},
              'unit': {'type': 'string', 'enum': ['g', 'ml', 'each']},
              'per_person': {'type': 'number', 'description': 'Usual amount per person, in the unit.'},
              'description': STR,
@@ -90,7 +91,7 @@ SPECS = [
                               'hold_after': INT, 'per_tray': NUM}, ['dish_step_id'])),
     dict(name='ask_question', description='Ask the person up to 3 questions at once, shown together on one card: each '
          'with tick boxes (multiple) or a single choice, plus "Something else" with a text box. Use it when the request is '
-         'too vague to plan (e.g. "party food") or a missing fact changes the plan a lot. Your turn ends here: the answers '
+         'too vague to plan (you don\'t know what food they want) or a missing fact changes the plan a lot. Your turn ends here: the answers '
          'come back as this tool\'s result.',
          inputSchema=_schema({'questions': {'type': 'array', 'minItems': 1, 'maxItems': 3, 'items': {
              'type': 'object', 'required': ['question', 'options'], 'properties': {
@@ -235,8 +236,8 @@ def create_dish(meal, args):
     if not steps:
         raise ActionError('A dish needs at least one step')
     with transaction.atomic():
-        dish = recipes.create_dish(meal.household, {k: args[k] for k in ('name', 'category', 'unit', 'per_person', 'description')
-                                                     if k in args})
+        fields = {k: args[k] for k in ('name', 'category', 'unit', 'per_person', 'description') if k in args}
+        dish = recipes.create_dish(meal.household, {**fields, 'new_category': True})
         dish.added_by_chat = True
         dish.tips = 'Added by the chat: times are its estimate from typical cooking times. Check the packet or recipe.'
         dish.round_to = 1 if dish.unit == 'each' else 50

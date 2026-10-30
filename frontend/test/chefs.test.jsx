@@ -10,7 +10,7 @@ const me = { guest: true, user: null, appliances: [], chefs: [{ id: 5, name: 'Sa
 
 describe('chefs page', () => {
   it('ticks and unticks skills', async () => {
-    const calls = stubFetch({ me, skills, 'PATCH chefs/5': {} })
+    const calls = stubFetch({ me, skills, categories: [], 'PATCH chefs/5': {} })
     render(<HouseholdProvider><Chefs /></HouseholdProvider>)
     const carving = await screen.findByLabelText('Carving')
     expect(screen.getByLabelText('Peeling').checked).toBe(true)
@@ -20,7 +20,7 @@ describe('chefs page', () => {
   })
 
   it('adds a chef by name', async () => {
-    const calls = stubFetch({ me, skills, 'POST chefs': {} })
+    const calls = stubFetch({ me, skills, categories: [], 'POST chefs': {} })
     render(<HouseholdProvider><Chefs /></HouseholdProvider>)
     fireEvent.change(await screen.findByLabelText("New chef's name"), { target: { value: 'Jo' } })
     fireEvent.click(screen.getByText('+ Add chef'))

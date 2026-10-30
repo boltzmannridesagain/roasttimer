@@ -6,13 +6,18 @@ from django.db import transaction
 from core.models import Skill
 from core.skills import ensure_standard_skills
 
-from .library import DISHES, TEMPLATES
-from .models import Dish, DishStep, Ingredient, MealTemplate
+from .library import CATEGORIES, DISHES, TEMPLATES
+from .models import Category, Dish, DishStep, Ingredient, MealTemplate
 
 
 @transaction.atomic
 def load_library():
     ensure_standard_skills()
+    for order, (key, name) in enumerate(CATEGORIES):
+        Category.objects.update_or_create(household=None, key=key, defaults={'name': name, 'order': order})
+    known = {key for key, _ in CATEGORIES}
+    for spec in DISHES:
+        assert spec['category'] in known, f'{spec["key"]}: unknown category {spec["category"]}'
     skills = {s.key: s for s in Skill.objects.filter(household=None)}
     keep = []
     for order, spec in enumerate(DISHES):

@@ -10,14 +10,28 @@ from django.db import models
 from core.models import Appliance, Household, Skill
 
 
+class Category(models.Model):
+    """A kind of dish, for grouping recipes and for steps that wait for a kind of dish (gravy waits for whatever is
+    in "meat" to come out of the oven). Standard ones come from the library; a household can add its own."""
+
+    household = models.ForeignKey(Household, null=True, blank=True, on_delete=models.CASCADE, related_name='categories')
+    key = models.SlugField(max_length=40)
+    name = models.CharField(max_length=60)
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['household', 'order', 'name']
+        verbose_name_plural = 'categories'
+        constraints = [
+            models.UniqueConstraint(fields=['household', 'key'], name='unique_category_key', nulls_distinct=False)
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class Dish(models.Model):
-    MEAT, POTATOES, VEG, YORKSHIRE, SAUCE, SIDE = 'meat', 'potatoes', 'veg', 'yorkshire', 'sauce', 'side'
-    MAIN, PARTY = 'main', 'party'
-    CATEGORIES = [
-        (MEAT, 'Meat'), (MAIN, 'Mains'), (POTATOES, 'Potatoes and chips'), (VEG, 'Vegetables'),
-        (YORKSHIRE, 'Yorkshire puddings'), (SAUCE, 'Gravy and sauces'), (SIDE, 'Sides'),
-        (PARTY, 'Party food and oven snacks'),
-    ]
+    OTHER = 'other'  # The category every library has, for anything that fits nowhere else.
     GRAMS, EACH, ML = 'g', 'each', 'ml'
     UNITS = [(GRAMS, 'grams'), (EACH, 'each'), (ML, 'ml')]
 
@@ -25,7 +39,7 @@ class Dish(models.Model):
     key = models.SlugField(max_length=60, blank=True)  # Standard dishes only.
     based_on = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='copies')
     name = models.CharField(max_length=80)
-    category = models.CharField(max_length=20, choices=CATEGORIES)
+    category = models.CharField(max_length=40, default=OTHER)  # A Category key.
     description = models.CharField(max_length=300, blank=True)
     tips = models.TextField(blank=True)
     unit = models.CharField(max_length=8, choices=UNITS, default=GRAMS)
@@ -86,7 +100,7 @@ class DishStep(models.Model):
     # How long the result can wait before the next step (or serving) starts.
     hold_after = models.PositiveSmallIntegerField(default=0)
     # Starts only once every dish in this category has finished in the oven (gravy waits for the meat's juices).
-    waits_for_category = models.CharField(max_length=20, choices=Dish.CATEGORIES, blank=True)
+    waits_for_category = models.CharField(max_length=40, blank=True)  # A Category key.
     # Steps of the same dish (by `order`) that must finish first. Blank means just the previous step.
     after = models.JSONField(null=True, blank=True)
 

@@ -10,7 +10,7 @@ from core.api import ActionError, NotFound, as_datetime, as_decimal, as_int, as_
 from core.models import Appliance, Chef, Skill
 from recipes.models import Dish
 
-from .models import Meal, MealChef, MealDish, MealStep
+from .models import DEFAULT_MEAL_NAME, Meal, MealChef, MealDish, MealStep
 from .scaling import step_fields
 
 MEAL_FIELDS = ('name', 'serve_at', 'guests', 'notes')
@@ -72,7 +72,7 @@ def update_meal(meal, data):
 
 def _apply_meal_fields(meal, data, creating=False):
     if 'name' in data or creating:
-        meal.name = as_text(data.get('name') or 'Roast dinner', 'name', 100)
+        meal.name = as_text(data.get('name') or DEFAULT_MEAL_NAME, 'name', 100)
     if 'serve_at' in data or creating:
         value = data.get('serve_at')
         if not creating and value and len(str(value).strip()) <= 5:
@@ -308,7 +308,7 @@ def apply_template(meal, template_id):
     for dish in template.dishes.all().order_by('order'):
         if dish.id not in present:
             added.append(add_dish(meal, dish.id))
-    if template.name and meal.name == 'Roast dinner':
+    if template.name and meal.name == DEFAULT_MEAL_NAME:  # Only a name nobody has chosen is replaced.
         meal.name = template.name
         meal.save(update_fields=['name'])
     return added

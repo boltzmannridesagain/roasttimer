@@ -15,7 +15,7 @@ const me = {
 
 describe('kitchen page', () => {
   it('shows each appliance with its settings', async () => {
-    stubFetch({ me, skills: [] })
+    stubFetch({ me, skills: [], categories: [] })
     render(<HouseholdProvider><Kitchen /></HouseholdProvider>)
     expect(await screen.findByLabelText('Oven name')).toBeTruthy()
     expect(screen.getByLabelText('Rings').value).toBe('4')
@@ -23,7 +23,7 @@ describe('kitchen page', () => {
   })
 
   it('saves a change when you leave the field, and adds appliances', async () => {
-    const calls = stubFetch({ me, skills: [], 'PATCH appliances/1': {}, 'POST appliances': {} })
+    const calls = stubFetch({ me, skills: [], categories: [], 'PATCH appliances/1': {}, 'POST appliances': {} })
     render(<HouseholdProvider><Kitchen /></HouseholdProvider>)
     const shelves = await screen.findByLabelText('Shelves (trays at once)')
     fireEvent.change(shelves, { target: { value: '4' } })

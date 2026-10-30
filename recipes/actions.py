@@ -8,6 +8,7 @@ from django.db.models import Max, Q
 from core.api import ActionError, NotFound, as_decimal, as_int, as_text
 from core.models import Appliance, Skill
 
+from .categories import resolve_category
 from .models import Dish, DishStep, Ingredient
 
 
@@ -49,7 +50,7 @@ def copy_dish(household, dish, name=None):
 
 @transaction.atomic
 def create_dish(household, data):
-    dish = Dish(household=household, category=Dish.SIDE, unit=Dish.GRAMS, per_person=Decimal('100'),
+    dish = Dish(household=household, category=Dish.OTHER, unit=Dish.GRAMS, per_person=Decimal('100'),
                 round_to=Decimal('50'))
     _apply_dish(dish, {'name': data.get('name'), **data}, creating=True)
     dish.order = (Dish.objects.filter(household=household).aggregate(m=Max('order'))['m'] or 0) + 1
@@ -71,9 +72,7 @@ def _apply_dish(dish, data, creating=False):
     if 'name' in data or creating:
         dish.name = as_text(data.get('name'), 'name', 80)
     if 'category' in data:
-        if data['category'] not in dict(Dish.CATEGORIES):
-            raise ActionError('Category must be meat, potatoes, veg, yorkshire, sauce or side', 'category')
-        dish.category = data['category']
+        dish.category = resolve_category(dish.household, data['category'], create=data.get('new_category', False))
     if 'unit' in data:
         if data['unit'] not in dict(Dish.UNITS):
             raise ActionError('Unit must be g, ml or each', 'unit')
@@ -161,9 +160,7 @@ def _apply_step(step, data):
         step.per_tray = None if data['per_tray'] in (None, '', 0) else as_decimal(data['per_tray'], 'per_tray', Decimal('1'), 'amount per tray')
     if 'waits_for_category' in data:
         category = data['waits_for_category'] or ''
-        if category and category not in dict(Dish.CATEGORIES):
-            raise ActionError('Waits for must be a dish category', 'waits_for_category')
-        step.waits_for_category = category
+        step.waits_for_category = resolve_category(step.dish.household, category) if category else ''
 
 
 @transaction.atomic
