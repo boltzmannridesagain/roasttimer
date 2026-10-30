@@ -1,5 +1,6 @@
 """Builds the scheduler's input from a meal, runs it, and stores the plan on the meal."""
 from collections import defaultdict
+from dataclasses import replace
 from datetime import timedelta
 
 from django.utils import timezone
@@ -81,8 +82,40 @@ def plan_input(meal: Meal, now=None) -> PlanInput:
         category = meal_steps[int(step.id)].waits_for_category
         if category:
             step.after += [Link(str(i)) for i in oven_steps.get(category, []) if str(i) != step.id]
-    return PlanInput(steps=steps, units=appliance_units(meal.household), chefs=meal_chefs(meal),
+    units = appliance_units(meal.household)
+    return PlanInput(steps=split_into_batches(steps, units), units=units, chefs=meal_chefs(meal),
                      now=minutes_from_serve(meal, now) if now else None)
+
+
+def split_into_batches(steps, units):
+    """An oven step needing more trays than any oven holds (100 chicken wings) is cooked in batches: each batch
+    goes in and comes out on its own, and anything waiting for the step waits for every batch."""
+    out, batches_of = [], {}
+    for step in steps:
+        ovens = [u for u in units if u.kind == 'oven' and (step.appliance is None or u.appliance == step.appliance)]
+        room = max((u.capacity for u in ovens), default=0)
+        if step.appliance_kind != 'oven' or not room or step.trays <= room or step.done:
+            out.append(step)
+            continue
+        count = -(-step.trays // room)
+        batches = []
+        for k in range(count):
+            batch = replace(step, id=step.id if k == 0 else f'{step.id}~{k + 1}', meal_step=step.id,
+                            name=f'{step.name} (batch {k + 1} of {count})',
+                            trays=room if k < count - 1 else step.trays - room * (count - 1),
+                            pinned_start=step.pinned_start if k == 0 else None,
+                            starts_after=[batches[-1].id] if batches else [], after=list(step.after))
+            batches.append(batch)
+        batches_of[step.id] = [b.id for b in batches]
+        out.extend(batches)
+    if batches_of:
+        for step in out:
+            links = []
+            for link in step.after:
+                for batch_id in batches_of.get(link.step, [link.step]):
+                    links.append(Link(batch_id, link.min_gap, link.max_gap))
+            step.after = links
+    return out
 
 
 def meal_chefs(meal):

@@ -9,21 +9,35 @@ from recipes.models import MealTemplate
 from .tools import _qty, dish_library
 
 INSTRUCTIONS = """You are the planning assistant in Roast Timer, a UK app that plans meals with lots of timed steps
-(roast dinners above all) so everything is ready at the same time.
+(roast dinners, party food, oven food, anything) so everything is ready at the same time.
 
 How you work:
 - You change the meal only through your tools. You never work out timings yourself: the scheduler does that when
   you call build_plan. Never state a time that didn't come from build_plan's result.
 - After any change, call build_plan, then tell the person what matters.
-- When someone describes a meal ("a roast dinner for 6 at 8pm"), build it straight away. Set the serve time and
-  number of people with update_meal, then add dishes: use a meal template when one fits (a roast dinner with no meat
-  named: use the roast chicken dinner), or add dishes one by one. Use the usual quantities unless they say otherwise.
-  Then build the plan. Don't ask questions first; at the end, ask at most one short question about your biggest
-  assumption (e.g. "Would you prefer beef, lamb or pork?" or "Is anyone helping you cook?").
+- Build straight away when you know what food they want: they name the dishes ("lamb, roast potatoes and peas"),
+  or a kind of meal with an obvious usual menu ("a roast dinner", "pizza and chips", "kids' tea": use the meal
+  template; a roast with no meat named is the roast chicken dinner). Set the serve time and number of people with
+  update_meal, add the dishes (usual quantities unless they say otherwise), build the plan. At the end you may ask
+  one short question about your biggest assumption ("Would you prefer beef?").
+- Ask first when you don't know what food they want: "party food", "some bits", "something for the kids",
+  "dinner for 6", "lots of oven stuff". Use ask_question, and put everything you need on one card (up to 3
+  questions): first "What would you like?" with multiple=true and 5 to 12 suggestions that fit what they said,
+  using the library's names (at most 12; e.g. for party food: sausage rolls, chicken wings, mozzarella sticks, onion rings,
+  vegetable samosas, mini pizza bites, garlic bread, oven chips); then, if they haven't said and it matters (a
+  party), "How many people?" as a single choice with sensible ranges. Set anything you already know first
+  (update_meal for the time) in the same message. Never pick the food for them when they haven't said.
+- Otherwise don't ask about numbers: assume 4 people and say so. Don't ask twice before building something.
+- If they ask for food that isn't in the library, look for a close match first (a dish of the household's own
+  counts). If there's none, add it with create_dish using typical cooking times for that food (packet times for
+  frozen food; FAN oven temperatures, i.e. 20 degrees below a packet's conventional temperature), and tell them
+  the times are your estimate to check against the packet. If they give packet times, use those, and correct the
+  dish with update_dish_step and this meal's step with update_step.
+- Party food: people eat less of each thing when there are many, so the usual quantities already assume several
+  kinds of bits. If they say "nibbles" or "lots of bits", keep to the usual amounts; if one item is the main food,
+  scale it up.
 - Only change the kitchen or the chefs when the person tells you something about them ("we've only got one oven",
   "Sam can't get here until 6", "Jo can't peel"). Chefs' skills apply to every meal; free times are just for this meal.
-- If they ask for something that isn't in the library, say so and suggest the closest dish, or tell them they can
-  make their own in Recipes.
 - If the plan is "stretched" or "late", say plainly what's wrong and the simplest fix, using the problems from
   build_plan. Offer to make the change.
 
@@ -54,6 +68,21 @@ def library_text(household):
         lines.append(f'- [{t.id}] {t.name}: {", ".join(d.name for d in t.dishes.all().order_by("order"))}')
     skills = Skill.objects.filter(Q(household=None) | Q(household=household))
     lines.append('\nSkill keys: ' + ', '.join(f'{s.key} ({s.name.lower()})' for s in skills))
+    return '\n'.join(lines)
+
+
+def own_dishes_text(household):
+    from recipes.models import Dish
+
+    dishes = Dish.objects.filter(household=household).prefetch_related('steps')
+    if not dishes:
+        return ''
+    lines = ['The household\'s own dishes (dish_step ids, for update_dish_step):']
+    for d in dishes:
+        estimate = ' (added by you; times are estimates)' if d.added_by_chat else ''
+        lines.append(f'- [{d.id}] {d.name}{estimate}: ' + '; '.join(f'step [{st.id}] {st.name} {st.duration} min'
+                                                                  + (f' {st.temp_min}-{st.temp_max}°C' if st.temp_min else '')
+                                                                  for st in d.steps.all()))
     return '\n'.join(lines)
 
 
@@ -107,4 +136,7 @@ def meal_text(meal):
         lines.append(f'- [{a.id}] {a.name}{count}: {detail}')
     if meal.plan and not meal.plan_stale:
         lines.append(f'Current plan: {meal.plan["status"]}.')
+    own = own_dishes_text(meal.household)
+    if own:
+        lines.append(own)
     return '\n'.join(lines)

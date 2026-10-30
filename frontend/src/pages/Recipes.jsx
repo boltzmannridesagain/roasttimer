@@ -38,7 +38,7 @@ export default function Recipes() {
             {groups[cat].map((d) => (
               <li key={d.id}>
                 <Link to={`/recipes/${d.id}`}>
-                  <strong>{d.name} {!d.standard && <span className="tag">yours</span>}</strong>
+                  <strong>{d.name} {!d.standard && <span className="tag">yours</span>}{d.added_by_chat && <span className="tag">added by the chat · check times</span>}</strong>
                   <span className="muted">{d.description}</span>
                 </Link>
               </li>

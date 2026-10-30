@@ -91,3 +91,14 @@ Choices made while building, with the reason for each. Chris made the ones marke
 
 57. **Built the same way as bizi's**: in the chat header, html2canvas screenshot in the browser, saved with a details file on the server, and the details plus file paths copied. Reports go to `var/bug-reports/` in the project folder (not in git), where they can be read straight away.
 58. **On by default only while running locally** (`DJANGO_DEBUG=1`), as in bizi. On a public site, saving screenshots from anyone's browser shouldn't happen without a decision. `BUG_REPORTS=1` or `0` overrides it.
+
+## Extra: asking, party food, chat-added dishes
+
+59. **Ask when the food isn't known; build when it is** **(Chris)**. This replaces decision 42's "always build first" for vague requests. Building a roast for "party food" was the bug. A named meal with an obvious menu is still built straight away.
+60. **A question card holds up to 3 questions** answered together, rather than one at a time. A party needs "what food" and "how many" before anything sensible can be built, and two round trips was slower and let answers land on the wrong question. Each question has its own tick boxes or single choice, and "Something else" with a text box **(Chris)**.
+61. **Asking ends the chat's turn.** The answers go back as the question tool's result (with any other tools' results from that message), and typing instead of ticking counts as the answer. The model always sees exactly which question was answered.
+62. **The chat may add dishes that aren't in the library** **(Chris)**. It's a deliberate exception to "the model never invents times": the model supplies how long a pizza takes (from typical packet times), and the scheduler still decides when everything happens. These dishes are always tagged as estimates in Recipes and in the reply, saved as the household's own (never standard), and corrected when you give packet times.
+63. **Party bits are portioned as one of several things** (2–3 of each per person, not a meal's worth). With seven kinds of bits, meal-sized amounts were far too much food and tray space. If one item is the main food, the chat scales it up.
+64. **Oven steps that don't fit are cooked in batches**, split automatically by the planner, not stored in the meal. Change the quantity or the oven, and the batches follow. The first batch goes in first, so the plan doesn't swap identical batches around.
+65. **A plan whose only issue is a few minutes' extra keeping warm counts as "planned"**, with a note, rather than "stretched" with a cause. Pizza night flagged "not enough room in the oven" over chips waiting 5 minutes, which was alarming for nothing.
+66. **New categories: Mains, and Party food and oven snacks**; potatoes became "Potatoes and chips". The name "Roast Timer" now undersells it; left as it is for now **(Chris)**.

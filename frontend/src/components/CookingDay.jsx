@@ -19,11 +19,11 @@ function StepChecklist({ plan, nowMin, progress }) {
             </div>
             <div className="buttons">
               {t.done ? (
-                <button className="link small" onClick={() => progress(t.step, 'not_started')}>Undo</button>
+                <button className="link small" onClick={() => progress(t.meal_step || t.step, 'not_started')}>Undo</button>
               ) : (
                 <>
-                  {!t.under_way && <button className="small" onClick={() => progress(t.step, 'started')}>Start</button>}
-                  <button className="small primary" onClick={() => progress(t.step, 'done')}>Done</button>
+                  {!t.under_way && <button className="small" onClick={() => progress(t.meal_step || t.step, 'started')}>Start</button>}
+                  <button className="small primary" onClick={() => progress(t.meal_step || t.step, 'done')}>Done</button>
                 </>
               )}
             </div>

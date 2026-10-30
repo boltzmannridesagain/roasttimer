@@ -168,3 +168,31 @@ At the bottom of the Cook tab, each cook has their own link. Send it to them (te
 ## Reporting a problem
 
 Something look wrong? Choose the small **bug** icon at the top of the chat panel. Running locally, it saves a screenshot of the page and the details of the moment (which meal, which page, the last reply, the plan's state) in `var/bug-reports/`. It then copies those details, with where the files were saved, ready to paste into a message. Elsewhere it just copies the details.
+
+## When the chat asks you something
+
+If you're not specific ("party food for 7:15", "some bits for the kids"), the chat asks before planning rather than guessing. It shows a card with one to three questions, for example "Which party bits would you like?" and "How many people are coming?":
+
+- Tick as many as you like where it says so, or choose one where it says **Choose one**.
+- **Something else…** opens a box to type anything that isn't listed.
+- **Send answer** sends them all together.
+- You can also just type your answer in the message box.
+
+If you're specific ("pizza and chips for 3 at 6.30", "roast beef for 6"), it plans straight away.
+
+## Food that isn't in the library
+
+Ask for anything. If the chat can't find it in the recipes, it adds it as one of **your own dishes**, using typical cooking times, and tells you they're its estimate. In **Recipes** it's marked **added by the chat · check times**. If the packet says something different, tell the chat ("the packet says 25 minutes at 200°C") or correct it in Recipes.
+
+Temperatures in Roast Timer are fan-oven temperatures, usually 20°C below a packet's conventional ("electric") temperature.
+
+## Party food and oven snacks
+
+Recipes now include party food and everyday oven food:
+- **Mains:** oven pizza, fish fingers, nuggets, goujons
+- **Chips and potatoes:** oven chips, wedges, sweet potato fries, hash browns
+- **Party bits:** wings, sausage rolls, cocktail sausages, mozzarella sticks, onion rings, samosas, spring rolls, mini quiches, jalapeño poppers, halloumi fries, mini pizza bites, garlic bread, loaded nachos
+
+There are templates for **Pizza and chips night**, **Party food** and **Kids' tea**.
+
+Party bits are portioned as one of several things on the table (2–3 of each per person). If the oven can't take everything at once, Roast Timer cooks things in batches ("batch 1 of 2") and staggers them so as much as possible comes out hot together.

@@ -170,7 +170,12 @@ def solve(data: PlanInput):
         problems.append(Problem(
             'wait', f'A few things wait a little longer than ideal (up to {max(t["over"] for t in minor)} minutes '
                     f'more): {listed}.', [t['step'] for t in minor], 'Keep them warm; it won\'t spoil anything.'))
-    result['problems'] = problems + causes
+    if result['status'] == 'stretched' and all(p['kind'] == 'wait' for p in problems) and len(problems) == 1 and minor:
+        # Only a few minutes' extra keeping warm: that's a plan that works, with a note, not a warning.
+        result['status'] = 'planned'
+        result['problems'] = problems
+    else:
+        result['problems'] = problems + causes
     result['explanation'] = explain(result, data)
     return result
 
@@ -300,6 +305,8 @@ class _Model:
         holds = 'holds' not in self.relax
         for step in data.steps:
             start, end = self.start[step.id], self.end[step.id]
+            for other in step.starts_after:
+                m.Add(start >= self.start[other])
             if step.pinned_start is not None and (step.done or 'pins' not in self.relax):
                 m.Add(start == step.pinned_start)
             elif data.now is not None:
@@ -582,6 +589,7 @@ def oven_reminders(settings, units):
 def _task(step: Step, start, unit=None):
     return {
         'step': step.id,
+        'meal_step': step.meal_step or step.id,
         'dish': step.dish,
         'dish_name': step.dish_name,
         'name': step.name,

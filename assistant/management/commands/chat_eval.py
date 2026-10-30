@@ -21,6 +21,15 @@ CONVERSATIONS = {
         'Lamb for 4 at 1pm on Sunday, with roast potatoes, peas and gravy. Just me cooking.',
         'What do I need to buy?',
     ],
+    # A vague request should get a question. Answers are given as {'answer': {...}} or plain text.
+    'party': [
+        'party food, need it ready for 7 15 pm, lots of oven bits',
+        # Ticks the first two suggestions of the first question and the second choice of any other; adds kievs.
+        'ANSWER',
+    ],
+    'pizza': [
+        'Pizza and chips for 3 at 6.30',
+    ],
 }
 
 
@@ -41,19 +50,33 @@ class Command(BaseCommand):
                 hour=18, minute=0, second=0, microsecond=0).isoformat()})
             self.stdout.write(f'\n=== {name} ===')
             try:
-                for text in turns:
+                for turn in turns:
+                    answer = None
+                    if turn == 'ANSWER':
+                        q = ChatMessage.objects.filter(meal=meal, kind=ChatMessage.QUESTION).last()
+                        if q is None:
+                            self.stdout.write('\n(No question was asked, so nothing to answer.)')
+                            continue
+                        answer = {'answers': [
+                            {'selected': x['options'][:2], 'other': 'chicken kievs'} if i == 0 else
+                            {'selected': x['options'][1:2], 'other': ''} for i, x in enumerate(q.content['questions'])]}
+                    text = '' if answer else turn
                     spent = float(ModelCall.objects.filter(created_at__gte=started).aggregate(c=Sum('cost_usd'))['c'] or 0)
                     if spent >= budget:
                         self.stdout.write(f'Budget of ${budget} reached; stopping.')
                         return
-                    self.stdout.write(f'\n> {text}')
-                    for m in run_turn(meal, text):
+                    self.stdout.write(f'\n> {text or answer}')
+                    for m in run_turn(meal, text, answer):
                         if m.kind == ChatMessage.TOOL:
                             for note in m.notes:
                                 self.stdout.write(f'    [{note}]')
                             for block in m.content:
                                 if block['toolResult']['status'] == 'error':
                                     self.stdout.write(f'    [tool error: {block["toolResult"]["content"][0]["json"]}]')
+                        elif m.kind == ChatMessage.QUESTION:
+                            for q in m.content['questions']:
+                                self.stdout.write(f'    ? {q["question"]} {q["options"]} '
+                                                  f'({"several" if q["multiple"] else "one"}{", or something else" if q["allow_other"] else ""})')
                         elif m.kind == ChatMessage.ASSISTANT:
                             for block in m.content:
                                 if 'toolUse' in block:

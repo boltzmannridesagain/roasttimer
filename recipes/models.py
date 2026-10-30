@@ -12,9 +12,11 @@ from core.models import Appliance, Household, Skill
 
 class Dish(models.Model):
     MEAT, POTATOES, VEG, YORKSHIRE, SAUCE, SIDE = 'meat', 'potatoes', 'veg', 'yorkshire', 'sauce', 'side'
+    MAIN, PARTY = 'main', 'party'
     CATEGORIES = [
-        (MEAT, 'Meat'), (POTATOES, 'Potatoes'), (VEG, 'Vegetables'), (YORKSHIRE, 'Yorkshire puddings'),
-        (SAUCE, 'Gravy and sauces'), (SIDE, 'Sides'),
+        (MEAT, 'Meat'), (MAIN, 'Mains'), (POTATOES, 'Potatoes and chips'), (VEG, 'Vegetables'),
+        (YORKSHIRE, 'Yorkshire puddings'), (SAUCE, 'Gravy and sauces'), (SIDE, 'Sides'),
+        (PARTY, 'Party food and oven snacks'),
     ]
     GRAMS, EACH, ML = 'g', 'each', 'ml'
     UNITS = [(GRAMS, 'grams'), (EACH, 'each'), (ML, 'ml')]
@@ -34,6 +36,8 @@ class Dish(models.Model):
     # Joints: the biggest single piece, in grams. Bigger quantities are split into pieces cooked side by side,
     # so cooking time follows the weight of one piece.
     max_piece = models.DecimalField(max_digits=8, decimal_places=0, null=True, blank=True)
+    # Dishes the chat added for food that wasn't in the library: its times are estimates until someone checks them.
+    added_by_chat = models.BooleanField(default=False)
     order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:

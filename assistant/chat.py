@@ -35,11 +35,12 @@ def tool_config():
 
 
 def history(meal):
-    """Earlier messages in the model's format, starting at one of the person's messages so tool calls and
-    their results are never split. The model's thinking from earlier turns is left out: it's tied to the
-    system prompt of its own turn, which held the meal as it was then."""
-    stored = list(meal.chat_messages.order_by('-id')[:HISTORY])[::-1]
-    while stored and not (stored[0].kind == ChatMessage.USER):
+    """Earlier messages in the model's format, starting at one of the person's own messages (not an answer to a
+    tool) so tool calls and their results are never split. The model's thinking from earlier turns is left out:
+    it's tied to the system prompt of its own turn, which held the meal as it was then. Questions shown to the
+    person aren't sent; their answers are."""
+    stored = [m for m in list(meal.chat_messages.order_by('-id')[:HISTORY])[::-1] if m.kind != ChatMessage.QUESTION]
+    while stored and not (stored[0].kind == ChatMessage.USER and not any('toolResult' in b for b in stored[0].content)):
         stored.pop(0)
     out = []
     for m in stored:
@@ -54,18 +55,71 @@ def call_model(meal, messages, system):
                     raw_system=system, raw_tools=tool_config())
 
 
-def run_turn(meal, text):
-    """Handles one message from the person. Returns the new ChatMessages (the person's, notes, the reply)."""
+def one_answer(answer):
+    """One question's answer as they'd have typed it: "Chips, pizza and something else: wings"."""
+    if not isinstance(answer, dict):
+        return ''
+    picked = [str(x).strip() for x in (answer.get('selected') or []) if str(x).strip()]
+    other = str(answer.get('other') or '').strip()
+    if other:
+        picked.append(f'something else: {other}' if picked else other)
+    if len(picked) > 1:
+        return ', '.join(picked[:-1]) + ' and ' + picked[-1]
+    return picked[0] if picked else ''
+
+
+def answer_text(answer, questions=None):
+    """All the answers to a question card, as one message. With several questions: "People: About 10. Food: ..."."""
+    if not isinstance(answer, dict):
+        return ''
+    answers = answer.get('answers')
+    if answers is None:
+        return one_answer(answer)
+    texts = [one_answer(a) for a in answers]
+    if len(texts) == 1:
+        return texts[0]
+    asked = [q.get('question', '') for q in (questions or [])]
+    parts = []
+    for i, text in enumerate(texts):
+        if text:
+            label = asked[i] if i < len(asked) else f'Answer {i + 1}'
+            parts.append(f'{label} {text}.' if label.endswith('?') else f'{label}: {text}.')
+    return ' '.join(parts)
+
+
+def open_question(meal):
+    last = meal.chat_messages.exclude(kind=ChatMessage.TOOL).order_by('-id').first()
+    if last and last.kind == ChatMessage.QUESTION and not last.content.get('answered'):
+        return last
+    return None
+
+
+def run_turn(meal, text, answer=None):
+    """Handles one message from the person (or their answer to the chat's question). Returns the new ChatMessages:
+    the person's, notes of what changed, the reply, and any question the chat asks back."""
     reason = refusal(meal.household)
     if reason:
         raise ChatRefused(reason)
-    text = (text or '').strip()
+    question = open_question(meal)
+    questions = question.content.get('questions', []) if question else []
+    text = (answer_text(answer, questions) if answer else '') or (text or '').strip()
     if not text:
         raise ActionError('Type a message first')
     if len(text) > 4000:
         raise ActionError('That message is too long (4,000 characters at most)')
 
-    new = [ChatMessage.objects.create(meal=meal, kind=ChatMessage.USER, content=[{'text': text}])]
+    content = [{'text': text}]
+    if question:
+        # Whatever they send now (ticked or typed) is the answer to the questions.
+        reply = {'answer': text}
+        if isinstance(answer, dict) and answer.get('answers') is not None:
+            reply['answers'] = [{'question': q.get('question'), 'selected': a.get('selected') or [], 'other': a.get('other') or ''}
+                                for q, a in zip(questions, answer['answers'])]
+        content = question.content.get('pending_results', []) + [{'toolResult': {
+            'toolUseId': question.content['tool_use_id'], 'content': [{'json': reply}], 'status': 'success'}}] + content
+        question.content = {**question.content, 'answered': True, 'answer': text}
+        question.save(update_fields=['content'])
+    new = [ChatMessage.objects.create(meal=meal, kind=ChatMessage.USER, content=content)]
     messages = history(meal)
     system = system_blocks(meal)  # Fixed for the whole turn: the model's thinking is tied to it.
     edited, planned = False, False
@@ -86,8 +140,11 @@ def run_turn(meal, text):
         uses = [b['toolUse'] for b in content if 'toolUse' in b]
         if response.get('stopReason') != 'tool_use' or not uses:
             break
-        results, notes = [], []
+        results, notes, asked = [], [], None
         for use in uses:
+            if use['name'] == 'ask_question':
+                asked = use
+                continue
             try:
                 result, note = tools.run(meal, use['name'], use.get('input'))
                 status = 'success'
@@ -104,6 +161,12 @@ def run_turn(meal, text):
                                            'status': status}})
             if note:
                 notes.append(note)
+        if asked:
+            # The turn ends with the question; the other tools' results go back with the answer.
+            if notes:
+                new.append(ChatMessage.objects.create(meal=meal, kind=ChatMessage.TOOL, content=[], notes=notes))
+            new.append(ask(meal, asked, results))
+            break
         tool_message = ChatMessage.objects.create(meal=meal, kind=ChatMessage.TOOL, content=results, notes=notes)
         new.append(tool_message)
         messages.append({'role': 'user', 'content': results})
@@ -120,12 +183,35 @@ def run_turn(meal, text):
     return new
 
 
+def ask(meal, use, pending_results):
+    args = use.get('input') or {}
+    asked = args.get('questions') or [args]  # One question on its own is accepted too.
+    questions = []
+    for q in asked[:3]:
+        options = [str(o).strip() for o in (q.get('options') or []) if str(o).strip()][:12]
+        questions.append({'question': str(q.get('question') or 'Which would you like?').strip(), 'options': options,
+                          'multiple': bool(q.get('multiple')), 'allow_other': q.get('allow_other', True) is not False})
+    return ChatMessage.objects.create(meal=meal, kind=ChatMessage.QUESTION, content={
+        'tool_use_id': use['toolUseId'], 'questions': questions, 'pending_results': pending_results, 'answered': False,
+    })
+
+
 def message_dict(m):
-    return {'id': m.id, 'kind': m.kind, 'text': m.text if m.kind != ChatMessage.TOOL else '',
+    data = {'id': m.id, 'kind': m.kind, 'text': m.text if m.kind != ChatMessage.TOOL else '',
             'notes': m.notes, 'created_at': m.created_at.isoformat()}
+    if m.kind == ChatMessage.QUESTION:
+        data.update({k: m.content.get(k) for k in ('questions', 'answered', 'answer')})
+    return data
 
 
 def visible(messages):
-    """What people see: their messages, the assistant's words, and notes of what changed."""
-    return [message_dict(m) for m in messages if (m.kind == ChatMessage.TOOL and m.notes) or
-            (m.kind != ChatMessage.TOOL and m.text)]
+    """What people see: their own messages (not answers to tools), the assistant's words, its questions, and
+    notes of what changed."""
+    out = []
+    for m in messages:
+        if m.kind == ChatMessage.TOOL:
+            if m.notes:
+                out.append(message_dict(m))
+        elif m.kind == ChatMessage.QUESTION or m.text:
+            out.append(message_dict(m))
+    return out

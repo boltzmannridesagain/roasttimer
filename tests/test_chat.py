@@ -77,7 +77,7 @@ def test_a_roast_dinner_request_builds_the_meal_and_the_plan(client, meal, scrip
     # It was told about the library, the templates, the meal and the kitchen, and given every tool.
     system = ' '.join(b.get('text', '') for b in s.requests[0]['system'])
     assert '[' + str(chicken) + '] Roast chicken dinner' in system and 'Kitchen' in system
-    assert len([t for t in s.requests[0]['toolConfig']['tools'] if 'toolSpec' in t]) == 15
+    assert len([t for t in s.requests[0]['toolConfig']['tools'] if 'toolSpec' in t]) == 18
     assert ModelCall.objects.filter(purpose='chat').count() == 3
 
 
@@ -185,3 +185,78 @@ def test_tool_messages_are_never_split_from_their_calls_in_history(client, meal,
     assert s.requests[2]['messages'][0]['role'] == 'user'
     assert 'text' in s.requests[2]['messages'][0]['content'][0]
     assert ChatMessage.objects.count() == 6
+
+
+def test_a_vague_request_gets_a_question_and_the_answer_goes_back_to_the_model(client, meal, script):
+    s = script(
+        reply({'text': 'Sounds fun!'}, use('update_meal', serve_at='19:15'),
+              use('ask_question', questions=[
+                  {'question': 'What would you like?', 'options': ['Chips', 'Pizza', 'Sausage rolls'], 'multiple': True},
+                  {'question': 'How many people?', 'options': ['About 10', 'About 20']}])),
+        lambda kwargs: say('Lovely, planning chips and pizza.'),
+    )
+    first = chat(client, meal, 'party food for 7:15, lots of oven bits').json()
+    kinds = [m['kind'] for m in first['messages']]
+    assert kinds == ['user', 'assistant', 'tool', 'question']
+    q = first['messages'][-1]
+    assert [x['question'] for x in q['questions']] == ['What would you like?', 'How many people?']
+    assert q['questions'][0]['options'] == ['Chips', 'Pizza', 'Sausage rolls'] and q['questions'][0]['multiple'] is True
+    assert q['questions'][1]['multiple'] is False and q['questions'][1]['allow_other'] is True and q['answered'] is False
+    assert len(s.requests) == 1  # The turn ended with the question.
+    assert first['meal']['serve_at'].startswith('2026-11-08T19:15')  # The other tool still ran.
+
+    second = client.post(f"/api/meals/{meal['id']}/chat", {'answer': {'answers': [
+        {'selected': ['Chips', 'Pizza'], 'other': 'chicken wings'}, {'selected': ['About 20'], 'other': ''}]}},
+        format='json').json()
+    said = 'What would you like? Chips, Pizza and something else: chicken wings. How many people? About 20.'
+    assert second['messages'][0]['text'] == said
+    sent = s.requests[1]['messages'][-1]['content']
+    results = [b['toolResult'] for b in sent if 'toolResult' in b]
+    assert len(results) == 2  # The earlier tool's result and the answer, together, before the text.
+    answers = results[-1]['content'][0]['json']['answers']
+    assert answers[0] == {'question': 'What would you like?', 'selected': ['Chips', 'Pizza'], 'other': 'chicken wings'}
+    assert answers[1]['selected'] == ['About 20']
+    assert sent[-1] == {'text': said}
+    history = client.get(f"/api/meals/{meal['id']}/chat").json()['messages']
+    assert next(m for m in history if m['kind'] == 'question')['answer'] == said
+
+
+def test_typing_instead_of_ticking_still_answers_the_question(client, meal, script):
+    s = script(reply(use('ask_question', question='How many people?', options=['4', '8'])), say('Ten it is.'))  # One question, no list.
+    chat(client, meal, 'party')
+    chat(client, meal, 'about ten')
+    result = s.requests[1]['messages'][-1]['content'][0]['toolResult']
+    assert result['content'][0]['json'] == {'answer': 'about ten'}
+
+
+def test_the_chat_can_add_a_dish_that_is_not_in_the_library(client, meal, script):
+    script(
+        reply(use('create_dish', name='Chicken kievs', category='main', unit='each', per_person=1,
+                  steps=[{'name': 'Bake the kievs', 'minutes': 30, 'appliance': 'oven', 'temp_min': 180, 'temp_max': 200,
+                          'can_wait': 5, 'per_tray': 8}])),
+        say('Added chicken kievs (my estimate: check the packet).'),
+    )
+    data = chat(client, meal, 'Add chicken kievs').json()
+    md = data['meal']['dishes'][0]
+    assert md['name'] == 'Chicken kievs' and md['quantity'] == 4
+    step = md['steps'][0]
+    assert (step['duration'], step['hands_on'], step['skill'], step['temp_min']) == (30, 'ends', 'oven', 180)
+    notes = [n for m in data['messages'] for n in m['notes']]
+    assert notes == ['Added Chicken kievs to your recipes (estimated times) and to the meal (4)']
+    dish = next(d for d in client.get('/api/dishes').json() if d['name'] == 'Chicken kievs')
+    assert dish['added_by_chat'] is True and dish['standard'] is False
+    assert data['meal']['plan']['status'] == 'planned'
+
+
+def test_the_chat_can_correct_its_estimate_from_the_packet(client, meal, script):
+    script(
+        reply(use('create_dish', name='Kievs', category='main', unit='each', per_person=1,
+                  steps=[{'name': 'Bake', 'minutes': 30, 'appliance': 'oven'}])),
+        say('Added.'),
+    )
+    chat(client, meal, 'Add kievs')
+    dish = next(d for d in client.get('/api/dishes').json() if d['name'] == 'Kievs')
+    dish_step = client.get(f"/api/dishes/{dish['id']}").json()['steps'][0]['id']
+    script(reply(use('update_dish_step', dish_step_id=dish_step, duration=25)), say('Changed to 25 minutes.'))
+    chat(client, meal, 'The packet says 25 minutes')
+    assert client.get(f"/api/dishes/{dish['id']}").json()['steps'][0]['duration'] == 25

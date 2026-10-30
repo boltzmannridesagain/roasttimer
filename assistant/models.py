@@ -32,10 +32,12 @@ class ModelCall(models.Model):
 
 class ChatMessage(models.Model):
     """One message in a meal's chat, stored in the model's own (Converse) format so the conversation can
-    be sent back as it was. `notes` are short descriptions of what the chat changed, for showing to people."""
+    be sent back as it was. `notes` are short descriptions of what the chat changed, for showing to people.
+    A QUESTION is the chat asking the person something with choices (its content is the question, options,
+    and the answer once given); it isn't sent to the model, the answer is."""
 
-    USER, ASSISTANT, TOOL = 'user', 'assistant', 'tool'
-    KINDS = [(USER, 'Person'), (ASSISTANT, 'Assistant'), (TOOL, 'Tool results')]
+    USER, ASSISTANT, TOOL, QUESTION = 'user', 'assistant', 'tool', 'question'
+    KINDS = [(USER, 'Person'), (ASSISTANT, 'Assistant'), (TOOL, 'Tool results'), (QUESTION, 'Question for the person')]
 
     meal = models.ForeignKey('meals.Meal', on_delete=models.CASCADE, related_name='chat_messages')
     kind = models.CharField(max_length=10, choices=KINDS)
@@ -52,4 +54,6 @@ class ChatMessage(models.Model):
 
     @property
     def text(self):
+        if self.kind == self.QUESTION:
+            return ' '.join(q['question'] for q in self.content.get('questions', []))
         return '\n'.join(b['text'] for b in self.content if 'text' in b).strip()

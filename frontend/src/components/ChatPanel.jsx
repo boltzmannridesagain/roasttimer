@@ -3,6 +3,7 @@ import { get, post } from '../lib/api.js'
 import { Markdown } from '../lib/markdown.jsx'
 import { useHousehold } from '../lib/household.jsx'
 import { copyBugDetails, detailsText } from '../lib/bugReport.js'
+import Question, { answerText } from './Question.jsx'
 
 // The chat beside the plan. Every change it makes is an ordinary edit, so it shows up in the plan and
 // in Edit meal straight away, and can be changed by hand.
@@ -41,15 +42,16 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
 
   useEffect(() => { if (bottom.current && bottom.current.scrollIntoView) bottom.current.scrollIntoView({ block: 'end' }) }, [messages, pending])
 
-  async function send(text) {
-    const message = text.trim()
+  async function send(text, answer) {
+    const message = answer ? answerText(answer, (openQuestion && openQuestion.questions) || []) : text.trim()
     if (!message || pending) return
     setPending(message)
-    setDraft('')
+    if (!answer) setDraft('')
     setError(null)
     try {
-      const data = await post(`meals/${meal.id}/chat`, { message })
-      setMessages((old) => [...old, ...data.messages])
+      const data = await post(`meals/${meal.id}/chat`, answer ? { answer } : { message })
+      // Whatever was sent answers any open question.
+      setMessages((old) => [...old.map((m) => (m.kind === 'question' && !m.answered ? { ...m, answered: true, answer: message } : m)), ...data.messages])
       setAllowance(data.allowance)
       if (data.meal) onMeal(data.meal)
     } catch (e) {
@@ -60,6 +62,9 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
     }
   }
 
+  // The chat's question is open while it's the last thing said (change notes aside) and not yet answered.
+  const lastSaid = [...messages].reverse().find((m) => m.kind !== 'tool')
+  const openQuestion = lastSaid && lastSaid.kind === 'question' && !lastSaid.answered ? lastSaid : null
   const left = allowance && allowance.limit ? Math.round((allowance.remaining / allowance.limit) * 100) : null
 
   return (
@@ -84,6 +89,9 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
         )}
         {messages.map((m) => m.kind === 'tool' ? (
           <ul key={m.id} className="chat-notes">{m.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+        ) : m.kind === 'question' ? (
+          <Question key={m.id} message={m} active={!pending && m === openQuestion}
+            onAnswer={(answer) => send('', answer)} />
         ) : (
           <div key={m.id} className={`bubble ${m.kind}`}>
             {m.kind === 'assistant' ? <Markdown text={m.text} /> : m.text}
@@ -102,7 +110,7 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
         <textarea
           value={draft}
           rows={2}
-          placeholder="Ask or tell me anything about this meal…"
+          placeholder={openQuestion ? 'Or type your answer…' : 'Ask or tell me anything about this meal…'}
           aria-label="Message"
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(draft) } }}

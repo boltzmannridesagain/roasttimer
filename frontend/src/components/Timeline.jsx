@@ -17,14 +17,14 @@ function MoveStep({ plan, task, actions }) {
   if (!actions) return null
   if (task.pinned) {
     return (
-      <button className="link small" onClick={() => actions.step(Number(task.step), { pinned_start: null })}
+      <button className="link small" onClick={() => actions.step(Number(task.meal_step || task.step), { pinned_start: null })}
         title="Let the plan choose this step's time again">Unfix</button>
     )
   }
   if (!open) return <button className="link small" onClick={() => setOpen(true)}>Move</button>
   const day = toLocalInput(plan.serve_at).slice(0, 10)
   return (
-    <form className="move" onSubmit={(e) => { e.preventDefault(); setOpen(false); actions.step(Number(task.step), { pinned_start: `${day}T${value}` }) }}>
+    <form className="move" onSubmit={(e) => { e.preventDefault(); setOpen(false); actions.step(Number(task.meal_step || task.step), { pinned_start: `${day}T${value}` }) }}>
       <input type="time" value={value} onChange={(e) => setValue(e.target.value)} aria-label={`New start time for ${task.name}`} />
       <button type="submit" className="small">Fix here</button>
       <button type="button" className="link small" onClick={() => setOpen(false)}>Cancel</button>

@@ -15,7 +15,7 @@ def dish_dict(d, full=False):
         'id': d.id, 'key': d.key or None, 'name': d.name, 'category': d.category, 'description': d.description,
         'unit': d.unit, 'per_person': float(d.per_person), 'round_to': float(d.round_to),
         'min_quantity': float(d.min_quantity), 'max_piece': float(d.max_piece) if d.max_piece else None,
-        'standard': d.is_standard, 'based_on': d.based_on_id,
+        'standard': d.is_standard, 'based_on': d.based_on_id, 'added_by_chat': d.added_by_chat,
     }
     if full:
         data['tips'] = d.tips

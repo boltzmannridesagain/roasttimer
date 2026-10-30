@@ -105,3 +105,11 @@ def test_two_squeezes_together_are_both_named():
     result = solve(PlanInput(steps=steps, units=rings, chefs=[Chef(id='a', name='Alex')]))
     assert result['status'] == 'stretched'
     assert {'space'} <= set(kinds(result))
+
+
+def test_a_few_minutes_extra_waiting_is_still_a_good_plan():
+    # Three 10-minute pans on two rings: one pan finishes 10 minutes early, 3 more than its 7-minute limit.
+    steps = [step(n, 10, 'hob', hold=7) for n in ('carrots', 'peas', 'sprouts')]
+    result = solve(PlanInput(steps=steps, units=RINGS))
+    assert result['status'] == 'planned'
+    assert kinds(result) == ['wait'] and 'a little longer than ideal' in result['problems'][0]['message']

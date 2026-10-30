@@ -218,6 +218,86 @@ DISHES = [
          ingredients=[('Chipolata sausages', 1, '', 1), ('Streaky bacon rashers', 0.5, '', 1)]),
 ]
 
+
+# Oven food from the freezer, and party bits. Times and temperatures are typical packet instructions,
+# converted to fan ovens (packets usually say 200-220°C, fan 180-200°C). Party bits are portioned as one of
+# several things on the table (2-3 of each per person); oven trays that don't fit are cooked in batches.
+
+
+def oven_food(key, name, category, unit, per_person, round_to, minutes, temp, per_tray, hold, description,
+              turn=True, prep=None, ingredient=None, min_quantity=0, tips=''):
+    """A dish that just goes on a tray in the oven (and is maybe turned halfway)."""
+    steps = []
+    if prep:
+        steps.append(dict(name=prep[0], skill='mix', duration=prep[1], hold=240))
+    steps.append(dict(name=f'Bake the {name.lower()}', skill='oven', appliance='oven', duration=minutes,
+                      ends=(2, 2), mid=1 if turn else 0, per_tray=per_tray, temp=temp, hold=hold,
+                      instructions='Turn halfway.' if turn else ''))
+    item = ingredient or name
+    return dict(key=key, name=name, category=category, unit=unit, per_person=per_person, round_to=round_to,
+                min_quantity=min_quantity, description=description, tips=tips or 'Times are typical packet times: check yours.',
+                steps=steps, ingredients=[(item, 1, 'g' if unit == 'g' else '', 25 if unit == 'g' else 1)])
+
+
+DISHES += [
+    # Mains
+    oven_food('oven-pizza', 'Oven pizza', 'main', 'each', 0.5, 1, 14, (180, 200), 1, 5,
+              'A shop-bought pizza (12 inch), from frozen or chilled.', turn=False, ingredient='Pizzas (12 inch)',
+              min_quantity=1, tips='One pizza per shelf. Chilled pizzas take a few minutes less.'),
+    oven_food('fish-fingers', 'Fish fingers', 'main', 'each', 4, 1, 15, (180, 200), 20, 5,
+              'Breaded fish fingers from frozen.'),
+    oven_food('chicken-nuggets', 'Chicken nuggets', 'main', 'each', 6, 1, 15, (180, 200), 30, 5,
+              'Chicken nuggets from frozen.'),
+    oven_food('chicken-goujons', 'Chicken goujons', 'main', 'each', 4, 1, 20, (180, 200), 20, 5,
+              'Breaded chicken strips from frozen.'),
+    oven_food('chicken-wings', 'Chicken wings', 'party', 'each', 3, 1, 35, (180, 200), 20, 15,
+              'Chicken wings (ready-marinated or plain), from the fridge.', tips='Cook until the juices run clear.'),
+    # Chips and potatoes
+    oven_food('oven-chips', 'Oven chips', 'potatoes', 'g', 150, 100, 22, (180, 210), 1000, 5,
+              'Frozen oven chips.', ingredient='Oven chips', tips='Spread them out in one layer for crisp chips.'),
+    oven_food('potato-wedges', 'Potato wedges', 'potatoes', 'g', 150, 100, 25, (180, 210), 1000, 10,
+              'Frozen seasoned potato wedges.', ingredient='Potato wedges'),
+    oven_food('sweet-potato-fries', 'Sweet potato fries', 'potatoes', 'g', 120, 100, 20, (190, 210), 800, 5,
+              'Frozen sweet potato fries.', ingredient='Sweet potato fries'),
+    oven_food('hash-browns', 'Hash browns', 'potatoes', 'each', 2, 1, 20, (180, 210), 12, 10,
+              'Frozen hash browns.'),
+    # Party bits
+    oven_food('garlic-bread', 'Garlic bread', 'party', 'each', 0.25, 1, 10, (180, 200), 2, 10,
+              'A garlic baguette, shop-bought.', turn=False, ingredient='Garlic baguettes', min_quantity=1),
+    oven_food('sausage-rolls', 'Sausage rolls', 'party', 'each', 2, 1, 20, (180, 200), 24, 30,
+              'Mini sausage rolls from frozen.', turn=False, ingredient='Mini sausage rolls',
+              tips='Fine served warm rather than hot.'),
+    oven_food('cocktail-sausages', 'Cocktail sausages', 'party', 'each', 3, 1, 25, (170, 200), 50, 30,
+              'Cocktail sausages, from the fridge.', tips='Fine served warm, or with a honey and mustard glaze.'),
+    oven_food('mozzarella-sticks', 'Mozzarella sticks', 'party', 'each', 2, 1, 10, (190, 210), 20, 5,
+              'Breaded mozzarella sticks from frozen.', turn=False,
+              tips='Eat them quickly: the cheese sets as they cool.'),
+    oven_food('onion-rings', 'Onion rings', 'party', 'each', 3, 1, 15, (190, 210), 30, 5,
+              'Battered onion rings from frozen.'),
+    oven_food('veg-samosas', 'Vegetable samosas', 'party', 'each', 2, 1, 20, (180, 200), 24, 20,
+              'Mini vegetable samosas from frozen.'),
+    oven_food('spring-rolls', 'Spring rolls', 'party', 'each', 2, 1, 20, (180, 200), 24, 15,
+              'Mini vegetable spring rolls from frozen.'),
+    oven_food('mini-quiches', 'Mini quiches', 'party', 'each', 2, 1, 15, (170, 190), 24, 30,
+              'Mini quiches, chilled or frozen.', turn=False, tips='Nice warm or at room temperature.'),
+    oven_food('jalapeno-poppers', 'Jalapeño poppers', 'party', 'each', 2, 1, 15, (180, 200), 20, 5,
+              'Cream cheese jalapeño poppers from frozen.'),
+    oven_food('halloumi-fries', 'Halloumi fries', 'party', 'g', 50, 50, 15, (190, 210), 500, 5,
+              'Halloumi cut into fingers, oiled and baked.', prep=('Cut and oil the halloumi', 5),
+              ingredient='Halloumi', tips='Drizzle with honey and pomegranate to serve.'),
+    oven_food('pizza-bites', 'Mini pizza bites', 'party', 'each', 2, 1, 12, (180, 200), 30, 10,
+              'Mini pizza bites from frozen.', turn=False),
+    dict(key='nachos', name='Loaded nachos', category='party', unit='g', per_person=40, round_to=50,
+         description='Tortilla chips with cheese, salsa and jalapeños, baked until melted.',
+         steps=[
+             dict(name='Layer the nachos', skill='mix', duration=5, hold=20,
+                  instructions='Tortilla chips, salsa, grated cheese, jalapeños.'),
+             dict(name='Bake the nachos', skill='oven', appliance='oven', duration=8, ends=(1, 2),
+                  per_tray=400, temp=(170, 200), hold=5),
+         ],
+         ingredients=[('Tortilla chips', 1, 'g', 50), ('Grated cheddar', 0.6, 'g', 50), ('Salsa', 0.5, 'g', 50)]),
+]
+
 TEMPLATES = [
     dict(key='roast-chicken-dinner', name='Roast chicken dinner',
          description='Roast chicken, roast potatoes, carrots, broccoli, stuffing and gravy.',
@@ -231,4 +311,14 @@ TEMPLATES = [
     dict(key='roast-pork-dinner', name='Roast pork dinner',
          description='Roast pork with crackling, roast potatoes, carrots, cauliflower cheese, stuffing and gravy.',
          dishes=['roast-pork', 'roast-potatoes', 'carrots', 'cauliflower-cheese', 'stuffing', 'gravy']),
+    dict(key='pizza-night', name='Pizza and chips night',
+         description='Oven pizzas, oven chips and garlic bread.',
+         dishes=['oven-pizza', 'oven-chips', 'garlic-bread']),
+    dict(key='party-food', name='Party food',
+         description='Sausage rolls, cocktail sausages, chicken wings, mozzarella sticks, onion rings, samosas and pizza bites.',
+         dishes=['sausage-rolls', 'cocktail-sausages', 'chicken-wings', 'mozzarella-sticks', 'onion-rings',
+                 'veg-samosas', 'pizza-bites']),
+    dict(key='kids-tea', name="Kids' tea",
+         description='Chicken nuggets, oven chips and peas.',
+         dishes=['chicken-nuggets', 'oven-chips', 'peas']),
 ]

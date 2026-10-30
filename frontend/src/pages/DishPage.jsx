@@ -146,6 +146,7 @@ export default function DishPage() {
             <h1>{dish.name}</h1>
             <button onClick={remove}>Delete dish</button>
           </div>
+          {dish.added_by_chat && <p className="problem kind-wait">The chat added this dish, so its times are estimates. Check them against the packet or recipe and correct anything below.</p>}
           <section className="meal-fields">
             <Field label="Name" value={dish.name} onSave={(v) => saveDish({ name: v })} />
             <label className="field">Category

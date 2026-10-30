@@ -321,3 +321,50 @@ A running log of what's been built, phase by phase, and how it was tested. Newes
 **Tested**
 - Back end: 103 tests (5 new: saving details and screenshot, details alone, refusing anything that isn't a PNG, off means off, other people's meals refused).
 - Front end: 29 tests (3 new: the details text; saving a screenshot and copying where it went; copying only when switched off). Builds cleanly, and the screenshot file is served.
+
+## Extra: asking when it's vague, party food, and dishes from the chat (2026-10-30)
+
+Prompted by a bug report. Asked for "party food, need it ready for 7 15 pm, lots of oven bits", the chat built a roast dinner's sides (pigs in blankets, Yorkshires, roast potatoes, cauliflower cheese) without asking. The library had nothing else to offer, and the instructions said to build first and ask later. The screenshot also showed the message had been sent twice.
+
+**Built**
+- **Questions in the chat.** The chat can ask up to 3 questions on one card:
+  - each with tick boxes (pick several) or a single choice
+  - "Something else…" opening a text box
+  - one **Send answer**, which is enabled once every question has an answer
+  - typing in the message box instead also counts as the answer
+  The chat's turn ends with the question; the answers go back to it as that question's result. Answered cards show what was answered.
+- **When to ask.**
+  - Clear requests (named dishes, or a meal with an obvious menu like a roast, pizza and chips, or kids' tea) are built straight away.
+  - Vague ones ("party food", "some bits", "dinner for 6") get a card first: what food (several, with suggestions from the library) and, for a party, how many people.
+  - It never picks the food when you haven't said.
+- **21 more dishes** in two new categories, **Mains** and **Party food and oven snacks**, plus **chips and wedges** under potatoes:
+  - oven pizza, fish fingers, nuggets, goujons, chicken wings
+  - oven chips, wedges, sweet potato fries, hash browns
+  - garlic bread, sausage rolls, cocktail sausages, mozzarella sticks, onion rings, samosas, spring rolls, mini quiches, jalapeño poppers, halloumi fries, mini pizza bites, loaded nachos
+  They have typical packet times at fan temperatures, how many fit on a tray, and how long each stays good (mozzarella sticks 5 minutes, sausage rolls 30). Party bits are portioned as one of several things on the table.
+- **Three more templates**: Pizza and chips night, Party food, Kids' tea.
+- **Batches.** An oven step needing more trays than any oven holds (100 wings) is cooked in batches ("batch 1 of 2"), each going in and out on its own, in order, and anything waiting for it waits for every batch.
+- **The chat can add food that isn't in the library** as your own dish: realistic steps from typical cooking times, fan temperatures, then added to the meal.
+  - It's tagged "added by the chat · check times" in Recipes, with a note on the dish.
+  - The chat says the times are its estimate. If you give the packet times, it corrects the dish and the meal.
+- **A few minutes' extra keeping warm no longer counts as a problem.** The plan stays "planned", with a gentle note and no "not enough room" warning.
+- **Fixed:** a question typed on the home page was sent again when the meal page reloaded or redrew. It's now sent once and cleared from the browser's history entry.
+- **Fixed:** a front end test that could fail depending on timing. It clicked the bug button before the household had loaded, so it now gets the household directly.
+
+**Tested**
+- Back end: 111 tests:
+  - questions with several parts, answers going back with any other tool results
+  - a typed answer counting
+  - chat-added dishes
+  - correcting a dish from the packet
+  - batches (splitting, order, waiting for every batch)
+  - small over-waits staying "planned"
+  - every new dish planning on its own, and every template for 6
+- Front end: 33 tests (answer wording matching the server; every question needing an answer; single and multiple choice; sending from the chat panel). Builds cleanly.
+- Real Haiku 5.5 conversations:
+  - **"party food, need it ready for 7 15 pm, lots of oven bits"** now sets 19:15 and asks one card: which party bits (12 suggestions from the library) and how many people. Answered "sausage rolls, cocktail sausages, something else: chicken kievs; 5–8 people", it planned for 6 and added kievs as an estimated dish with a check-the-packet note. The plan had no problems.
+  - **"Pizza and chips for 3 at 6.30"** was built straight away from the template, and it asked whether 3 pizzas would be better than 2.
+  - **A party for 10** cooked its 5 pizzas in two batches.
+- Model spend for all live testing so far: $0.0174.
+
+**Open question for Chris.** Party food for 20 with seven kinds of bits in one 3-shelf oven can't all come out hot at once. The plan cooks them one after another and says the early ones wait (1 h 40 min for the first). Real parties usually bring food out in waves. See the question in the chat.

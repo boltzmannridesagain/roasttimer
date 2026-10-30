@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import { NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { del, get, patch, post } from '../lib/api.js'
 import { clock, day } from '../lib/time.js'
 import MealEditor from '../components/MealEditor.jsx'
@@ -61,6 +61,13 @@ export function useMeal(mealId) {
 export default function MealPage() {
   const { mealId } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
+  // A question typed on the home page is sent once. It's then cleared from the browser's history entry,
+  // or reloading the page would send it again.
+  const [firstMessage] = useState(() => (location.state && location.state.ask) || null)
+  useEffect(() => {
+    if (location.state && location.state.ask) navigate(location.pathname, { replace: true, state: null })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const { meal, error, busy, actions } = useMeal(mealId)
   if (!meal) return <div className="page">{error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>}</div>
   return (
@@ -87,7 +94,7 @@ export default function MealPage() {
         <Route path="cook" element={<CookingDay meal={meal} actions={actions} />} />
       </Routes>
       </div>
-      <ChatPanel meal={meal} onMeal={actions.set} firstMessage={location.state && location.state.ask} />
+      <ChatPanel meal={meal} onMeal={actions.set} firstMessage={firstMessage} />
     </div>
   )
 }

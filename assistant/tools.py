@@ -6,6 +6,7 @@ from core.api import ActionError
 from meals import actions as meals
 from meals.planning import build_plan, clock
 from meals.shopping import shopping_list
+from recipes import actions as recipes
 from recipes.models import Dish
 
 
@@ -61,6 +62,43 @@ SPECS = [
                               'is_fan': {'type': 'boolean'}, 'max_temp': INT}, ['appliance_id'])),
     dict(name='remove_appliance', description='Take an appliance out of the kitchen.',
          inputSchema=_schema({'appliance_id': INT}, ['appliance_id'])),
+    dict(name='create_dish', description='Add a dish to the household\'s own recipes when nothing in the library fits '
+         '(e.g. a particular frozen food), and add it to this meal. Give realistic steps with typical cooking times; '
+         'temperatures are FAN oven (packets\' conventional temperature minus 20). Say in your reply that the times are '
+         'your estimate and should be checked against the packet.',
+         inputSchema=_schema({
+             'name': STR,
+             'category': {'type': 'string', 'enum': ['meat', 'main', 'potatoes', 'veg', 'yorkshire', 'sauce', 'side', 'party']},
+             'unit': {'type': 'string', 'enum': ['g', 'ml', 'each']},
+             'per_person': {'type': 'number', 'description': 'Usual amount per person, in the unit.'},
+             'description': STR,
+             'quantity': {'type': 'number', 'description': 'Amount for this meal, in the unit. Leave out for per_person x people.'},
+             'steps': {'type': 'array', 'items': {'type': 'object', 'required': ['name', 'minutes'], 'properties': {
+                 'name': STR, 'minutes': INT,
+                 'appliance': {'type': 'string', 'enum': ['', 'oven', 'hob', 'microwave', 'other']},
+                 'temp_min': INT, 'temp_max': INT,
+                 'hands_on': {'type': 'string', 'enum': ['all', 'ends'],
+                              'description': '"ends" when someone is only needed to start and finish it (most oven food).'},
+                 'attend_start': INT, 'attend_end': INT, 'attend_mid': {'type': 'integer', 'description': 'Minutes halfway, e.g. turning.'},
+                 'skill': STR, 'can_wait': {'type': 'integer', 'description': 'Minutes it stays good once done.'},
+                 'per_tray': {'type': 'number', 'description': 'How much (in the unit) fits on one oven tray.'},
+             }}},
+         }, ['name', 'category', 'unit', 'per_person', 'steps'])),
+    dict(name='update_dish_step', description='Correct a step of one of the household\'s own dishes (e.g. the person '
+         'gives the time on the packet). Changes it for future meals; use update_step for this meal\'s copy too.',
+         inputSchema=_schema({'dish_step_id': INT, 'name': STR, 'duration': INT, 'temp_min': INT, 'temp_max': INT,
+                              'hold_after': INT, 'per_tray': NUM}, ['dish_step_id'])),
+    dict(name='ask_question', description='Ask the person up to 3 questions at once, shown together on one card: each '
+         'with tick boxes (multiple) or a single choice, plus "Something else" with a text box. Use it when the request is '
+         'too vague to plan (e.g. "party food") or a missing fact changes the plan a lot. Your turn ends here: the answers '
+         'come back as this tool\'s result.',
+         inputSchema=_schema({'questions': {'type': 'array', 'minItems': 1, 'maxItems': 3, 'items': {
+             'type': 'object', 'required': ['question', 'options'], 'properties': {
+                 'question': STR,
+                 'options': {'type': 'array', 'items': STR, 'maxItems': 12, 'description': '2 to 12 short suggestions.'},
+                 'multiple': {'type': 'boolean', 'description': 'True to let them pick several.'},
+                 'allow_other': {'type': 'boolean', 'description': 'Offer "Something else" with a text box (default true).'},
+             }}}}, ['questions'])),
     dict(name='build_plan', description='Work out the timings for the meal as it now stands. Always call this after '
          'changing anything, before telling the person about times.', inputSchema=_schema()),
     dict(name='shopping_list', description='What to buy for the meal.', inputSchema=_schema()),
@@ -173,6 +211,11 @@ def run(meal, name, args):
         appliance_name = appliance.name
         kitchen.remove_appliance(appliance)
         return {'ok': True}, f'Removed {appliance_name} from the kitchen'
+    if name == 'create_dish':
+        return create_dish(meal, args)
+    if name == 'update_dish_step':
+        step = recipes.update_dish_step(recipes.get_dish_step(household, args.pop('dish_step_id', None)), args)
+        return {'ok': True}, f'Updated "{step.name}" in {step.dish.name} (your recipes)'
     if name == 'build_plan':
         meal.refresh_from_db()
         return plan_summary(meal, build_plan(meal)), None
@@ -181,7 +224,40 @@ def run(meal, name, args):
     raise ActionError(f'There is no tool called {name}')
 
 
-EDIT_TOOLS = {s['name'] for s in SPECS} - {'build_plan', 'shopping_list'}
+EDIT_TOOLS = {s['name'] for s in SPECS} - {'build_plan', 'shopping_list', 'ask_question'}
+
+
+def create_dish(meal, args):
+    """A new dish in the household's recipes, from the model's estimate, added to the meal."""
+    from django.db import transaction
+
+    steps = args.get('steps') or []
+    if not steps:
+        raise ActionError('A dish needs at least one step')
+    with transaction.atomic():
+        dish = recipes.create_dish(meal.household, {k: args[k] for k in ('name', 'category', 'unit', 'per_person', 'description')
+                                                     if k in args})
+        dish.added_by_chat = True
+        dish.tips = 'Added by the chat: times are its estimate from typical cooking times. Check the packet or recipe.'
+        dish.round_to = 1 if dish.unit == 'each' else 50
+        dish.save()
+        for spec in steps:
+            data = {'name': spec.get('name'), 'duration': spec.get('minutes'), 'appliance_kind': spec.get('appliance') or '',
+                    'hold_after': spec.get('can_wait', 10)}
+            for key in ('temp_min', 'temp_max', 'attend_start', 'attend_end', 'attend_mid', 'per_tray', 'skill'):
+                if spec.get(key) not in (None, ''):
+                    data[key] = spec[key]
+            if spec.get('hands_on'):
+                data['hands_on'] = spec['hands_on']
+            elif data['appliance_kind'] in ('oven', 'microwave'):
+                data.update(hands_on='ends', attend_start=data.get('attend_start', 2), attend_end=data.get('attend_end', 2))
+            if 'skill' not in data:
+                data['skill'] = {'oven': 'oven', 'hob': 'hob'}.get(data['appliance_kind'], 'mix')
+            recipes.add_dish_step(dish, data)
+        md = meals.add_dish(meal, dish.id, args.get('quantity'))
+    return ({'dish_id': dish.id, 'meal_dish_id': md.id, 'quantity': float(md.quantity), 'unit': md.unit,
+             'steps': [{'dish_step_id': st.id, 'name': st.name, 'minutes': st.duration} for st in dish.steps.all()]},
+            f'Added {dish.name} to your recipes (estimated times) and to the meal ({_qty(md.quantity, md.unit)})')
 
 
 def dish_library(household):

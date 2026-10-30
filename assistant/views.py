@@ -17,7 +17,7 @@ class MealChat(HouseholdView):
     def post(self, request, meal_id):
         meal = get_meal(self.household, meal_id)
         try:
-            new = run_turn(meal, request.data.get('message'))
+            new = run_turn(meal, request.data.get('message'), request.data.get('answer'))
         except ChatRefused as exc:
             return Response({'error': str(exc), 'allowance': allowance(self.household)},
                             status=status.HTTP_429_TOO_MANY_REQUESTS)

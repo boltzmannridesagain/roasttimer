@@ -35,6 +35,8 @@ class Step:
     pinned_start: int | None = None
     pinned_chef: str | None = None
     done: bool = False  # Cooking day: already finished (pinned_start then holds when it started).
+    meal_step: str | None = None  # The meal step this came from, when it's one batch of several.
+    starts_after: list[str] = field(default_factory=list)  # Steps this one mustn't start before (batch order).
 
     def attention_segments(self):
         if self.attention is None:

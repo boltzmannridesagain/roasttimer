@@ -6,7 +6,7 @@ import { Field, Select } from './Field.jsx'
 import WhoIsCooking from './WhoIsCooking.jsx'
 
 const KINDS = [['', 'No appliance'], ['oven', 'Oven'], ['hob', 'Hob'], ['microwave', 'Microwave'], ['other', 'Other']]
-export const CATEGORY = { meat: 'Meat', potatoes: 'Potatoes', veg: 'Vegetables', yorkshire: 'Yorkshire puddings', sauce: 'Gravy and sauces', side: 'Sides' }
+export const CATEGORY = { meat: 'Meat', main: 'Mains', potatoes: 'Potatoes and chips', veg: 'Vegetables', yorkshire: 'Yorkshire puddings', sauce: 'Gravy and sauces', side: 'Sides', party: 'Party food and oven snacks' }
 
 function applianceOptions(appliances) {
   const specific = appliances.map((a) => [`id:${a.id}`, `${a.name} only`])
