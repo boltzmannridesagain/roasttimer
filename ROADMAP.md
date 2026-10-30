@@ -1,6 +1,12 @@
 # Roast Timer roadmap
 
-Written 2026-10-30 and updated the same day with Chris's decisions. Nothing here is built yet.
+Written 2026-10-30 and updated the same day with Chris's decisions.
+
+**Status (2026-10-30): phases 0–6 are built and tested** on the branch `python-rebuild` (one commit per phase,
+not pushed). What was built is in [docs/PROGRESS.md](docs/PROGRESS.md), the choices made in
+[docs/DECISIONS.md](docs/DECISIONS.md), and how to use it in [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+The chat uses Claude Haiku 5.5 rather than GPT-6 Luna (Chris's later decision). "Later" and the open questions below
+are still to do.
 
 ## Where we're heading
 
@@ -40,7 +46,7 @@ You can keep talking to it: "make it beef", "Sam can't get here until 6", "we've
 - **It matches the rest of the stack.** ferret and house-designer are already Python and already call Luna through boto3, so the model-calling code and setup can be copied across.
 - **Little is lost by switching.** The Laravel version is an early draft, about 2,800 lines. Its starter data (foods, appliances, steps) and its screen ideas (Gantt chart, step list, saved meals) come across; the code doesn't.
 
-## Phase 0: new foundations
+## Phase 0: new foundations (done)
 
 1. **New Python project.** Django in Docker, in the same repo on a new branch, with the Laravel version left in the git history.
    - Pick ports that don't clash with bizi (8443/8080, MySQL 3308), answer (80/443, MySQL 3307), ferret (8090) or house-designer (8095/8096).
@@ -50,7 +56,7 @@ You can keep talking to it: "make it beef", "Sam can't get here until 6", "we've
    - Luna is a reasoning model: give it a large `max_tokens` (about 16,000) or it returns nothing.
    - Log tokens and cost for every call. Guest limits depend on this.
 
-## Phase 1: the kitchen
+## Phase 1: the kitchen (done)
 
 Each user has a saved kitchen, so the chat doesn't have to ask every time.
 
@@ -60,7 +66,7 @@ Each user has a saved kitchen, so the chat doesn't have to ask every time.
 - **A default kitchen for guests:** one oven, four rings, one microwave.
 - **A kitchen editor screen.**
 
-## Phase 2: chefs
+## Phase 2: chefs (done)
 
 - **Chefs**, each with a name.
 - **Availability:** when each chef can work, e.g. from 6:00, or 5:00–5:30 and 6:30 onwards.
@@ -68,7 +74,7 @@ Each user has a saved kitchen, so the chat doesn't have to ask every time.
 - **Hands-on versus hands-off time.** This is the biggest change to how steps work. Peeling takes a chef the whole time. Roasting for 90 minutes only needs a chef to put it in, maybe baste it, and take it out.
 - **A chefs editor screen.**
 
-## Phase 3: a better scheduler
+## Phase 3: a better scheduler (done)
 
 - Plan around chefs and appliances together: no chef doing two hands-on jobs at once, no appliance overbooked, nobody working outside their hours or doing a job they can't do.
 - **How long food can wait.** Roast potatoes can sit for a few minutes; Yorkshires can't; meat has to rest. Each step says how much slack it has, so the scheduler knows what it can move earlier when there's a clash.
@@ -76,7 +82,7 @@ Each user has a saved kitchen, so the chat doesn't have to ask every time.
 - **Explain the plan:** why things start when they do, and which step is the tightest.
 - **Hand edits are kept.** If you move a step yourself, the scheduler plans around it rather than undoing it.
 
-## Phase 4: the recipe library
+## Phase 4: the recipe library (done)
 
 - **Standard dishes,** each with steps, a skill and appliance for each step, cooking times and hold times. Start with the Sunday roast: chicken, beef, lamb, pork, roast potatoes, mash, carrots, parsnips, sprouts, broccoli, cauliflower cheese, Yorkshires, stuffing, gravy.
 - **Portions per person.** For example, potatoes about 250 g each, or one chicken per 4–5 people. These scale to the number of guests.
@@ -85,7 +91,7 @@ Each user has a saved kitchen, so the chat doesn't have to ask every time.
 - **A shopping list** from the quantities.
 - **Users can add their own dishes** or tweak the standard ones in a dish editor.
 
-## Phase 5: the chat
+## Phase 5: the chat (done)
 
 The chat becomes the main screen: chat on one side, plan on the other.
 
@@ -111,7 +117,7 @@ The chat becomes the main screen: chat on one side, plan on the other.
   - There's an overall daily spending cap.
   - The editor keeps working when the chat is out of allowance.
 
-## Phase 6: on the day
+## Phase 6: on the day (done)
 
 - A live mode: a clock, what's next for each chef, and a heads-up a few minutes before each step.
 - "We're running 15 minutes late" replans from now.

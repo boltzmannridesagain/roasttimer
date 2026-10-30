@@ -5,7 +5,7 @@ A running log of what's been built, phase by phase, and how it was tested. Newes
 ## Phase 0: new foundations (2026-10-30)
 
 **Built**
-- A new Python project on the branch `python-rebuild`. The Laravel version is still in the git history (`master`).
+- A new Python project on the branch `python-rebuild`. The Laravel version is still on `main` and in the git history.
 - Docker: Postgres, the Django app on http://localhost:8100, and a Node container that builds the front end. Each container has CPU and memory caps.
 - The data model:
   - households (a guest's or an account's)
@@ -247,7 +247,7 @@ A running log of what's been built, phase by phase, and how it was tested. Newes
   - "One oven, 2 shelves" changed the oven and suggested dropping the parsnips to clear it.
   - "Lamb for 4 at 1pm on Sunday…" picked the right Sunday, added exactly the dishes asked for, gave a clean plan, then a shopping list from the tool.
   - One real message through the running web server with curl.
-- **Spend:** all live testing so far (Luna and Haiku, including the Phase 0 ping) cost about $0.015, well under the $2 budget.
+- **Spend:** all live testing so far (Luna and Haiku, including the Phase 0 ping) cost $0.0098 by the call log, well under the $2 budget.
 
 ## Phase 6: on the day (2026-10-30)
 
@@ -282,3 +282,27 @@ A running log of what's been built, phase by phase, and how it was tested. Newes
   - the shared link works without logging in, creates nothing, rejects bad tokens, and gives no other access
 - Front end: 26 tests (a chef's now / next / later skipping done jobs; countdown wording; the heads-up highlight). Builds cleanly.
 - Live check: the shared cook page and its API answer on the running server, without a session.
+
+## Handover (2026-10-30)
+
+**State.**
+- Everything is on the branch `python-rebuild`: 8 commits, one per phase plus the model switch.
+- Nothing is pushed, and `main` is untouched.
+- There's also a `phil-visit` branch on GitHub that I haven't touched.
+
+**Tests at the end.**
+- 98 back end tests and 26 front end tests pass, and the front end builds.
+- Live checks covered the app with curl and real Haiku 5.5 conversations.
+- Total model spend: $0.0098.
+
+**Not done or not checked.**
+- **Nobody has looked at it in a browser.** No headless browser was used, as agreed. The screens are covered by component tests and the API by end-to-end tests, but layout and feel need a person to look. Start at http://localhost:8100 after `docker compose run --rm frontend` and `docker compose up -d web`.
+- **Chat allowance amounts are placeholders**: guests 300,000 tokens a day, accounts 2 million, plus $5 a day overall. They're settings in `.env`.
+- **Chat replies aren't streamed.** A reply takes 10–20 seconds with "Working it out…" showing.
+- **Cooks can't tick steps from their shared link** (read-only by choice; see decision 55).
+- **Not ready for production.** It runs on Django's development server, with a dev secret key and no email for password resets.
+- Still to do from "Later" in the roadmap: dietary needs, starters and desserts, recipes from web pages, Christmas dinner.
+
+**Worth knowing.**
+- Plans for one cook doing a full roast for 6 come out "stretched". That's honest about the last-hour squeeze, and a second cook clears it.
+- The compromise solve for very tight meals takes 3–5 seconds; everything else takes well under a second.
