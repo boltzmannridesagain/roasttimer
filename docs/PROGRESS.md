@@ -365,6 +365,6 @@ Prompted by a bug report. Asked for "party food, need it ready for 7 15 pm, lots
   - **"party food, need it ready for 7 15 pm, lots of oven bits"** now sets 19:15 and asks one card: which party bits (12 suggestions from the library) and how many people. Answered "sausage rolls, cocktail sausages, something else: chicken kievs; 5–8 people", it planned for 6 and added kievs as an estimated dish with a check-the-packet note. The plan had no problems.
   - **"Pizza and chips for 3 at 6.30"** was built straight away from the template, and it asked whether 3 pizzas would be better than 2.
   - **A party for 10** cooked its 5 pizzas in two batches.
-- Model spend for all live testing so far: $0.0174.
+- Model spend for all live testing so far: $0.0271 by the call log.
 
 **Open question for Chris.** Party food for 20 with seven kinds of bits in one 3-shelf oven can't all come out hot at once. The plan cooks them one after another and says the early ones wait (1 h 40 min for the first). Real parties usually bring food out in waves. See the question in the chat.
