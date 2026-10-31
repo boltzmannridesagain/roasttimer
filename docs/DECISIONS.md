@@ -117,3 +117,12 @@ Choices made while building, with the reason for each. Chris made the ones marke
 70. **New meals are called "New meal"**, and a template only renames a meal still called that.
 71. **The examples on screen vary** (a random example on the home page from roasts, pizza nights, a party, kids' tea, a Sunday lunch and "something easy"), so the app doesn't look like it only does roasts.
 72. **Gas marks and pounds** are covered in the chat's instructions as general conversions (gas mark 6 = 180°C fan; 1 lb is about 450 g).
+
+## The chat test suite
+
+73. **Personas are played by a second model** (Haiku again), told the persona's style, habits, kitchen, helpers and goal. It writes in character and answers question cards with real ticks. Fixed scripts couldn't test how the chat copes with real variety in wording, and only a model can answer an unpredictable question card sensibly.
+74. **Checks are things a computer can mark** (dishes, times, numbers, status, kitchen, helpers, words in the reply). There's no AI judge marking quality. Every transcript is in the report for a person to read, and the checks find where to look. An AI judge could be added later.
+75. **Each run deletes its test households**, so the live database stays clean (`--keep` to keep them). Each run stops at a budget, and every call is logged with its purpose (`chat` or `suite_user`).
+76. **A follow-up replaces the persona's original goal where they clash.** Without this, the simulated person "remembered" their original plan and undid their own change.
+77. **When the chat changes the meal after the last plan it described**, the app rebuilds the plan, and if the status differs it adds a plain note to the reply. What people read then always matches what they see, at no extra cost.
+78. **The scheduler prefers appliances in the order they're listed in the kitchen** when nothing else decides it, so your main oven is used first.

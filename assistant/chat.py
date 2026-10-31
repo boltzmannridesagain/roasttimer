@@ -122,7 +122,7 @@ def run_turn(meal, text, answer=None):
     new = [ChatMessage.objects.create(meal=meal, kind=ChatMessage.USER, content=content)]
     messages = history(meal)
     system = system_blocks(meal)  # Fixed for the whole turn: the model's thinking is tied to it.
-    edited, planned = False, False
+    edited, planned, last_status = False, False, None
     for _ in range(settings.CHAT_LIMITS['max_tool_rounds']):
         try:
             response = call_model(meal, messages, system)
@@ -152,6 +152,7 @@ def run_turn(meal, text, answer=None):
                     edited = True
                 if use['name'] == 'build_plan':
                     planned, edited = True, False
+                    last_status = result.get('status')
             except ActionError as exc:
                 result, note, status = {'error': exc.message}, None, 'error'
             except Exception as exc:  # A bug in a tool shouldn't kill the conversation.
@@ -179,7 +180,13 @@ def run_turn(meal, text, answer=None):
         from meals.planning import build_plan
 
         meal.refresh_from_db()
-        build_plan(meal)
+        plan = build_plan(meal)
+        if planned and plan['status'] != last_status:
+            # The chat changed things after the plan it described: say what the plan is now, so what people read
+            # matches what they see.
+            problem = plan['problems'][0]['message'] if plan['problems'] else ''
+            new.append(ChatMessage.objects.create(meal=meal, kind=ChatMessage.ASSISTANT, content=[{'text': (
+                f'Note: after those last changes the plan is now **{plan["status"]}**. {problem}').strip()}]))
     return new
 
 

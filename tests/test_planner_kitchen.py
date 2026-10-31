@@ -110,3 +110,10 @@ def test_temperature_ranges():
     assert not temps_clash(a, step('b', 1, 'oven', (190, 200)))
     assert temps_clash(a, step('c', 1, 'oven', (200, 220)))
     assert not temps_clash(a, step('d', 1, 'oven'))
+
+
+def test_the_first_listed_oven_is_used_when_either_would_do():
+    units = [ApplianceUnit(id='main', appliance='main', name='Main oven', kind='oven', capacity=4),
+             ApplianceUnit(id='top', appliance='top', name='Top oven', kind='oven', capacity=2, is_fan=False)]
+    result = solve(PlanInput(steps=[step('chicken', 60, 'oven', (170, 190))], units=units))
+    assert result['tasks'][0]['unit'] == 'main'

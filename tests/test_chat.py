@@ -267,3 +267,13 @@ def test_the_chat_can_put_a_new_dish_in_a_new_category(client, meal, script):
                      steps=[{'name': 'Simmer the curry', 'minutes': 25, 'appliance': 'hob'}])), say('Added.'))
     chat(client, meal, 'Add a chicken tikka masala')
     assert 'curries' in [c['key'] for c in client.get('/api/categories').json()]
+
+
+def test_a_change_after_the_last_plan_gets_a_note_when_the_plan_changes(client, meal, script):
+    carrots = next(d['id'] for d in client.get('/api/dishes').json() if d['key'] == 'carrots')
+    hob = next(a['id'] for a in client.get('/api/appliances').json() if a['kind'] == 'hob')
+    script(reply(use('add_dish', dish_id=carrots)), reply(use('build_plan')),
+           reply(use('remove_appliance', appliance_id=hob)), say('All planned and fine.'))
+    data = chat(client, meal, 'Carrots please, and we have no hob').json()
+    assert data['meal']['plan']['status'] == 'impossible'
+    assert data['messages'][-1]['text'].startswith('Note: after those last changes the plan is now **impossible**.')

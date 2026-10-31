@@ -368,3 +368,34 @@ Prompted by a bug report. Asked for "party food, need it ready for 7 15 pm, lots
 - Model spend for all live testing so far: $0.0271 by the call log.
 
 **Open question for Chris.** Party food for 20 with seven kinds of bits in one 3-shelf oven can't all come out hot at once. The plan cooks them one after another and says the early ones wait (1 h 40 min for the first). Real parties usually bring food out in waves. See the question in the chat.
+
+## Extra: generic clean-up and the chat test suite (2026-10-31)
+
+**Generic clean-up** (Chris: nothing specific to roasts or party food except as examples)
+- **The chat's instructions are general rules**, with food only as marked examples:
+  - build when the main dishes are known
+  - ask which when a named meal has a few usual versions
+  - ask what food (and how many) when it could be anything
+  - a template whose name just matches a broad description is a suggestion, not a choice
+  - check quantities make sense for the meal
+  - gas marks and pounds as general conversions
+- **Dish categories are data** (a table from the library) that households can add to. The chat can create a category. Yorkshire puddings moved into Sides, and Starters, Desserts and baking, and Other were added.
+- **The standard skills are data** in the library.
+- **New meals are called "New meal"**, and the on-screen examples vary.
+- Live recheck:
+  - "roast dinner for 8" now asks which roast (single choice)
+  - "party food… oven bits" asks food and numbers on one card
+  - "pizza and chips for 3" builds straight away
+
+**The chat test suite** (see [CHAT_SUITE.md](CHAT_SUITE.md))
+- 20 personas × 100 test chats.
+- A second model plays the persona.
+- Checks a computer can mark.
+- A report with every transcript.
+- `manage.py chat_suite` runs it.
+- 3 random samples of 20 plus reruns: **18 of 20** each time. Every failure was traced:
+  - **4 were harness bugs**, fixed: a vague goal leaking the food, the player not knowing their helpers, the no-oven persona given oven chats, the player forgetting their own change of mind.
+  - **3 were real app problems**, fixed: the chat misdescribing a "stretched" plan; its words not matching the plan after late changes (now a note is added); the scheduler choosing a small conventional oven over the main fan oven (it now prefers appliances in kitchen order).
+  - **1 is a product question**: a skill nobody has blocks the plan.
+- Back end tests: 123 (including the suite's own data, pairing and checks, the late-change note, and the oven preference). Front end: 33.
+- Model spend for all live testing so far: about $0.40, of the $2 budget.

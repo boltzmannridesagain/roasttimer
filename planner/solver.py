@@ -286,13 +286,15 @@ class _Model:
             self.start[step.id], self.end[step.id] = start, end
         self.seg_chef = {}  # (step id, segment index) -> chef id -> presence literal
         self.load = []
+        self.preferences = []
         self._timing()
         self._appliances()
         if 'chefs' not in relax:
             self._chefs()
         first = model.NewIntVar(data.earliest, latest, 'first_start')
         model.AddMinEquality(first, list(self.start.values()))
-        objective = DELAY_WEIGHT * self.delay + OVER_WEIGHT * sum(self.overs) + WAIT_WEIGHT * sum(self.waits) - first
+        objective = (DELAY_WEIGHT * self.delay + OVER_WEIGHT * sum(self.overs) + WAIT_WEIGHT * sum(self.waits) - first
+                     + sum(self.preferences))
         if self.load:
             busiest = model.NewIntVar(0, 24 * 60, 'busiest_chef')
             model.AddMaxEquality(busiest, self.load)
@@ -347,8 +349,10 @@ class _Model:
             if not units:
                 continue
             literals = []
-            for unit in units:
+            for rank, unit in enumerate(units):
                 present = m.NewBoolVar(f'use_{step.id}_{unit.id}')
+                if rank:
+                    self.preferences.append(rank * present)  # Later-listed appliances only when they help.
                 iv = m.NewOptionalIntervalVar(self.start[step.id], step.duration, self.end[step.id], present,
                                               f'on_{step.id}_{unit.id}')
                 self.on_unit[step.id][unit.id] = (present, iv)
