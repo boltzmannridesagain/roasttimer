@@ -8,6 +8,7 @@ import Recipes from './pages/Recipes.jsx'
 import DishPage from './pages/DishPage.jsx'
 import CookPage from './pages/CookPage.jsx'
 import Logo from './components/Logo.jsx'
+import ThemeSwitch from './components/ThemeSwitch.jsx'
 
 function Account() {
   const { household } = useHousehold()
@@ -44,6 +45,7 @@ export default function App() {
             <NavLink to="/chefs">Who cooks</NavLink>
             <NavLink to="/recipes">Recipes</NavLink>
           </nav>
+          <ThemeSwitch />
           <Account />
         </div>
       </header>

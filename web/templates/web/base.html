@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Roast Timer{% endblock %}</title>
+  <script>try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch (e) {}</script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap">
   <style>
     :root { --bg: #F2F5EF; --card: #FFFFFF; --ink: #263229; --muted: #5E6B61; --accent: #C24A2F; --accent-text: #B9432A; --line: #DFE6DA; }
-    @media (prefers-color-scheme: dark) { :root { --bg: #161B17; --card: #1F2620; --ink: #E9EEE7; --muted: #A3AFA5; --accent: #E07A5F; --accent-text: #F09A80; --line: #2F3830; } }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg: #161B17; --card: #1F2620; --ink: #E9EEE7; --muted: #A3AFA5; --accent: #E07A5F; --accent-text: #F09A80; --line: #2F3830; } }
+    :root[data-theme="dark"] { color-scheme: dark; --bg: #161B17; --card: #1F2620; --ink: #E9EEE7; --muted: #A3AFA5; --accent: #E07A5F; --accent-text: #F09A80; --line: #2F3830; }
     body { margin: 0; font: 16px/1.5 'Nunito Sans', 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); }
     .card { max-width: 400px; margin: 10vh auto; background: var(--card); border-radius: 22px; padding: 28px; }
     h1 { margin: 0 0 16px; font: 600 28px 'Fredoka', 'Segoe UI', sans-serif; }

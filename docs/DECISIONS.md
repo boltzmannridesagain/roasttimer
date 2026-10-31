@@ -163,3 +163,7 @@ Choices made while building, with the reason for each. Chris made the ones marke
 94. **Undo never untics cooking progress.** Steps keep their current started/done state, because undoing a menu change shouldn't lose track of what's already in the oven.
 95. **The chat hears about the Undo button.** The button leaves a note in the chat ("Undone: …"). The model receives it with the person's next message, since the model only reads messages in turns. The system prompt also says what the undo tool would take back.
 96. **Undo within a reply starts afresh.** If the chat undoes and then makes other changes in the same reply ("broccoli instead of the peas"), the next undo goes back to just after its undo, not to before it. An undo with nothing after it leaves nothing new to undo.
+
+## Light and dark
+
+97. **A light/dark switch in the top bar** **(Chris asked)**. It follows the device until someone uses the switch; after that their choice is kept in the browser (not the account, so a guest can use it too). The page sets it before drawing, so there's no flash of the wrong colours. Dark mode still only swaps the colour tokens.

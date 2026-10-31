@@ -229,3 +229,7 @@ The first time, the browser asks for permission to use the microphone. If it's b
   - **Edit meal**: the basics, then each dish. Tap a dish to see its steps, and tap a step to change anything about it.
   - **Shopping**.
   - **Cook**: the cooking-day screen.
+
+## Light or dark
+
+Roast Timer matches your device's light or dark setting. To choose for yourself, use the **Dark** / **Light** switch in the top bar. Your choice is remembered in that browser, including on the log in and sign up pages.

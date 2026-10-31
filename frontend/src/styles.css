@@ -2,6 +2,7 @@
    "good to know" and what's next, rounded friendly headings (Fredoka) over an easy-reading body (Nunito Sans).
    Every colour is a token so dark mode only swaps values. */
 :root {
+  color-scheme: light;
   --bg: #F2F5EF; --card: #FFFFFF; --ink: #263229; --ink-2: #3F4B42; --muted: #5E6B61; --line: #DFE6DA; --soft: #F7F9F5;
   --accent: #C24A2F; --accent-text: #B9432A; --accent-ink: #FFFFFF; --tomato-soft: #FCE9E2;
   --butter: #F5C85A; --butter-soft: #FDF3D6; --butter-ink: #6B4E0E;
@@ -14,8 +15,10 @@
   --radius: 18px; --radius-sm: 12px;
   --shadow: 0 1px 2px rgba(38, 50, 41, 0.06);
 }
+/* Dark: follows the device unless the switch in the top bar has picked light or dark. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #161B17; --card: #1F2620; --ink: #E9EEE7; --ink-2: #CDD6CE; --muted: #A3AFA5; --line: #2F3830; --soft: #252D26;
     --accent: #E07A5F; --accent-text: #F09A80; --accent-ink: #161B17; --tomato-soft: #3A231C;
     --butter: #E8B94A; --butter-soft: #3A3220; --butter-ink: #F3D58A;
@@ -25,6 +28,17 @@
     --rest-a: #2C342D; --rest-b: #222923; --hands: #E9EEE7;
     --shadow: none;
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #161B17; --card: #1F2620; --ink: #E9EEE7; --ink-2: #CDD6CE; --muted: #A3AFA5; --line: #2F3830; --soft: #252D26;
+  --accent: #E07A5F; --accent-text: #F09A80; --accent-ink: #161B17; --tomato-soft: #3A231C;
+  --butter: #E8B94A; --butter-soft: #3A3220; --butter-ink: #F3D58A;
+  --sage-soft: #22332A; --sage-ink: #A8D3B4; --teal-soft: #1E3437; --teal-ink: #A5D8DE;
+  --error: #FF8A80; --error-soft: #3A201D;
+  --oven: #D9714F; --oven-hot: #E8896B; --hob: #4F9AA3; --counter: #D9AE46; --microwave: #8A76B8; --other: #7C9A6D;
+  --rest-a: #2C342D; --rest-b: #222923; --hands: #E9EEE7;
+  --shadow: none;
 }
 
 * { box-sizing: border-box; }
@@ -64,6 +78,8 @@ button.big, a.button.big { font-size: 18px; padding: 13px 24px; min-height: 52px
 .topbar nav a { padding: 8px 14px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 600; }
 .topbar nav a:hover { color: var(--ink); }
 .topbar nav a.active { background: var(--sage-soft); color: var(--ink); font-weight: 700; }
+.theme-switch { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px; font-size: 14px; color: var(--muted); }
+.theme-switch:hover { color: var(--ink); }
 .account { display: flex; gap: 12px; align-items: center; margin: 0; font-weight: 600; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--butter); color: #263229; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
 .avatar.teal { background: #A9D6DC; }
