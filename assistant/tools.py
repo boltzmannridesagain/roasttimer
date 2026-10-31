@@ -141,6 +141,7 @@ def plan_summary(meal, plan):
         'steps': steps,
         'hands_on_minutes': {c['name']: c['minutes'] for c in plan['chefs']},
         'jobs_by_chef': {c['name']: [f'{clock(meal, i["start"])} {i["name"]}' + (f' ({i["part"]})' if i['part'] != 'all' else '')
+                                     + (' [not ticked for this]' if i.get('unskilled') else '')
                                      for i in c['items']] for c in plan['chefs']},
     }
 

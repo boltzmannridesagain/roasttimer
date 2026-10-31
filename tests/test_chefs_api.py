@@ -64,8 +64,13 @@ def test_skills_and_nobody_cooking_are_explained(client, meal):
     data = client.post(f"/api/meals/{meal['id']}/dishes", {'dish': dish_id(client, 'roast-beef')}, format='json').json()
     me = data['chefs'][0]['chef']
     client.patch(f'/api/chefs/{me}', {'skills': ['peel']}, format='json')
-    problems = plan(client, meal)['problems']
-    assert any('nobody cooking can' in p['message'] for p in problems)
+    result = plan(client, meal)
+    assert result['status'] == 'planned'  # Skills are soft: the only cook does it all, flagged.
+    flagged = [p['message'] for p in result['problems'] if p['kind'] == 'skill']
+    assert len(flagged) == 1
+    assert flagged[0].startswith('Nobody cooking is ticked for mixing, handling the oven and carving, so you have '
+                                 'those jobs: Season the beef, ')
+    assert 'Carve the beef' in flagged[0]
     client.delete(f"/api/meals/{meal['id']}/chefs/{me}")
     assert plan(client, meal)['problems'][0]['message'] == 'Nobody is cooking this meal yet.'
 

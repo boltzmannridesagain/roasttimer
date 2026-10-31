@@ -399,3 +399,23 @@ Prompted by a bug report. Asked for "party food, need it ready for 7 15 pm, lots
   - **1 is a product question**: a skill nobody has blocks the plan.
 - Back end tests: 123 (including the suite's own data, pairing and checks, the late-change note, and the oven preference). Front end: 33.
 - Model spend for all live testing so far: about $0.40, of the $2 budget.
+
+## Extra: soft skills (2026-10-31)
+
+**Built** (Chris's decision after the test suite found it)
+- **If nobody cooking has a skill, the job still gets done.** It goes to whoever fits best, and the plan flags it instead of saying "impossible". Someone ticked for it is still always preferred. A job you give to a particular person by hand is kept, and flagged if they aren't ticked for it.
+- **One note per person**, e.g. "Nobody cooking is ticked for mixing, handling the oven and carving, so you have those jobs: Season the beef, Roast the beef and Carve the beef". It suggests ticking the skill or adding a helper. The grammar is right for the default cook "You".
+- **"not ticked for this"** tags in the step list and each cook's list. The chat gets the same flag in each cook's jobs and is told to mention it and ask if that's all right.
+
+**Tested**
+- Back end: 126 tests:
+  - nobody ticked: the job is still done and flagged
+  - someone ticked is preferred
+  - a job given by hand is kept and flagged
+  - a job given to someone not cooking is still a problem
+  - one grouped note per person
+  - the API wording for the default cook
+- Front end: 34 tests (the tag in the chef lists).
+- Test suite reruns:
+  - **S003 and S057 with Lucas** (who can't carve, slice or make sauces) now pass. The chat told him he'd be doing jobs he isn't ticked for, offered to add the skills or find a helper, then added them when he asked.
+  - **S072 and S077** (helpers with limited skills) still pass. Hannah giving the gravy to Rich keeps it with Rich, flagged.

@@ -196,3 +196,9 @@ Recipes now include party food and everyday oven food:
 There are templates for **Pizza and chips night**, **Party food** and **Kids' tea**.
 
 Party bits are portioned as one of several things on the table (2–3 of each per person). If the oven can't take everything at once, Roast Timer cooks things in batches ("batch 1 of 2") and staggers them so as much as possible comes out hot together.
+
+### Jobs nobody is ticked for
+
+If a job needs a skill nobody cooking is ticked for (say, carving, and you're on your own), the plan still gives it to someone, whoever fits best. It doesn't refuse. It tells you so in a note ("Nobody cooking is ticked for carving, so you have that job: Carve the lamb"), and marks the job **not ticked for this** in the step list and in each cook's list. If that's fine, there's nothing to do. Otherwise tick the skill for someone in **Chefs**, or add a helper.
+
+If you give a job to a particular person yourself, the plan keeps it with them even if they aren't ticked for it, and flags it the same way.

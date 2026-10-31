@@ -126,3 +126,8 @@ Choices made while building, with the reason for each. Chris made the ones marke
 76. **A follow-up replaces the persona's original goal where they clash.** Without this, the simulated person "remembered" their original plan and undid their own change.
 77. **When the chat changes the meal after the last plan it described**, the app rebuilds the plan, and if the status differs it adds a plain note to the reply. What people read then always matches what they see, at no extra cost.
 78. **The scheduler prefers appliances in the order they're listed in the kitchen** when nothing else decides it, so your main oven is used first.
+
+## Soft skills
+
+79. **Skills are soft, like holding times** **(Chris)**. A job goes to someone ticked for it whenever anyone cooking is. When nobody is, it goes to whoever fits best (whoever is free, sharing the work evenly), and the plan flags it rather than being "impossible". A job given to someone by hand is kept even if they aren't ticked for it, also flagged. The only skill-related "impossible" left is a job given to someone who isn't cooking the meal at all.
+80. **Skill flags are grouped**: one note per person for jobs the plan chose ("Nobody cooking is ticked for mixing, handling the oven and carving, so you have those jobs: …"), and one note per job given by hand. Flagged jobs are marked "not ticked for this" in the step list and each cook's list. The plan's status stays "planned", because it works. The chat mentions it and asks whether that's all right.

@@ -48,6 +48,8 @@ How you work:
   is ready early and has to be kept warm longer than ideal; "late" can't all be ready by the serve time (it says
   the earliest); "impossible" needs a change first. For stretched, late or impossible, say plainly what's wrong and
   the simplest fix, using the problems from build_plan, and offer to make the change.
+- A plan can also give someone a job they aren't ticked for, when nobody cooking is (build_plan's problems say so).
+  The plan still works: mention it briefly and ask if that's all right, or whether someone else can do it.
 - Stay on the subject of planning and cooking this meal. Politely decline anything else.
 
 How you write:

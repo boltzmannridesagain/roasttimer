@@ -55,10 +55,32 @@ def test_skills_decide_who_does_what():
     assert tasks['carve']['segments'][0]['chef_name'] == 'Bo'
 
 
-def test_nobody_with_the_skill_is_explained():
+def test_when_nobody_has_the_skill_someone_still_does_it_and_the_plan_says_so():
     result = solve(PlanInput(steps=[step('carve', 10, 'carve')], chefs=[Chef(id='a', name='Alex', skills={'peel'})]))
-    assert result['status'] == 'impossible'
-    assert 'nobody cooking can' in result['problems'][0]['message']
+    assert result['status'] == 'planned'
+    segment = result['tasks'][0]['segments'][0]
+    assert segment['chef_name'] == 'Alex' and segment['unskilled'] is True
+    note = result['problems'][0]
+    assert note['kind'] == 'skill'
+    assert note['message'] == 'Nobody cooking is ticked for carve, so Alex has that job: Do carve.'
+    assert 'tick carve for someone' in note['suggestion']
+
+
+def test_one_note_per_person_for_jobs_the_plan_chose():
+    steps = [step('mix', 5, 'mix', hold=60), step('carve', 10, 'carve', hold=60), step('carve2', 10, 'carve', hold=60)]
+    result = solve(PlanInput(steps=steps, chefs=[Chef(id='y', name='You', skills={'peel'})]))
+    assert len(result['problems']) == 1  # One note for the person, in the order the jobs happen.
+    message = result['problems'][0]['message']
+    assert message.startswith('Nobody cooking is ticked for ') and ', so you have those jobs: ' in message
+    assert all(job in message for job in ('Do mix', 'Do carve', 'Do carve2')) and 'mix' in message.split(',')[0]
+
+
+def test_someone_ticked_for_it_is_still_preferred():
+    chefs = [Chef(id='a', name='Alex', skills={'peel'}), Chef(id='b', name='Bo', skills={'carve'})]
+    steps = [step('carve', 10, 'carve', hold=60), step('carve2', 10, 'carve', hold=60)]
+    result = solve(PlanInput(steps=steps, chefs=chefs))
+    assert {s['chef_name'] for t in result['tasks'] for s in t['segments']} == {'Bo'}
+    assert result['problems'] == []
 
 
 def test_free_times_are_respected():
@@ -77,10 +99,18 @@ def test_a_step_can_be_given_to_one_chef():
     assert result['tasks'][0]['segments'][0]['chef'] == 'b'
 
 
-def test_given_to_someone_who_cannot_do_it():
-    chefs = [Chef(id='a', name='Alex', skills=set())]
+def test_a_job_given_to_someone_not_ticked_for_it_is_kept_and_flagged():
+    chefs = [Chef(id='a', name='Alex', skills=set()), Chef(id='b', name='Bo', skills={'carve'})]
     result = solve(PlanInput(steps=[step('carve', 10, 'carve', chef='a')], chefs=chefs))
-    assert "Alex, who can't do carve" in result['problems'][0]['message']
+    assert result['status'] == 'planned'
+    assert result['tasks'][0]['segments'][0]['chef_name'] == 'Alex'
+    assert result['problems'][0]['message'] == 'Carve: "Do carve" is given to Alex, who isn\'t ticked for carve.'
+
+
+def test_a_job_given_to_someone_not_cooking_is_still_a_problem():
+    result = solve(PlanInput(steps=[step('carve', 10, 'carve', chef='z')], chefs=[Chef(id='a', name='Alex')]))
+    assert result['status'] == 'impossible'
+    assert "isn't cooking this meal" in result['problems'][0]['message']
 
 
 def test_work_is_shared_out_evenly():

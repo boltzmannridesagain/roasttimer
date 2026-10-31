@@ -15,7 +15,8 @@ export default function ChefLists({ plan }) {
               {chef.items.map((item, i) => (
                 <li key={i}>
                   <time>{clockAt(plan.serve_at, item.start)}</time>
-                  <div>{item.name}{PART[item.part] ? <span className="muted"> ({PART[item.part]})</span> : null}</div>
+                  <div>{item.name}{PART[item.part] ? <span className="muted"> ({PART[item.part]})</span> : null}
+                    {item.unskilled && <span className="tag warn">not ticked for this</span>}</div>
                 </li>
               ))}
             </ol>

@@ -67,20 +67,77 @@ def check_inputs(data: PlanInput):
 
 
 def candidate_chefs(step: Step, data: PlanInput):
-    return [c for c in data.chefs if c.can(step.skill) and (step.pinned_chef is None or c.id == step.pinned_chef)]
+    """Who may do a step's hands-on moments. Skills are soft, like holding times: the chef it's been given to
+    (whatever they're ticked for); otherwise everyone cooking who has the skill; and when nobody cooking has it,
+    everyone, so the meal still gets planned and the plan flags who's doing a job they aren't ticked for."""
+    if step.pinned_chef:
+        return [c for c in data.chefs if c.id == step.pinned_chef]
+    return [c for c in data.chefs if c.can(step.skill)] or list(data.chefs)
 
 
 def _no_chef_problem(step: Step, data: PlanInput):
-    label = f'{step.dish_name}: "{step.name}"'
-    if step.pinned_chef and not any(c.id == step.pinned_chef for c in data.chefs):
-        return Problem('chef', f'{label} is given to someone who isn\'t cooking this meal.', [step.id],
-                       'Choose someone else for this step, or add them to the meal.')
-    if step.pinned_chef:
-        name = next(c.name for c in data.chefs if c.id == step.pinned_chef)
-        return Problem('skill', f'{label} is given to {name}, who can\'t do {step.skill_name or step.skill}.',
-                       [step.id], f'Give it to someone else, or tick {step.skill_name or step.skill} for {name} in Chefs.')
-    return Problem('skill', f'{label} needs someone who can do {step.skill_name or step.skill}, and nobody cooking can.',
-                   [step.id], 'Tick that skill for one of the chefs, or add a chef who can.')
+    """Only one way a step can have nobody: it's been given to someone who isn't cooking this meal."""
+    return Problem('chef', f'{step.dish_name}: "{step.name}" is given to someone who isn\'t cooking this meal.',
+                   [step.id], 'Choose someone else for this step, or add them to the meal.')
+
+
+def _listed(items):
+    return ', '.join(items[:-1]) + f' and {items[-1]}' if len(items) > 1 else items[0]
+
+
+def _person(names):
+    """("You",) -> "you"; one name -> that name; several -> "Alex and Bo". The default cook is called "You"."""
+    shown = ['you' if n == 'You' else n for n in names]
+    return _listed(shown)
+
+
+def skill_notes(result, data: PlanInput):
+    """Flags jobs given to someone who isn't ticked for their skill, and marks those moments in the plan.
+    One note per person (or group) for jobs the plan chose, one per job for jobs given to someone by hand."""
+    steps = {s.id: s for s in data.steps}
+    chefs = {c.id: c for c in data.chefs}
+    chosen, given, seen = {}, [], set()
+    for t in result['tasks']:
+        step = steps[t['step']]
+        if not step.skill:
+            continue
+        names = []
+        for seg in t['segments']:
+            chef = chefs.get(seg.get('chef'))
+            if chef and not chef.can(step.skill):
+                seg['unskilled'] = True
+                if chef.name not in names:
+                    names.append(chef.name)
+        if not names or t['meal_step'] in seen:
+            continue
+        seen.add(t['meal_step'])
+        skill = step.skill_name or step.skill
+        name = t['name'].split(' (batch')[0]
+        if step.pinned_chef:
+            given.append((tuple(names), skill, name, t))
+        else:
+            group = chosen.setdefault(tuple(names), {'skills': [], 'jobs': [], 'steps': []})
+            if skill not in group['skills']:
+                group['skills'].append(skill)
+            group['jobs'].append(name)
+            group['steps'].append(t['step'])
+    notes = []
+    for names, group in chosen.items():
+        who = _person(names)
+        verb = 'have' if len(names) > 1 or names == ('You',) else 'has'
+        jobs = 'that job' if len(group['jobs']) == 1 else 'those jobs'
+        notes.append(Problem(
+            'skill', f'Nobody cooking is ticked for {_listed(group["skills"])}, so {who} {verb} {jobs}: '
+                     f'{_listed(group["jobs"])}.', group['steps'],
+            f'Fine if {who} can manage; otherwise tick {_listed(group["skills"])} for someone in Chefs, or add a helper who can.'))
+    for names, skill, name, t in given:
+        who = _person(names)
+        isnt = "aren't" if len(names) > 1 or names == ('You',) else "isn't"
+        notes.append(Problem(
+            'skill', f'{t["dish_name"]}: "{name}" is given to {who}, who {isnt} ticked for {skill}.', [t['step']],
+            f'Fine if {who} can manage; otherwise give it to someone else, or tick {skill} for {who} in Chefs.'))
+    result['chefs'] = chef_lists(result['tasks'], data.chefs)  # Again, now the moments are marked.
+    return notes
 
 
 def _no_appliance_problem(step: Step, data: PlanInput):
@@ -136,6 +193,7 @@ def solve(data: PlanInput):
     built, solver = _run(data)
     if built:
         result = built.result(solver)
+        result['problems'] = skill_notes(result, data)
         result['explanation'] = explain(result, data)
         return result
 
@@ -176,6 +234,7 @@ def solve(data: PlanInput):
         result['problems'] = problems
     else:
         result['problems'] = problems + causes
+    result['problems'] += skill_notes(result, data)
     result['explanation'] = explain(result, data)
     return result
 
@@ -516,7 +575,8 @@ def chef_lists(tasks, chefs):
             for seg in t['segments']:
                 if seg.get('chef') == chef.id:
                     items.append({'step': t['step'], 'name': t['name'], 'dish_name': t['dish_name'],
-                                  'start': seg['start'], 'end': seg['end'], 'part': seg['part']})
+                                  'start': seg['start'], 'end': seg['end'], 'part': seg['part'],
+                                  'unskilled': bool(seg.get('unskilled'))})
         items.sort(key=lambda i: i['start'])
         out.append({'id': chef.id, 'name': chef.name, 'items': items,
                     'minutes': sum(i['end'] - i['start'] for i in items)})

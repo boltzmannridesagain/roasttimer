@@ -43,3 +43,13 @@ describe('chef lists', () => {
     expect(screen.getByText(/25 min hands-on/)).toBeTruthy()
   })
 })
+
+describe('jobs nobody is ticked for', () => {
+  it('are marked in the chef lists', () => {
+    const plan = { serve_at: '2026-11-08T18:00:00+00:00', chefs: [{ id: '1', name: 'Lucas', minutes: 10, items: [
+      { start: -20, end: -10, name: 'Carve the lamb', part: 'all', unskilled: true },
+    ] }] }
+    render(<ChefLists plan={plan} />)
+    expect(screen.getByText('not ticked for this')).toBeTruthy()
+  })
+})

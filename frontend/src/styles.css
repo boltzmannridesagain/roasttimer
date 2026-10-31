@@ -197,3 +197,4 @@ button.big { font-size: 18px; padding: 10px 22px; }
 .small { font-size: 13px; }
 .choice-group { border: 0; padding: 0; margin: 0 0 10px; }
 .choice-group legend { padding: 0; margin-bottom: 4px; }
+.problem.kind-skill { border-left-color: var(--accent); }
