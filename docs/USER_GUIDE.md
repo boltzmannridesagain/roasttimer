@@ -177,7 +177,15 @@ Open the meal's **Cook** tab and choose **Start cooking** when you begin.
 
 ### A link for each cook
 
-At the bottom of the Cook tab, each cook has their own link. Send it to them (text, WhatsApp…). On their phone they see a clock and just their jobs, now and next. It updates by itself and needs no login. The link only shows the plan; it can't change anything.
+Each cook has their own page, ready as soon as there's a plan, so you can send it ahead. On the **Plan** tab, under **Who's cooking**, each person has:
+- **Copy link**, to send by text or WhatsApp
+- **QR code**, for them to scan with their phone camera across the kitchen
+
+The same links are on the **Cook** tab, before and after you start cooking.
+
+On their phone they see a clock, what they're doing now and next, and **All my jobs today**: every job of theirs with its time and dish, with jobs that are over greyed out. Anything made ahead is listed too. Tapping **Everyone** shows all the cooks' jobs. The page updates by itself and needs no login. It only shows the plan; it can't change anything.
+
+Anyone with a meal's link can see every cook's jobs on it (it's one link per meal), and it doesn't expire.
 
 ## Reporting a problem
 

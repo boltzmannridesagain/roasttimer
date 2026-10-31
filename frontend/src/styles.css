@@ -410,3 +410,13 @@ details.more[open] > summary { margin-bottom: 10px; }
 .field.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; }
 .field.check input { width: 18px; height: 18px; padding: 0; }
 .field.inline { flex-direction: row; align-items: center; gap: 8px; }
+
+/* Each cook's link and QR code; the shared page's whole day. */
+.cook-links ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cook-link-row { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.cook-qr { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-top: 8px; }
+.cook-qr .qr { border-radius: 8px; max-width: 100%; height: auto; }
+.cook-qr code { font-size: 12px; overflow-wrap: anywhere; }
+.my-day { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.my-day h2 { margin: 0; }
+.timeline li.past { opacity: 0.45; }

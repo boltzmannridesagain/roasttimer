@@ -4,6 +4,7 @@ import { get } from '../lib/api.js'
 import { clock, clockAt } from '../lib/time.js'
 import { minutesNow, useNow } from '../lib/live.js'
 import ChefNowNext from '../components/ChefNowNext.jsx'
+import ChefLists from '../components/ChefLists.jsx'
 
 // What a cook sees from their shared link: read-only, no login, refreshes itself.
 export default function CookPage() {
@@ -43,6 +44,13 @@ export default function CookPage() {
       {chefs.filter((c) => !chef || String(c.id) === chef).map((c) => (
         <ChefNowNext key={c.id} plan={plan} chefId={c.id} nowMin={nowMin} />
       ))}
+      <section className="my-day">
+        <h2>{chef ? 'All my jobs today' : "Everyone's jobs today"}</h2>
+        {plan.day_before && plan.day_before.length > 0 && (
+          <p className="muted small">Done ahead: {plan.day_before.map((d) => d.dish_name).join(', ')}.</p>
+        )}
+        <ChefLists plan={plan} only={chef} nowMin={nowMin} title={chef ? 'Your jobs' : null} />
+      </section>
     </div>
   )
 }

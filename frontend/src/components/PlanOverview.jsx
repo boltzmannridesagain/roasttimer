@@ -4,6 +4,7 @@ import { clock, clockAt, day, duration, quantity } from '../lib/time.js'
 import { statusOf } from '../lib/status.js'
 import { bigMoments, effortLine, lastServe, phases, stepKinds } from '../lib/plan.js'
 import { Alert, Bulb, Check, Cup, Knife, Oven, Pan, Plate } from './Icons.jsx'
+import CookLinks from './CookLinks.jsx'
 
 const MOMENT_ICON = { oven: Oven, heat: Oven, hob: Pan, counter: Knife, serve: Plate, rest: Knife, microwave: Oven, other: Pan }
 const MOMENT_DOT = { oven: 'oven', heat: 'oven', microwave: 'oven', hob: 'hob', other: 'hob', counter: 'counter', rest: 'counter', serve: 'serve' }
@@ -161,6 +162,7 @@ function SideCards({ meal, plan }) {
             </div>
           )
         })}
+        <CookLinks meal={meal} chefs={plan.chefs || []} />
         <Link to="cook" className="button dark">Start cooking</Link>
       </section>
     </div>

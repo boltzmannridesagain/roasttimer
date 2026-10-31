@@ -549,3 +549,13 @@ Chris found the app "a real techie UI", an overwhelming array of data for people
 - Back end: all tests pass, including 18 new ones for any-cooking and 3 for the stress test and its checker.
 - Front end: 56 tests pass.
 - Not looked at in a browser.
+
+## Extra: links and QR codes for each cook (2026-10-31)
+
+**Built**
+- Each cook's link, with Copy and a QR code, on the Plan tab beside Who's cooking, and on the Cook tab before and after cooking starts.
+- On a cook's own page, "All my jobs today" under now and next: every job with its time and dish, past ones greyed, and what's made ahead.
+
+**Tested**
+- Front end: 59 tests pass, including copying a cook's link, drawing a real QR code, and a cook's page showing only their day.
+- Not looked at in a browser, and the QR codes haven't been scanned with a phone yet.

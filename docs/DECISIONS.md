@@ -191,3 +191,10 @@ Choices made while building, with the reason for each. Chris made the ones marke
 112. **"Made ahead" means done before the day's cooking, the day before or earlier the same day.** The field is still called day_before in the code; on screen it says "Do this ahead (the day before, or earlier in the day)", and the plan lists it as "Done ahead". A test chat showed the narrower name stopped the chat helping someone who was cooking that evening.
 113. **A fixed start can be a clock time** ("08:50", on the meal's day), like the serve time and free times, since that's what the chat and people naturally give.
 114. **The chat is told which oven temperatures are conventional.** Steps carry fan temperatures; the plan's oven lines are what to set each oven to. Without saying so, a conventional oven's higher setting looked like a mistake.
+
+## Links for each cook
+
+115. **Each cook's link and QR code are on the plan, beside Who's cooking**, as soon as there's a plan, not only once cooking starts **(Chris asked)**. People get their jobs in advance.
+116. **QR codes are made in the page** with one small library (qrcode-generator) and drawn as SVG squares, dark on white whatever the theme, because phone cameras read that best. Nothing is sent anywhere to make them.
+117. **A cook's page shows their whole day** ("All my jobs today") under now and next, with past jobs greyed out. It reuses the Timeline's list for each cook.
+118. **Still one link per meal.** A cook's link opens on their jobs but can show everyone's. Separate secret links per cook, or links that expire, would matter for hired help; not done.

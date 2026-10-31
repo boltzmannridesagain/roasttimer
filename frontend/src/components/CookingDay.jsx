@@ -5,6 +5,7 @@ import { beep, minutesNow, until, useNow } from '../lib/live.js'
 import ChefNowNext from './ChefNowNext.jsx'
 import { stepKinds, kindOfTask } from '../lib/plan.js'
 import { PlanSummary } from './PlanView.jsx'
+import CookLinks from './CookLinks.jsx'
 
 function StepChecklist({ plan, nowMin, progress }) {
   return (
@@ -62,7 +63,6 @@ function CookingNow({ meal, plan, nowMin }) {
 export default function CookingDay({ meal, actions }) {
   const now = useNow(15000)
   const [sound, setSound] = useState(false)
-  const [copied, setCopied] = useState(null)
   const [who, setWho] = useState(null)
   const plan = meal.plan
   const nowMin = plan ? minutesNow(plan.serve_at, now) : 0
@@ -83,12 +83,17 @@ export default function CookingDay({ meal, actions }) {
         <p className="lede">Cooking mode shows each person what to do now and next, with a big clock, and lets you tick
           jobs off. If you fall behind, it replans from the current time.</p>
         <button className="primary big" onClick={() => actions.cooking('start')}>Start cooking</button>
+        {plan && plan.chefs && plan.chefs.length > 0 && (
+          <>
+            <h3 style={{ margin: '8px 0 0' }}>Send each cook their jobs</h3>
+            <CookLinks meal={meal} chefs={plan.chefs} />
+          </>
+        )}
       </section>
     )
   }
   if (!plan) return <p className="muted">Working out the plan…</p>
   const reminders = (plan.reminders || []).filter((r) => r.at >= nowMin - 1).slice(0, 2)
-  const link = (chefId) => `${window.location.origin}/cook/${meal.share_token}?chef=${chefId}`
   const chefs = plan.chefs || []
   const shown = who === 'all' ? chefs : chefs.filter((c) => String(c.id) === String(who ?? (chefs[0] && chefs[0].id)))
 
@@ -129,17 +134,7 @@ export default function CookingDay({ meal, actions }) {
       </details>
       <details className="more">
         <summary>Links for each cook</summary>
-        <p className="muted">Send each person their own link: it shows just their jobs, updates itself, and needs no login.</p>
-        <ul className="share-links">
-          {chefs.map((c) => (
-            <li key={c.id}>
-              {c.name}: <code>{link(c.id)}</code>{' '}
-              <button className="link small" onClick={() => { navigator.clipboard && navigator.clipboard.writeText(link(c.id)); setCopied(c.id) }}>
-                {copied === c.id ? 'Copied' : 'Copy'}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <CookLinks meal={meal} chefs={chefs} />
       </details>
     </div>
   )
