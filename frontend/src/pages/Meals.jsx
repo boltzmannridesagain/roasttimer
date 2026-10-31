@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { get, post } from '../lib/api.js'
 import { clock, day, nextServeTime } from '../lib/time.js'
+import { useDictation } from '../lib/dictation.js'
+import MicButton from '../components/MicButton.jsx'
 
 // Different every visit, so nobody thinks it only does one kind of meal.
 const EXAMPLES = [
@@ -19,6 +21,7 @@ export default function Meals() {
   const [example] = useState(() => EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)])
   const [error, setError] = useState(null)
   const [question, setQuestion] = useState('')
+  const dictation = useDictation(setQuestion)
   const navigate = useNavigate()
 
   useEffect(() => { get('meals').then(setMeals).catch((e) => setError(e.message)) }, [])
@@ -36,6 +39,7 @@ export default function Meals() {
   async function ask(e) {
     e.preventDefault()
     if (!question.trim()) return
+    dictation.cancel()
     try {
       const meal = await post('meals', { name: 'New meal', serve_at: nextServeTime(), guests: 4 })
       navigate(`/meals/${meal.id}`, { state: { ask: question.trim() } })
@@ -50,11 +54,13 @@ export default function Meals() {
         <h1>What are you cooking?</h1>
         <form onSubmit={ask}>
           <textarea value={question} rows={2} aria-label="What are you cooking?"
-            placeholder={`e.g. ${example}`}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) ask(e) }} />
+            placeholder={dictation.listening ? 'Listening… press the mic again to stop' : `e.g. ${example}`}
+            onChange={(e) => { if (dictation.listening) dictation.cancel(); setQuestion(e.target.value) }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) ask(e) }} />
+          <MicButton dictation={dictation} text={question} />
           <button type="submit" className="primary" disabled={!question.trim()}>Plan it</button>
         </form>
+        {dictation.problem && <p className="error" role="alert">{dictation.problem}</p>}
         <p className="muted">The chat builds the meal and works out every timing. You can change anything by hand afterwards.</p>
       </section>
       <section className="card">

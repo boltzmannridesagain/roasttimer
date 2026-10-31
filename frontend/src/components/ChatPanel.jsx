@@ -4,6 +4,8 @@ import { Markdown } from '../lib/markdown.jsx'
 import { useHousehold } from '../lib/household.jsx'
 import { copyBugDetails, detailsText } from '../lib/bugReport.js'
 import Question, { answerText } from './Question.jsx'
+import MicButton from './MicButton.jsx'
+import { useDictation } from '../lib/dictation.js'
 
 // The chat beside the plan. Every change it makes is an ordinary edit, so it shows up in the plan and
 // in Edit meal straight away, and can be changed by hand.
@@ -16,6 +18,8 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
   const [bugState, setBugState] = useState(null) // null, 'saving' or 'copied'
   const sentFirst = useRef(false)
   const bottom = useRef(null)
+  const box = useRef(null)
+  const dictation = useDictation(setDraft)
   const { household } = useHousehold() || {}
 
   function reportBug() {
@@ -45,6 +49,7 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
   async function send(text, answer) {
     const message = answer ? answerText(answer, (openQuestion && openQuestion.questions) || []) : text.trim()
     if (!message || pending) return
+    dictation.cancel()
     setPending(message)
     if (!answer) setDraft('')
     setError(null)
@@ -106,15 +111,19 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
         <div ref={bottom} />
       </div>
       {error && <p className="error chat-error" role="alert">{error}</p>}
+      {dictation.problem && <p className="error chat-error" role="alert">{dictation.problem}</p>}
       <form className="chat-input" onSubmit={(e) => { e.preventDefault(); send(draft) }}>
         <textarea
+          ref={box}
           value={draft}
           rows={2}
-          placeholder={openQuestion ? 'Or type your answer…' : 'Ask or tell me anything about this meal…'}
+          placeholder={dictation.listening ? 'Listening… press the mic again to stop'
+            : openQuestion ? 'Or type your answer…' : 'Ask or tell me anything about this meal…'}
           aria-label="Message"
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(draft) } }}
+          onChange={(e) => { if (dictation.listening) dictation.cancel(); setDraft(e.target.value) }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(draft) } }}
         />
+        <MicButton dictation={dictation} text={draft} disabled={!!pending} onFocus={() => box.current && box.current.focus()} />
         <button type="submit" className="primary" disabled={!draft.trim() || !!pending}>Send</button>
       </form>
       {left !== null && (

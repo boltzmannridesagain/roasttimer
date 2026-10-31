@@ -419,3 +419,24 @@ Prompted by a bug report. Asked for "party food, need it ready for 7 15 pm, lots
 - Test suite reruns:
   - **S003 and S057 with Lucas** (who can't carve, slice or make sauces) now pass. The chat told him he'd be doing jobs he isn't ticked for, offered to add the skills or find a helper, then added them when he asked.
   - **S072 and S077** (helpers with limited skills) still pass. Hannah giving the gravy to Rich keeps it with Rich, flagged.
+
+## Extra: voice typing (2026-10-31)
+
+**Built**
+- bizi's dictation (`resources/js/Assistant/dictation.js`) copied into `frontend/src/lib/dictation.js`, with the same behaviour:
+  - the browser's speech recognition
+  - words appear as heard, after anything typed
+  - press again to stop
+  - typing cancels it
+  - plain messages for a blocked or missing mic
+  - nothing sent by itself
+- A mic button beside Send in the chat and beside Plan it on the home page. It turns red and pulses while listening (no pulse if reduced motion is set), and is hidden in Firefox.
+
+**Tested**
+- Front end: 38 tests, 4 new:
+  - heard words go after typed text, and nothing is sent by itself
+  - typing stops the mic
+  - blocked-microphone message
+  - no mic without speech recognition
+- Builds cleanly.
+- Not yet tried with a real microphone in a browser.

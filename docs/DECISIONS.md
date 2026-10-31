@@ -131,3 +131,7 @@ Choices made while building, with the reason for each. Chris made the ones marke
 
 79. **Skills are soft, like holding times** **(Chris)**. A job goes to someone ticked for it whenever anyone cooking is. When nobody is, it goes to whoever fits best (whoever is free, sharing the work evenly), and the plan flags it rather than being "impossible". A job given to someone by hand is kept even if they aren't ticked for it, also flagged. The only skill-related "impossible" left is a job given to someone who isn't cooking the meal at all.
 80. **Skill flags are grouped**: one note per person for jobs the plan chose ("Nobody cooking is ticked for mixing, handling the oven and carving, so you have those jobs: …"), and one note per job given by hand. Flagged jobs are marked "not ticked for this" in the step list and each cook's list. The plan's status stays "planned", because it works. The chat mentions it and asks whether that's all right.
+
+## Voice typing
+
+81. **Voice typing is bizi's implementation, copied across** **(Chris)**. It uses the browser's own speech recognition: no extra service, nothing for us to pay for. The words fill the message box live and are never sent by themselves. Typing takes over from the mic, and blocked or missing microphones get plain messages. The mic is in the chat and in the home page's "What are you cooking?" box, which starts a chat. It's hidden where the browser has no speech recognition (Firefox).

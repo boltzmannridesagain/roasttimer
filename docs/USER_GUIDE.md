@@ -202,3 +202,9 @@ Party bits are portioned as one of several things on the table (2–3 of each pe
 If a job needs a skill nobody cooking is ticked for (say, carving, and you're on your own), the plan still gives it to someone, whoever fits best. It doesn't refuse. It tells you so in a note ("Nobody cooking is ticked for carving, so you have that job: Carve the lamb"), and marks the job **not ticked for this** in the step list and in each cook's list. If that's fine, there's nothing to do. Otherwise tick the skill for someone in **Chefs**, or add a helper.
 
 If you give a job to a particular person yourself, the plan keeps it with them even if they aren't ticked for it, and flags it the same way.
+
+## Speaking instead of typing
+
+In Chrome, Edge and Safari there's a **microphone** button beside **Send** in the chat, and beside **Plan it** on the home page. Press it and speak: your words appear in the box as they're heard, after anything you'd already typed. Press it again to stop. Check the words, then send; nothing is sent by itself. Starting to type stops the microphone.
+
+The first time, the browser asks for permission to use the microphone. If it's blocked, the chat says so; allow it from the icon in the address bar. Firefox doesn't support speech recognition, so the button isn't shown there. Chrome and Edge send the audio to Google's or Microsoft's servers to recognise it.

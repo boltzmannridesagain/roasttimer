@@ -198,3 +198,10 @@ button.big { font-size: 18px; padding: 10px 22px; }
 .choice-group { border: 0; padding: 0; margin: 0 0 10px; }
 .choice-group legend { padding: 0; margin-bottom: 4px; }
 .problem.kind-skill { border-left-color: var(--accent); }
+
+/* Speaking a message: the mic beside Send, red while it listens (as in bizi). */
+.mic { flex: none; width: 42px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.mic:hover { color: var(--ink); }
+.mic.listening { background: var(--error); border-color: var(--error); color: #ffffff; animation: listening 1.5s ease-in-out infinite; }
+@keyframes listening { 0%, 100% { box-shadow: 0 0 0 0 rgba(179, 38, 30, 0.35); } 50% { box-shadow: 0 0 0 6px rgba(179, 38, 30, 0); } }
+@media (prefers-reduced-motion: reduce) { .mic.listening { animation: none; } }
