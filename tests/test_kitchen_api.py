@@ -12,14 +12,14 @@ def test_add_update_and_remove_appliances(client):
     assert oven['capacity'] == 2 and oven['is_fan'] is False
     oven = client.patch(f"/api/appliances/{oven['id']}", {'capacity': 4, 'max_temp': 230}, format='json').json()
     assert oven['capacity'] == 4 and oven['max_temp'] == 230
-    assert len(client.get('/api/appliances').json()) == 4
+    assert len(client.get('/api/appliances').json()) == 5
     client.delete(f"/api/appliances/{oven['id']}")
-    assert len(client.get('/api/appliances').json()) == 3
+    assert len(client.get('/api/appliances').json()) == 4
 
 
 def test_kitchen_edits_are_checked(client):
     assert client.post('/api/appliances', {'kind': 'toaster'}, format='json').json()['error'] == \
-        'Kind must be oven, hob, microwave or other'
+        'Kind must be one of: oven, hob, grill, microwave, air_fryer, slow_cooker, pressure_cooker, rice_cooker, deep_fryer, bbq, warmer, other'
     hob = next(a for a in client.get('/api/appliances').json() if a['kind'] == 'hob')
     response = client.patch(f"/api/appliances/{hob['id']}", {'count': 0}, format='json')
     assert response.json()['error'] == 'Number of rings must be at least 1'

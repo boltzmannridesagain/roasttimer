@@ -125,11 +125,21 @@ def test_other_households_cannot_see_or_change_your_dishes(client, library):
     assert 'Secret sauce' not in [d['name'] for d in other.get('/api/dishes').json()]
 
 
+def equip(client, meal_id):
+    """Adds anything the meal needs that the default kitchen hasn't got (a slow cooker, a barbecue)."""
+    have = {a['kind'] for a in client.get('/api/appliances').json()}
+    meal = client.get(f'/api/meals/{meal_id}').json()
+    for kind in {s['appliance_kind'] for d in meal['dishes'] for s in d['steps'] if s['appliance_kind']} - have:
+        client.post('/api/appliances', {'kind': kind}, format='json')
+
+
 def test_every_standard_dish_plans_on_its_own(client, serve_at):
-    """Each library dish, alone for 4 people in the default kitchen with one cook, plans without problems."""
+    """Each library dish, alone for 4 people in the default kitchen (plus what it needs) with one cook, plans
+    without problems."""
     for dish in client.get('/api/dishes').json():
         meal = client.post('/api/meals', {'serve_at': serve_at.isoformat(), 'guests': 4}, format='json').json()
         client.post(f"/api/meals/{meal['id']}/dishes", {'dish': dish['id']}, format='json')
+        equip(client, meal['id'])
         plan = client.post(f"/api/meals/{meal['id']}/plan").json()['plan']
         assert plan['status'] == 'planned', (dish['name'], plan['problems'])
 
@@ -138,6 +148,7 @@ def test_every_template_plans_for_six_with_one_cook(client, serve_at):
     for template in client.get('/api/templates').json():
         meal = client.post('/api/meals', {'serve_at': serve_at.isoformat(), 'guests': 6}, format='json').json()
         client.post(f"/api/meals/{meal['id']}/template", {'template': template['id']}, format='json')
+        equip(client, meal['id'])
         plan = client.post(f"/api/meals/{meal['id']}/plan").json()['plan']
         assert plan['status'] in ('planned', 'stretched'), (template['name'], plan['problems'])
         assert plan['delay'] == 0

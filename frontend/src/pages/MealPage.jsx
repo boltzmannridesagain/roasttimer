@@ -54,6 +54,9 @@ export function useMeal(mealId) {
     applyTemplate: (template) => run(() => post(`meals/${mealId}/template`, { template })),
     setChef: (chef, windows) => run(() => post(`meals/${mealId}/chefs`, { chef, windows })),
     removeChef: (chef) => run(() => del(`meals/${mealId}/chefs/${chef}`)),
+    addCourse: (data) => run(() => post(`meals/${mealId}/courses`, data)),
+    course: (id, data) => run(() => patch(`courses/${id}`, data)),
+    removeCourse: (id) => run(() => del(`courses/${id}`)),
     set: setMeal,
   }
   return { meal, error, busy, actions, setError }

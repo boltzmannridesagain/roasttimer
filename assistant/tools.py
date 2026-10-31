@@ -4,7 +4,8 @@ for the model and a short note for people ("Added Carrots, 500 g")."""
 from core import actions as kitchen
 from core.api import ActionError
 from meals import actions as meals
-from meals.planning import build_plan, clock
+from planner.kinds import COOKING, KIND_KEYS
+from meals.planning import build_plan, clock, minutes_from_serve
 from meals.shopping import shopping_list
 from recipes import actions as recipes
 from recipes.models import Dish
@@ -30,7 +31,18 @@ SPECS = [
          'for the number of people. Dishes already in the meal are skipped.',
          inputSchema=_schema({'template_id': INT}, ['template_id'])),
     dict(name='add_dish', description='Add a dish from the library. Leave out quantity for the usual amount for '
-         'the number of people.', inputSchema=_schema({'dish_id': INT, 'quantity': NUM}, ['dish_id'])),
+         'the number of people. course_id puts it in a course (leave out: served at the meal\'s time).',
+         inputSchema=_schema({'dish_id': INT, 'quantity': NUM, 'course_id': INT}, ['dish_id'])),
+    dict(name='update_dish', description='Move a dish in this meal to a course (course_id; null: the meal\'s own '
+         'time), or make it the day before (made_ahead true, only for dishes the meal shows "can be made ahead"; '
+         'false to make it on the day).',
+         inputSchema=_schema({'meal_dish_id': INT, 'course_id': {'type': ['integer', 'null']},
+                              'made_ahead': {'type': 'boolean'}}, ['meal_dish_id'])),
+    dict(name='set_course', description='Add a course (a serving time: starter, main, dessert; or a wave of food at a '
+         'party or buffet), or change one (give course_id). Dishes in no course are served at the meal\'s own time.',
+         inputSchema=_schema({'course_id': INT, 'name': STR, 'serve_at': TIME})),
+    dict(name='remove_course', description='Remove a course; its dishes are served at the meal\'s own time.',
+         inputSchema=_schema({'course_id': INT}, ['course_id'])),
     dict(name='set_dish_quantity', description='Change how much of a dish (in its unit: g, ml or items). '
          'Its steps\' times rescale.', inputSchema=_schema({'meal_dish_id': INT, 'quantity': NUM},
                                                            ['meal_dish_id', 'quantity'])),
@@ -41,10 +53,18 @@ SPECS = [
          inputSchema=_schema({
              'step_id': INT, 'name': STR, 'duration': INT, 'hold_after': INT,
              'hands_on': {'type': 'string', 'enum': ['all', 'ends']}, 'attend_start': INT, 'attend_end': INT,
-             'skill': STR, 'appliance_kind': {'type': 'string', 'enum': ['', 'oven', 'hob', 'microwave', 'other']},
+             'skill': STR, 'appliance_kind': {'type': 'string', 'enum': [''] + COOKING},
              'temp_min': INT, 'temp_max': INT, 'pinned_start': {'type': ['string', 'null']},
              'pinned_chef': {'type': ['integer', 'null']}, 'pinned_appliance': {'type': ['integer', 'null']},
+             'day_before': {'type': 'boolean', 'description': 'Done the day before, so not in the day\'s plan.'},
          }, ['step_id'])),
+    dict(name='add_step', description='Add a step to a dish in this meal (for example "Reheat the soup", or a step '
+         'they do differently). It goes at the end of the dish, after its other steps.',
+         inputSchema=_schema({
+             'meal_dish_id': INT, 'name': STR, 'duration': INT, 'appliance_kind': {'type': 'string', 'enum': [''] + COOKING},
+             'temp_min': INT, 'temp_max': INT, 'hands_on': {'type': 'string', 'enum': ['all', 'ends']},
+             'attend_start': INT, 'attend_end': INT, 'hold_after': INT, 'skill': STR, 'day_before': {'type': 'boolean'},
+         }, ['meal_dish_id', 'name', 'duration'])),
     dict(name='add_chef', description='Add someone to the household and to this meal, with their skills and when '
          'they\'re free.', inputSchema=_schema({'name': STR, 'skills': SKILLS, 'windows': WINDOWS}, ['name'])),
     dict(name='update_chef', description='Rename a chef or change their skills (for every meal).',
@@ -54,8 +74,9 @@ SPECS = [
     dict(name='remove_chef_from_meal', description='Someone isn\'t cooking this meal after all.',
          inputSchema=_schema({'chef_id': INT}, ['chef_id'])),
     dict(name='add_appliance', description='Add an appliance to the kitchen. count = number of identical ones '
-         '(hob rings); capacity = oven shelves.',
-         inputSchema=_schema({'kind': {'type': 'string', 'enum': ['oven', 'hob', 'microwave', 'other']}, 'name': STR,
+         '(hob rings); capacity = how many it holds at once (oven shelves, air fryer baskets, barbecue grill spaces, '
+         'dishes in a warming drawer or hot cupboard). A warmer lets cooked food be kept hot for longer.',
+         inputSchema=_schema({'kind': {'type': 'string', 'enum': KIND_KEYS}, 'name': STR,
                               'count': INT, 'capacity': INT, 'is_fan': {'type': 'boolean'}, 'max_temp': INT}, ['kind'])),
     dict(name='update_appliance', description='Change a kitchen appliance.',
          inputSchema=_schema({'appliance_id': INT, 'name': STR, 'count': INT, 'capacity': INT,
@@ -76,13 +97,13 @@ SPECS = [
              'quantity': {'type': 'number', 'description': 'Amount for this meal, in the unit. Leave out for per_person x people.'},
              'steps': {'type': 'array', 'items': {'type': 'object', 'required': ['name', 'minutes'], 'properties': {
                  'name': STR, 'minutes': INT,
-                 'appliance': {'type': 'string', 'enum': ['', 'oven', 'hob', 'microwave', 'other']},
+                 'appliance': {'type': 'string', 'enum': [''] + COOKING},
                  'temp_min': INT, 'temp_max': INT,
                  'hands_on': {'type': 'string', 'enum': ['all', 'ends'],
                               'description': '"ends" when someone is only needed to start and finish it (most oven food).'},
                  'attend_start': INT, 'attend_end': INT, 'attend_mid': {'type': 'integer', 'description': 'Minutes halfway, e.g. turning.'},
                  'skill': STR, 'can_wait': {'type': 'integer', 'description': 'Minutes it stays good once done.'},
-                 'per_tray': {'type': 'number', 'description': 'How much (in the unit) fits on one oven tray.'},
+                 'per_tray': {'type': 'number', 'description': 'How much (in the unit) fits on one oven shelf, air fryer basket or barbecue grill space.'},
              }}},
          }, ['name', 'category', 'unit', 'per_person', 'steps'])),
     dict(name='update_dish_step', description='Correct a step of one of the household\'s own dishes (e.g. the person '
@@ -134,6 +155,8 @@ def plan_summary(meal, plan):
             line += f' ({", ".join(who)})'
         if t.get('pinned'):
             line += ' (fixed time)'
+        if t.get('kept_hot'):
+            line += ' (then kept hot in the warmer)'
         steps.append(line)
     return {
         'status': plan['status'],
@@ -143,6 +166,9 @@ def plan_summary(meal, plan):
         'explanation': [e.get('text', '') for e in plan['explanation']],
         'oven': [f'{clock(meal, r["at"])} {r["text"]}' for r in plan['reminders']],
         'steps': steps,
+        'courses': [f'{c["clock"]} {c["name"]}' for c in plan.get('courses', [])],
+        'day_before': [f'{d["dish_name"]}: ' + ', '.join(s['name'] for s in d['steps']) + f' ({d["minutes"]} min)'
+                       for d in plan.get('day_before', [])],
         'hands_on_minutes': {c['name']: c['minutes'] for c in plan['chefs']},
         'jobs_by_chef': {c['name']: [f'{clock(meal, i["start"])} {i["name"]}' + (f' ({i["part"]})' if i['part'] != 'all' else '')
                                      + (' [not ticked for this]' if i.get('unskilled') else '')
@@ -172,9 +198,42 @@ def run(meal, name, args):
         return {'added': [{'meal_dish_id': md.id, 'name': md.name, 'quantity': float(md.quantity), 'unit': md.unit}
                           for md in added]}, ('Added ' + ', '.join(names)) if names else None
     if name == 'add_dish':
-        md = meals.add_dish(meal, args.get('dish_id'), args.get('quantity'))
+        md = meals.add_dish(meal, args.get('dish_id'), args.get('quantity'), args.get('course_id'))
+        where = f' for {md.course.name.lower()}' if md.course else ''
         return ({'meal_dish_id': md.id, 'name': md.name, 'quantity': float(md.quantity), 'unit': md.unit},
-                f'Added {md.name} ({_qty(md.quantity, md.unit)})')
+                f'Added {md.name} ({_qty(md.quantity, md.unit)}){where}')
+    if name == 'update_dish':
+        md = meals.get_meal_dish(household, args.get('meal_dish_id'))
+        if md.meal_id != meal.id:
+            raise ActionError('That dish is in a different meal')
+        data = {}
+        if 'course_id' in args:
+            data['course'] = args['course_id']
+        if 'made_ahead' in args:
+            data['made_ahead'] = args['made_ahead']
+        meals.update_meal_dish(md, data)
+        md.refresh_from_db()
+        notes = []
+        if 'course_id' in args:
+            notes.append(f'{md.name}: served with {md.course.name.lower()}' if md.course else f'{md.name}: served at the meal\'s time')
+        if 'made_ahead' in args:
+            notes.append(f'{md.name}: made the day before' if md.made_ahead else f'{md.name}: made on the day')
+        return {'ok': True}, '; '.join(notes) or None
+    if name == 'set_course':
+        course = meals.get_course(meal, args.pop('course_id')) if args.get('course_id') else None
+        course = meals.save_course(meal, args, course)
+        return {'course_id': course.id}, f'{course.name} at {clock(meal, minutes_from_serve(meal, course.serve_at))}'
+    if name == 'remove_course':
+        course = meals.get_course(meal, args.get('course_id'))
+        course_name = course.name
+        meals.remove_course(course)
+        return {'ok': True}, f'Removed the {course_name.lower()} course'
+    if name == 'add_step':
+        md = meals.get_meal_dish(household, args.pop('meal_dish_id', None))
+        if md.meal_id != meal.id:
+            raise ActionError('That dish is in a different meal')
+        step = meals.add_step(md, args)
+        return {'step_id': step.id}, f'{md.name}: added "{step.name}"'
     if name == 'set_dish_quantity':
         md = meals.set_dish_quantity(meals.get_meal_dish(household, args.get('meal_dish_id')), args.get('quantity'))
         return {'ok': True}, f'{md.name}: {_qty(md.quantity, md.unit)}'
@@ -238,6 +297,8 @@ def run(meal, name, args):
     raise ActionError(f'There is no tool called {name}')
 
 
+# Appliances that cook on their own once started: someone's needed only to start and finish.
+LOOKS_AFTER_ITSELF = {'oven', 'microwave', 'air_fryer', 'slow_cooker', 'pressure_cooker', 'rice_cooker'}
 EDIT_TOOLS = {s['name'] for s in SPECS} - {'build_plan', 'shopping_list', 'ask_question'}
 
 
@@ -263,7 +324,7 @@ def create_dish(meal, args):
                     data[key] = spec[key]
             if spec.get('hands_on'):
                 data['hands_on'] = spec['hands_on']
-            elif data['appliance_kind'] in ('oven', 'microwave'):
+            elif data['appliance_kind'] in LOOKS_AFTER_ITSELF:
                 data.update(hands_on='ends', attend_start=data.get('attend_start', 2), attend_end=data.get('attend_end', 2))
             if 'skill' not in data:
                 data['skill'] = {'oven': 'oven', 'hob': 'hob'}.get(data['appliance_kind'], 'mix')

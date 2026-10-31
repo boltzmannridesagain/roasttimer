@@ -143,7 +143,8 @@ def _apply_step(step, data):
     if 'appliance_kind' in data:
         kind = data['appliance_kind'] or ''
         if kind and kind not in dict(Appliance.KINDS):
-            raise ActionError('Appliance must be oven, hob, microwave, other or none', 'appliance_kind')
+            raise ActionError('Appliance must be one of: ' + ', '.join(k for k, _ in Appliance.KINDS) + ', or none',
+                              'appliance_kind')
         step.appliance_kind = kind
     if 'skill' in data:
         key = data['skill']

@@ -2,6 +2,10 @@
 serve time, -90 is an hour and a half before. The scheduler knows nothing about Django."""
 from dataclasses import dataclass, field
 
+# Cooked food served hot shouldn't sit out (below 63°C) for more than 2 hours (UK Food Standards Agency), and
+# that's also as long as anything is kept hot in a warmer. Plans never stretch a wait past this.
+SAFE_HOT_HOLD = 120
+
 
 @dataclass
 class Link:
@@ -31,12 +35,21 @@ class Step:
     # Longest the result can wait before serving, when this is a dish's last step.
     hold_after: int = 0
     after: list[Link] = field(default_factory=list)
-    final: bool = False  # Last step of its dish: must be done by serving.
+    final: bool = False  # Last step of its dish: must be done by its serving time.
+    serve: int = 0  # When its dish is served (its course), in minutes from the meal's serve time.
     pinned_start: int | None = None
     pinned_chef: str | None = None
     done: bool = False  # Cooking day: already finished (pinned_start then holds when it started).
     meal_step: str | None = None  # The meal step this came from, when it's one batch of several.
     starts_after: list[str] = field(default_factory=list)  # Steps this one mustn't start before (batch order).
+
+    @property
+    def keeps_hot(self):
+        """How long it can wait in a warming drawer or hot cupboard instead of `hold_after` (see the scheduler).
+        Food that only lasts a few minutes (chips, Yorkshire puddings) doesn't keep any better."""
+        if self.hold_after < 10:
+            return self.hold_after
+        return min(SAFE_HOT_HOLD, max(self.hold_after * 2, self.hold_after + 45))
 
     def attention_segments(self):
         if self.attention is None:

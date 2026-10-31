@@ -10,11 +10,12 @@ from django.utils.dateparse import parse_datetime
 from core.models import Appliance, Chef, Skill
 from recipes.models import Dish, DishStep
 
-from .models import MealChef, MealDish, MealSnapshot, MealStep
+from .models import Course, MealChef, MealDish, MealSnapshot, MealStep
 
 KEEP = 20  # Snapshots kept per meal; older ones can't be undone.
 STEP_FIELDS = ['order', 'name', 'instructions', 'appliance_kind', 'duration', 'hands_on', 'attend_start', 'attend_end',
-               'attend_mid', 'trays', 'temp_min', 'temp_max', 'hold_after', 'waits_for_category', 'after', 'edited']
+               'attend_mid', 'trays', 'temp_min', 'temp_max', 'hold_after', 'waits_for_category', 'after', 'edited',
+               'day_before', 'for_ahead', 'ahead_extra']
 STEP_LINKS = ['source_id', 'skill_id', 'pinned_appliance_id', 'pinned_chef_id']
 PROGRESS = ['started_at', 'done_at']
 
@@ -36,10 +37,11 @@ def capture(meal):
         dishes.append({'id': md.id, 'dish_id': md.dish_id, 'name': md.name, 'category': md.category,
                        'quantity': str(md.quantity), 'unit': md.unit,
                        'max_piece': str(md.max_piece) if md.max_piece is not None else None,
-                       'order': md.order, 'steps': steps})
+                       'order': md.order, 'course_id': md.course_id, 'made_ahead': md.made_ahead, 'steps': steps})
     return {
         'name': meal.name, 'serve_at': _iso(meal.serve_at), 'guests': meal.guests, 'notes': meal.notes,
         'dishes': dishes,
+        'courses': [{'id': c.id, 'name': c.name, 'serve_at': _iso(c.serve_at)} for c in meal.courses.all()],
         'chefs': [{'chef_id': mc.chef_id, 'windows': mc.windows} for mc in meal.meal_chefs.all()],
     }
 
@@ -90,14 +92,18 @@ def restore(meal, data):
     meal.save()
 
     meal.dishes.all().delete()
+    meal.courses.all().delete()
+    for c in data.get('courses', []):
+        Course.objects.create(id=c['id'], meal=meal, name=c['name'], serve_at=parse_datetime(c['serve_at']))
     for d in data['dishes']:
         md = MealDish.objects.create(
+            course_id=d.get('course_id'), made_ahead=d.get('made_ahead', False),
             id=d['id'], meal=meal, dish_id=d['dish_id'] if d['dish_id'] in dishes_ok else None, name=d['name'],
             category=d['category'], quantity=d['quantity'], unit=d['unit'], max_piece=d['max_piece'], order=d['order'])
         for s in d['steps']:
             kept = progress.get(s['id'], {})
             MealStep.objects.create(
-                id=s['id'], meal_dish=md, **{f: s[f] for f in STEP_FIELDS},
+                id=s['id'], meal_dish=md, **{f: s[f] for f in STEP_FIELDS if f in s},
                 source_id=s['source_id'] if s['source_id'] in sources_ok else None,
                 skill_id=s['skill_id'] if s['skill_id'] in skills_ok else None,
                 pinned_appliance_id=s['pinned_appliance_id'] if s['pinned_appliance_id'] in appliances_ok else None,

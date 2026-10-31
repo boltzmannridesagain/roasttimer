@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.models import Skill
+from planner.kinds import KINDS
 from recipes.categories import categories_for
 from recipes.models import MealTemplate
 
@@ -60,6 +61,17 @@ How you work:
   that. It doesn't undo changes to the kitchen, the household's chefs or their recipes; say so if that matters.
 - Only say you've changed, added, removed or put something back when one of your tools did it in this reply. If you
   can't do what they ask, say so plainly and offer the nearest thing you can do.
+- Courses and waves: when food is eaten in stages (a starter, then the main, then dessert; or a buffet topped up
+  with a second lot later), make a course for each serving time with set_course and put each dish in its course.
+  The meal's serve time is when the first lot is served. A typical sit-down dinner: main about 30-45 minutes after
+  the starter, dessert about 45-60 minutes after the main; say what gaps you assumed. Everything served at once
+  needs no courses.
+- Making ahead: dishes the meal shows as "can be made ahead" can be made the day before (update_dish made_ahead).
+  Suggest it when the day is too busy or they're cooking for a crowd, and do it when they ask. For other things
+  they say they'll do the day before, mark those steps day_before (and add a reheating step with add_step if it's
+  served hot).
+- Keeping food hot: a warming drawer or hot cupboard in the kitchen lets cooked food wait longer for serving; the
+  plan uses it by itself. Hot food is never planned to sit out more than 2 hours (food safety).
 - Stay on the subject of planning and cooking this meal. Politely decline anything else.
 
 How you write:
@@ -83,11 +95,18 @@ def library_text(household):
     for d in dish_library(household):
         unit = 'items' if d.unit == 'each' else d.unit
         mine = ' (the household\'s own)' if d.household_id else ''
-        lines.append(f'- [{d.id}] {d.name}{mine}: {d.category}, {float(d.per_person):g} {unit} per person')
+        ahead = '; can be made ahead' if d.make_ahead else ''
+        lines.append(f'- [{d.id}] {d.name}{mine}: {d.category}, {float(d.per_person):g} {unit} per person{ahead}')
     templates = MealTemplate.objects.filter(Q(household=None) | Q(household=household)).prefetch_related('dishes')
     lines.append('\nMeal templates (id, name, dishes):')
     for t in templates:
-        lines.append(f'- [{t.id}] {t.name}: {", ".join(d.name for d in t.dishes.all().order_by("order"))}')
+        names = {d.key: d.name for d in t.dishes.all()}
+        if t.courses:
+            parts = [f'{c["name"]} (+{c.get("offset", 0)} min): ' + ', '.join(names.get(k, k) for k in c['dishes'])
+                     for c in t.courses]
+            lines.append(f'- [{t.id}] {t.name}, in courses: ' + '; '.join(parts))
+        else:
+            lines.append(f'- [{t.id}] {t.name}: {", ".join(d.name for d in t.dishes.all().order_by("order"))}')
     lines.append('\nCategory keys: ' + ', '.join(f'{c.key} ({c.name.lower()})' for c in categories_for(household)))
     skills = Skill.objects.filter(Q(household=None) | Q(household=household))
     lines.append('\nSkill keys: ' + ', '.join(f'{s.key} ({s.name.lower()})' for s in skills))
@@ -116,12 +135,21 @@ def meal_text(meal):
         f'Now: {now:%A %d %B %Y, %H:%M} (UK time).',
         f'The meal: "{meal.name}", serve at {serve:%H:%M} on {serve:%A %d %B %Y}, {meal.guests} people.',
     ]
-    dishes = list(meal.dishes.prefetch_related('steps__skill', 'steps__pinned_chef'))
+    courses = list(meal.courses.all())
+    if courses:
+        lines.append('Courses (course id, name, serve time): ' + '; '.join(
+            f'[{c.id}] {c.name} at {timezone.localtime(c.serve_at):%H:%M}' for c in courses))
+    dishes = list(meal.dishes.select_related('course', 'dish').prefetch_related('steps__skill', 'steps__pinned_chef'))
     if dishes:
         lines.append('Dishes (meal_dish id, name, quantity; then step id, name, minutes):')
         for md in dishes:
             pieces = f', in {md.pieces} pieces' if md.pieces > 1 else ''
-            lines.append(f'- [{md.id}] {md.name}: {_qty(md.quantity, md.unit)}{pieces}')
+            extra = [f'{md.course.name.lower()} course'] if md.course else []
+            if md.made_ahead:
+                extra.append('made the day before')
+            elif md.dish and md.dish.make_ahead:
+                extra.append('can be made ahead')
+            lines.append(f'- [{md.id}] {md.name}: {_qty(md.quantity, md.unit)}{pieces}' + (f' ({"; ".join(extra)})' if extra else ''))
             for s in md.steps.all():
                 extra = []
                 if s.appliance_kind:
@@ -130,6 +158,8 @@ def meal_text(meal):
                     extra.append(f'fixed at {timezone.localtime(s.pinned_start):%H:%M}')
                 if s.pinned_chef:
                     extra.append(f'given to {s.pinned_chef.name}')
+                if s.day_before:
+                    extra.append('the day before')
                 lines.append(f'    - step [{s.id}] {s.name}: {s.duration} min' + (f' ({", ".join(extra)})' if extra else ''))
     else:
         lines.append('No dishes yet.')
@@ -153,8 +183,10 @@ def meal_text(meal):
             detail = f'{"fan" if a.is_fan else "conventional"} oven, {a.capacity} shelves, up to {a.max_temp}°C'
         elif a.kind == 'hob':
             detail = f'hob, {a.count} rings'
+        elif KINDS.get(a.kind, {}).get('holds'):
+            detail = f'{a.get_kind_display().lower()}, holds {a.capacity} {KINDS[a.kind]["holds"]}'
         else:
-            detail = a.kind
+            detail = a.get_kind_display().lower()
         count = f' x{a.count}' if a.count > 1 and a.kind != 'hob' else ''
         lines.append(f'- [{a.id}] {a.name}{count}: {detail}')
     if meal.plan and not meal.plan_stale:

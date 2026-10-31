@@ -1,5 +1,5 @@
 import { clockAt, duration } from '../lib/time.js'
-import { kindOfTask, stepKinds } from '../lib/plan.js'
+import { kindOfTask, serves, stepKinds } from '../lib/plan.js'
 import { Oven } from './Icons.jsx'
 
 // The plan as a chart, read left to right up to serving: a band per oven showing what to set it to, then one row
@@ -38,14 +38,17 @@ export default function Gantt({ meal, plan, selected, onSelect, view = 'dish', n
   const kinds = stepKinds(meal)
   const lo = Math.min(...plan.tasks.map((t) => t.start), ...(plan.reminders || []).map((r) => r.at)) - 5
   const serve = plan.delay || 0
-  const hi = Math.max(serve, ...plan.tasks.map((t) => t.end)) + 5
+  const serveList = serves(plan)
+  const hi = Math.max(serve, ...serveList.map((s) => s.at), ...plan.tasks.map((t) => t.end)) + 5
   const span = hi - lo
   const x = (m) => `${((m - lo) / span) * 100}%`
   const w = (a, b) => `${Math.max(0.6, ((b - a) / span) * 100)}%`
   const step = tickStep(span)
   const ticks = []
-  for (let m = Math.ceil(lo / step) * step; m < hi - step / 3; m += step) if (m !== serve) ticks.push(m)
+  const near = (m) => serveList.some((s) => Math.abs(s.at - m) < step / 3)
+  for (let m = Math.ceil(lo / step) * step; m < hi - step / 3; m += step) if (!near(m)) ticks.push(m)
   const rows = rowsBy(view, plan, kinds)
+  const groups = new Set(plan.tasks.map((t) => kindOfTask(t, kinds)))
   const ovens = [...new Set((plan.oven_settings || []).map((o) => o.unit))]
 
   return (
@@ -54,7 +57,9 @@ export default function Gantt({ meal, plan, selected, onSelect, view = 'dish', n
         <span />
         <div className="axis">
           {ticks.map((m) => <span key={m} style={{ left: x(m) }}>{clockAt(plan.serve_at, m)}</span>)}
-          <span className="serve" style={{ left: x(serve) }}>{plan.ready_at || clockAt(plan.serve_at, 0)} serve</span>
+          {serveList.map((s) => (
+            <span key={s.at} className="serve" style={{ left: x(s.at) }}>{clockAt(plan.serve_at, s.at)} {s.text.replace(/^Serve the /, '').replace(/^Serve$/, 'serve')}</span>
+          ))}
         </div>
       </div>
       {view === 'dish' && ovens.map((unit) => {
@@ -75,7 +80,7 @@ export default function Gantt({ meal, plan, selected, onSelect, view = 'dish', n
       <div style={{ position: 'relative' }}>
         <div className="gridlines" style={{ left: 194, right: 0 }} aria-hidden="true">
           {ticks.map((m) => <span key={m} style={{ left: x(m) }} />)}
-          <span className="serve-line" style={{ left: x(serve) }} />
+          {serveList.map((s) => <span key={s.at} className="serve-line" style={{ left: x(s.at) }} />)}
           {now !== null && now > lo && now < hi && <span className="now-line" style={{ left: x(now) }} />}
         </div>
         {rows.map((row) => (
@@ -105,7 +110,9 @@ export default function Gantt({ meal, plan, selected, onSelect, view = 'dish', n
       </div>
       <div className="legend">
         <span><i style={{ background: 'var(--oven)' }} />In the oven</span>
-        <span><i style={{ background: 'var(--hob)' }} />On the hob</span>
+        {groups.has('heat') && <span><i style={{ background: 'var(--heat)' }} />Grill, air fryer or barbecue</span>}
+        <span><i style={{ background: 'var(--hob)' }} />On the hob or in a cooker</span>
+        {groups.has('microwave') && <span><i style={{ background: 'var(--microwave)' }} />Microwave</span>}
         <span><i style={{ background: 'var(--counter)' }} />At the counter</span>
         <span><i style={{ background: 'repeating-linear-gradient(45deg, var(--rest-a) 0 4px, var(--rest-b) 4px 8px)' }} />Resting</span>
         <span><i className="dot" />Someone's needed</span>

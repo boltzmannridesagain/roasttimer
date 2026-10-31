@@ -2,10 +2,12 @@
 from django.db import transaction
 from django.db.models import Max
 
+from planner.kinds import KINDS
+
 from .api import ActionError, NotFound, as_int, as_text
 from .models import Appliance
 
-DEFAULT_CAPACITY = {Appliance.OVEN: 3, Appliance.HOB: 1, Appliance.MICROWAVE: 1, Appliance.OTHER: 1}
+DEFAULT_CAPACITY = {'oven': 3, 'bbq': 4, 'warmer': 4}  # Everything else holds one thing at a time to start with.
 
 
 def get_appliance(household, appliance_id):
@@ -23,10 +25,10 @@ def _stale_meals(household):
 def add_appliance(household, data):
     kind = data.get('kind')
     if kind not in dict(Appliance.KINDS):
-        raise ActionError('Kind must be oven, hob, microwave or other', 'kind')
+        raise ActionError('Kind must be one of: ' + ', '.join(k for k, _ in Appliance.KINDS), 'kind')
     order = (household.appliances.aggregate(m=Max('order'))['m'] or 0) + 1
     appliance = Appliance(household=household, kind=kind, order=order,
-                          name=dict(Appliance.KINDS)[kind], capacity=DEFAULT_CAPACITY[kind])
+                          name=dict(Appliance.KINDS)[kind], capacity=DEFAULT_CAPACITY.get(kind, 1))
     if kind == Appliance.HOB:
         appliance.count = 4
     _apply(appliance, data)
@@ -59,8 +61,9 @@ def _apply(appliance, data):
         label = 'number of rings' if appliance.kind == Appliance.HOB else 'how many'
         appliance.count = as_int(data['count'], 'count', 1, most, label)
     if 'capacity' in data:
-        if appliance.kind == Appliance.OVEN:
-            appliance.capacity = as_int(data['capacity'], 'capacity', 1, 10, 'number of shelves')
+        holds = KINDS.get(appliance.kind, {}).get('holds')
+        if holds:
+            appliance.capacity = as_int(data['capacity'], 'capacity', 1, 20, f'number of {holds}')
         else:
             appliance.capacity = 1
     if 'is_fan' in data:

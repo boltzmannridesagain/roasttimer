@@ -5,18 +5,22 @@ import { clock, day, nextServeTime } from '../lib/time.js'
 import { statusOf } from '../lib/status.js'
 import { useDictation } from '../lib/dictation.js'
 import MicButton from '../components/MicButton.jsx'
-import { Group, Plus, Roast } from '../components/Icons.jsx'
+import { Chef, Cup, Group, Pan, Plate, Plus, Roast } from '../components/Icons.jsx'
+
+const TILE_ICONS = [Roast, Pan, Group, Plate, Chef, Cup]
 
 // Different every visit, so nobody thinks it only does one kind of meal.
 const EXAMPLES = [
-  'A roast dinner for 6 at 8pm',
-  'Pizza and chips for 3 at half 6',
-  'Food for 15 people at 7:15, lots of oven bits',
-  'Fish fingers, chips and peas for the kids at 5',
-  'Lamb, roast potatoes and peas for 4 at 1pm on Sunday',
+  'Curry night for 6 at 8pm, Sam can help from 7',
+  'Three courses for 8 on Saturday: soup, salmon, then sticky toffee pudding',
+  'A barbecue for 12 at 2pm',
+  'Spaghetti bolognese for 4 at half 6',
+  'A buffet for 40 at 7, with a second lot of hot food at 8',
+  'Full English for 5 at 9am',
+  'A roast dinner for 6 at 1pm on Sunday',
   'Something easy for 2 tonight at 7',
 ]
-const QUICK = ['Sunday roast for 6', 'Pizza night for 4', 'Party food for 20', "Kids' tea at 5"]
+const QUICK = ['Curry night for 6', 'Dinner party for 8', 'Barbecue for 12', 'Buffet for 40', "Kids' tea at 5"]
 const TILES = [['var(--tomato-soft)', 'var(--accent-text)'], ['var(--butter-soft)', 'var(--butter-ink)'],
   ['var(--teal-soft)', 'var(--teal-ink)'], ['var(--sage-soft)', 'var(--sage-ink)']]
 
@@ -120,7 +124,7 @@ export default function Meals() {
             const [bg, fg] = TILES[i % TILES.length]
             return (
               <button key={t.id} type="button" className="favourite" onClick={() => fromTemplate(t)}>
-                <span className="icon-tile" style={{ background: bg, color: fg }}>{i % 2 ? <Group /> : <Roast />}</span>
+                <span className="icon-tile" style={{ background: bg, color: fg }}>{(() => { const Icon = TILE_ICONS[i % TILE_ICONS.length]; return <Icon /> })()}</span>
                 <span>{t.name}<small>{t.description}</small></span>
               </button>
             )

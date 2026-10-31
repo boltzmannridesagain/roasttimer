@@ -52,6 +52,9 @@ class Dish(models.Model):
     max_piece = models.DecimalField(max_digits=8, decimal_places=0, null=True, blank=True)
     # Dishes the chat added for food that wasn't in the library: its times are estimates until someone checks them.
     added_by_chat = models.BooleanField(default=False)
+    # Whether (and how) it can be made the day before: {"steps": N, "reheat": step or null, "extra": minutes,
+    # "note": text}. See recipes/library.py and meals.actions.set_made_ahead.
+    make_ahead = models.JSONField(null=True, blank=True)
     order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
@@ -134,6 +137,9 @@ class MealTemplate(models.Model):
     name = models.CharField(max_length=80)
     description = models.CharField(max_length=300, blank=True)
     dishes = models.ManyToManyField(Dish, related_name='templates')
+    # Optional courses: [{"name": "Starters", "offset": 0, "dishes": [dish keys]}, ...], offsets in minutes from
+    # the meal's serve time. Dishes in no course are served at the meal's time.
+    courses = models.JSONField(default=list, blank=True)
     order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:

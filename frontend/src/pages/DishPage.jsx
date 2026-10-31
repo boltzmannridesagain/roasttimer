@@ -3,8 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { del, get, patch, post } from '../lib/api.js'
 import { useHousehold } from '../lib/household.jsx'
 import { Field, Select } from '../components/Field.jsx'
+import { COOKING_KINDS, kindName } from '../lib/kinds.js'
 
-const KINDS = [['', 'No appliance'], ['oven', 'Oven'], ['hob', 'Hob'], ['microwave', 'Microwave'], ['other', 'Other']]
+const KINDS = [['', 'No appliance'], ...COOKING_KINDS.map((k) => [k, kindName(k)])]
 const SCALES = [['kg', 'per kg'], ['item', 'per item'], ['piece_kg', 'per kg of one piece']]
 const UNITS = [['g', 'grams'], ['ml', 'ml'], ['each', 'items']]
 

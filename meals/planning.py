@@ -8,6 +8,7 @@ from django.utils import timezone
 from planner.solver import solve
 from django.utils.dateparse import parse_datetime
 
+from planner.kinds import HOLDS
 from planner.solver import Problem, _impossible
 from planner.types import ApplianceUnit, Chef, Link, PlanInput, Step
 
@@ -36,12 +37,14 @@ def attention_for(step: MealStep):
 def plan_input(meal: Meal, now=None) -> PlanInput:
     """The scheduler's input for a meal. On cooking day (`now` given): steps already done keep their real times
     and no longer hold anything up; steps under way stay where they started; nothing else starts before now."""
-    dishes = list(meal.dishes.prefetch_related('steps__skill'))
-    steps, oven_steps = [], defaultdict(list)
+    dishes = list(meal.dishes.select_related('course').prefetch_related('steps__skill'))
+    steps, cooking_steps = [], defaultdict(list)
     meal_steps = {}
     now_m = minutes_from_serve(meal, now) if now else None
     for md in dishes:
-        ordered = list(md.steps.all())
+        serve = minutes_from_serve(meal, md.course.serve_at) if md.course else 0
+        # Steps done the day before aren't in the day's plan, and nothing on the day waits for them.
+        ordered = [s for s in md.steps.all() if not s.day_before]
         by_order = {s.order: s for s in ordered}
         preds = {}
         for i, s in enumerate(ordered):
@@ -52,8 +55,8 @@ def plan_input(meal: Meal, now=None) -> PlanInput:
         needed = {p.id for ps in preds.values() for p in ps}
         for s in ordered:
             meal_steps[s.id] = s
-            if s.appliance_kind == 'oven':
-                oven_steps[md.category].append(s.id)
+            if s.appliance_kind and s.appliance_kind != 'warmer':
+                cooking_steps[md.category].append(s.id)
             duration, pinned, hold = s.duration, (minutes_from_serve(meal, s.pinned_start) if s.pinned_start else None), s.hold_after
             if s.done_at:
                 ended = minutes_from_serve(meal, s.done_at)
@@ -73,7 +76,7 @@ def plan_input(meal: Meal, now=None) -> PlanInput:
                 trays=s.trays, temp_min=s.temp_min, temp_max=s.temp_max, attention=attention_for(s),
                 hold_after=hold,
                 after=[Link(str(p.id), 0, None if p.done_at else p.hold_after) for p in preds[s.id]],
-                final=s.id not in needed,
+                final=s.id not in needed, serve=serve,
                 pinned_start=pinned,
                 pinned_chef=str(s.pinned_chef_id) if s.pinned_chef_id else None,
                 done=s.done_at is not None,
@@ -81,20 +84,21 @@ def plan_input(meal: Meal, now=None) -> PlanInput:
     for step in steps:
         category = meal_steps[int(step.id)].waits_for_category
         if category:
-            step.after += [Link(str(i)) for i in oven_steps.get(category, []) if str(i) != step.id]
+            step.after += [Link(str(i)) for i in cooking_steps.get(category, []) if str(i) != step.id]
     units = appliance_units(meal.household)
     return PlanInput(steps=split_into_batches(steps, units), units=units, chefs=meal_chefs(meal),
                      now=minutes_from_serve(meal, now) if now else None)
 
 
 def split_into_batches(steps, units):
-    """An oven step needing more trays than any oven holds (100 chicken wings) is cooked in batches: each batch
-    goes in and comes out on its own, and anything waiting for the step waits for every batch."""
+    """A step needing more trays (or baskets, or grill spaces) than any one appliance holds (100 chicken wings) is
+    cooked in batches: each batch goes in and comes out on its own, and anything waiting for it waits for every batch."""
     out, batches_of = [], {}
     for step in steps:
-        ovens = [u for u in units if u.kind == 'oven' and (step.appliance is None or u.appliance == step.appliance)]
-        room = max((u.capacity for u in ovens), default=0)
-        if step.appliance_kind != 'oven' or not room or step.trays <= room or step.done:
+        kind = step.appliance_kind if step.appliance is None else next((u.kind for u in units if u.appliance == step.appliance), None)
+        pool = [u for u in units if u.kind == kind and (step.appliance is None or u.appliance == step.appliance)]
+        room = max((u.capacity for u in pool), default=0)
+        if kind not in HOLDS or not room or step.trays <= room or step.done:
             out.append(step)
             continue
         count = -(-step.trays // room)
@@ -146,7 +150,7 @@ def appliance_units(household):
                 name = f'{a.name} {i + 1}'
             units.append(ApplianceUnit(
                 id=f'{a.id}:{i}', appliance=str(a.id), name=name, kind=a.kind,
-                capacity=a.capacity if a.kind == 'oven' else 1, is_fan=a.is_fan, max_temp=a.max_temp,
+                capacity=a.capacity if a.kind in HOLDS else 1, is_fan=a.is_fan, max_temp=a.max_temp,
             ))
     return units
 
@@ -173,8 +177,12 @@ def describe(meal: Meal, result):
             fact['text'] = (f'Busiest half hour: {clock(meal, fact["start"])}–{clock(meal, fact["end"])}, '
                             f'with {fact["minutes"]} minutes of hands-on work for {people}.')
         elif fact['kind'] == 'early':
-            fact['text'] = (f'{fact["dish_name"]} will be ready {fact["minutes"]} minutes before serving: '
-                            f'keep it warm (it can wait {fact["hold"]}).')
+            if fact.get('kept_hot'):
+                fact['text'] = (f'{fact["dish_name"]} will be ready {fact["minutes"]} minutes before serving: '
+                                f'keep it in the warmer until then.')
+            else:
+                fact['text'] = (f'{fact["dish_name"]} will be ready {fact["minutes"]} minutes before serving: '
+                                f'keep it warm (it can wait {fact["hold"]}).')
     if result.get('delay'):
         result['ready_at'] = clock(meal, result['delay'])
         for problem in result['problems']:
@@ -182,6 +190,25 @@ def describe(meal: Meal, result):
                 problem['message'] = (f'Everything can\'t be ready by {clock(meal, 0)}. '
                                       f'The earliest it can all be ready is {result["ready_at"]} ({result["delay"]} minutes late).')
     return result
+
+
+def day_before(meal: Meal):
+    """What's done the day before, dish by dish, in order."""
+    out = []
+    for md in meal.dishes.prefetch_related('steps__skill'):
+        steps = [s for s in md.steps.all() if s.day_before]
+        if steps:
+            out.append({'dish': md.id, 'dish_name': md.name, 'minutes': sum(s.duration for s in steps),
+                        'steps': [{'step': s.id, 'name': s.name, 'duration': s.duration,
+                                   'skill': s.skill.name if s.skill else None, 'done': s.done_at is not None}
+                                  for s in steps]})
+    return out
+
+
+def warmer_reminders(result):
+    """"Into the warmer" moments for dishes kept hot until they're served."""
+    return [{'at': t['end'], 'text': f'Put the {t["dish_name"].lower()} in the warmer', 'unit': None}
+            for t in result.get('tasks', []) if t.get('kept_hot')]
 
 
 def build_plan(meal: Meal, now=None):
@@ -195,6 +222,10 @@ def build_plan(meal: Meal, now=None):
         result = solve(data)
     describe(meal, result)
     result['serve_at'] = timezone.localtime(meal.serve_at).isoformat()
+    result['courses'] = [{'id': c.id, 'name': c.name, 'at': minutes_from_serve(meal, c.serve_at),
+                          'clock': clock(meal, minutes_from_serve(meal, c.serve_at))} for c in meal.courses.all()]
+    result['day_before'] = day_before(meal)
+    result['reminders'] = sorted(result.get('reminders', []) + warmer_reminders(result), key=lambda r: r['at'])
     meal.plan = result
     meal.plan_stale = False
     meal.plan_built_at = timezone.now()

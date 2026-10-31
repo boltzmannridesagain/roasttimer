@@ -2,12 +2,17 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clock, clockAt, day, duration, quantity } from '../lib/time.js'
 import { statusOf } from '../lib/status.js'
-import { bigMoments, effortLine, phases, stepKinds } from '../lib/plan.js'
+import { bigMoments, effortLine, lastServe, phases, stepKinds } from '../lib/plan.js'
 import { Alert, Bulb, Check, Cup, Knife, Oven, Pan, Plate } from './Icons.jsx'
 
-const MOMENT_ICON = { oven: Oven, hob: Pan, counter: Knife, serve: Plate, rest: Knife, microwave: Oven, other: Pan }
-const MOMENT_DOT = { oven: 'oven', microwave: 'oven', hob: 'hob', other: 'hob', counter: 'counter', rest: 'counter', serve: 'serve' }
+const MOMENT_ICON = { oven: Oven, heat: Oven, hob: Pan, counter: Knife, serve: Plate, rest: Knife, microwave: Oven, other: Pan }
+const MOMENT_DOT = { oven: 'oven', heat: 'oven', microwave: 'oven', hob: 'hob', other: 'hob', counter: 'counter', rest: 'counter', serve: 'serve' }
 const PART = { start: 'start', finish: 'finish', check: 'check' }
+
+function courseName(meal, dish) {
+  const course = (meal.courses || []).find((c) => c.id === dish.course)
+  return course ? course.name.toLowerCase() : ''
+}
 const HEADLINE = {
   impossible: "This plan can't be done as it stands.",
   late: "This can't all be ready on time. Here's the nearest plan.",
@@ -18,14 +23,18 @@ function Hero({ meal, plan }) {
   const status = statusOf(plan.status)
   const ready = plan.ready_at || clockAt(plan.serve_at, 0)
   const moments = bigMoments(plan, stepKinds(meal))
+  const courses = plan.courses || []
   return (
     <section className="card hero">
       <div className="hero-top">
         <div>
           <span className="eyebrow">{day(meal.serve_at)} · {meal.guests} people</span>
-          <h2>On the table at {ready}</h2>
+          <h2>{courses.length ? `First course at ${ready}` : `On the table at ${ready}`}</h2>
+          {courses.length > 0 && (
+            <p className="courses-line">{courses.map((c) => `${c.name} ${clockAt(plan.serve_at, c.at + (plan.delay || 0))}`).join(' · ')}</p>
+          )}
           {plan.status !== 'impossible' && (
-            <p className="lede">Start at <strong>{clockAt(plan.serve_at, plan.start)}</strong>. About {duration((plan.delay || 0) - plan.start)}, {effortLine(plan)}.</p>
+            <p className="lede">Start at <strong>{clockAt(plan.serve_at, plan.start)}</strong>. About {duration(lastServe(plan) - plan.start)}, {effortLine(plan)}.</p>
           )}
         </div>
         {status && <span className={`chip ${status.chip}`}>{plan.status === 'planned' && <Check width="16" height="16" />}{status.label}</span>}
@@ -39,7 +48,7 @@ function Hero({ meal, plan }) {
               return (
                 <div className="moment" key={i}>
                   <span className={`dot ${MOMENT_DOT[m.kind] || 'counter'}`}><Icon /></span>
-                  <strong>{m.kind === 'serve' ? ready : clockAt(plan.serve_at, m.at)}</strong>
+                  <strong>{clockAt(plan.serve_at, m.at)}</strong>
                   <span>{m.text}</span>
                 </div>
               )
@@ -109,13 +118,34 @@ function Phase({ phase, plan, youName }) {
   )
 }
 
+function DayBefore({ plan }) {
+  const list = plan.day_before || []
+  if (!list.length) return null
+  return (
+    <section className="card phase">
+      <div className="phase-head">
+        <h3>The day before</h3>
+        <span className="muted">About {duration(list.reduce((a, d) => a + d.minutes, 0))} · <Link to="edit">change</Link></span>
+      </div>
+      <div className="phase-steps">
+        {list.flatMap((d) => d.steps.map((s) => [
+          <time key={`t${s.step}`}>{duration(s.duration)}</time>,
+          <span key={`n${s.step}`}>{d.dish_name}: {s.name}</span>,
+          <span key={`c${s.step}`} />,
+        ]))}
+      </div>
+    </section>
+  )
+}
+
 function SideCards({ meal, plan }) {
   return (
     <div className="side-cards">
       <section className="card">
         <div className="phase-head"><h3 style={{ margin: 0 }}>On the menu</h3><Link to="edit">Change</Link></div>
         <div className="menu-list" style={{ marginTop: 10 }}>
-          {meal.dishes.map((d) => [<span key={`n${d.id}`}>{d.name}</span>, <span key={`q${d.id}`}>{quantity(d.quantity, d.unit)}</span>])}
+          {meal.dishes.map((d) => [<span key={`n${d.id}`}>{d.name}{courseName(meal, d) && <small className="muted"> · {courseName(meal, d)}</small>}</span>,
+            <span key={`q${d.id}`}>{quantity(d.quantity, d.unit)}</span>])}
         </div>
         <p style={{ margin: '12px 0 0' }}><Link to="shopping">Shopping list</Link></p>
       </section>
@@ -154,6 +184,7 @@ export default function PlanOverview({ meal }) {
     <>
       <Hero meal={meal} plan={plan} />
       <Notes plan={plan} />
+      <DayBefore plan={plan} />
       {list.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="phase-head"><h2 style={{ margin: 0 }}>What happens when</h2><Link to="timeline">See the full timeline</Link></div>

@@ -68,7 +68,7 @@ def test_skills_and_nobody_cooking_are_explained(client, meal):
     assert result['status'] == 'planned'  # Skills are soft: the only cook does it all, flagged.
     flagged = [p['message'] for p in result['problems'] if p['kind'] == 'skill']
     assert len(flagged) == 1
-    assert flagged[0].startswith('Nobody cooking is ticked for mixing, handling the oven and carving, so you have '
+    assert flagged[0].startswith('Nobody cooking is ticked for mixing and assembling, handling the oven and carving and portioning, so you have '
                                  'those jobs: Season the beef, ')
     assert 'Carve the beef' in flagged[0]
     client.delete(f"/api/meals/{meal['id']}/chefs/{me}")

@@ -2,17 +2,19 @@ import { useState } from 'react'
 import { del, patch, post } from '../lib/api.js'
 import { useHousehold } from '../lib/household.jsx'
 import { Field } from '../components/Field.jsx'
+import { KINDS, kindGroup, kindName } from '../lib/kinds.js'
 
-const KIND_LABEL = { oven: 'Oven', hob: 'Hob', microwave: 'Microwave', other: 'Other' }
+const ADD_FIRST = ['oven', 'hob', 'grill', 'microwave', 'air_fryer']
 
 function ApplianceRow({ appliance, save, remove }) {
   const set = (field) => (value) => save(appliance.id, { [field]: value })
+  const holds = (KINDS[appliance.kind] || {}).holds
   return (
     <div className="appliance card">
       <div className="appliance-head">
-        <span className="kind-dot" data-kind={appliance.kind} aria-hidden="true" />
-        <Field value={appliance.name} onSave={set('name')} label={`${KIND_LABEL[appliance.kind]} name`} data-bare />
-        <span className="muted">{KIND_LABEL[appliance.kind]}</span>
+        <span className="kind-dot" data-kind={kindGroup(appliance.kind)} aria-hidden="true" />
+        <Field value={appliance.name} onSave={set('name')} label={`${kindName(appliance.kind)} name`} data-bare />
+        <span className="muted">{kindName(appliance.kind)}</span>
         <button className="icon" aria-label={`Remove ${appliance.name}`} title="Remove" onClick={() => remove(appliance.id)}>×</button>
       </div>
       <div className="appliance-fields">
@@ -20,6 +22,12 @@ function ApplianceRow({ appliance, save, remove }) {
           <Field type="number" min="1" max="12" label="Rings" value={appliance.count} onSave={set('count')} />
         ) : (
           <Field type="number" min="1" max="6" label="How many" value={appliance.count} onSave={set('count')} />
+        )}
+        {holds && appliance.kind !== 'oven' && (
+          <Field type="number" min="1" max="20" label={`How many ${holds} at once`} value={appliance.capacity} onSave={set('capacity')} />
+        )}
+        {appliance.kind === 'air_fryer' && (
+          <Field type="number" min="100" max="250" label="Hottest it goes (°C)" value={appliance.max_temp} onSave={set('max_temp')} />
         )}
         {appliance.kind === 'oven' && (
           <>
@@ -59,15 +67,18 @@ export default function Kitchen() {
   return (
     <div className="page narrow">
       <h1>My kitchen</h1>
-      <p className="lede">What you cook with. Plans never ask for more than this: one pan per hob ring, only as many trays as each oven has shelves, and dishes only share an oven when they like the same temperature.</p>
+      <p className="lede">What you cook with. Plans never ask for more than this: one pan per hob ring, only as many trays as each oven has shelves (or baskets in an air fryer), and dishes only share an oven when they like the same temperature.</p>
       {error && <p className="error" role="alert">{error}</p>}
       {household.appliances.map((a) => <ApplianceRow key={a.id} appliance={a} save={save} remove={remove} />)}
       <div className="add-row">
         <span className="muted">Add:</span>
-        {Object.entries(KIND_LABEL).map(([kind, label]) => (
-          <button key={kind} onClick={() => add(kind)}>+ {label}</button>
-        ))}
+        {ADD_FIRST.map((kind) => <button key={kind} onClick={() => add(kind)}>+ {kindName(kind)}</button>)}
+        <select value="" aria-label="Add something else" onChange={(e) => e.target.value && add(e.target.value)}>
+          <option value="">+ Something else…</option>
+          {Object.keys(KINDS).filter((k) => !ADD_FIRST.includes(k)).map((k) => <option key={k} value={k}>{kindName(k)}</option>)}
+        </select>
       </div>
+      <p className="muted small">A warming drawer or hot cupboard lets cooked food wait longer before serving; plans use it when it helps. Hot food is never planned to sit out for more than two hours.</p>
     </div>
   )
 }

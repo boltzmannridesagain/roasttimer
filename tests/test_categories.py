@@ -6,7 +6,7 @@ from .conftest import dish_id
 
 def test_standard_categories_come_from_the_library(client):
     keys = [c['key'] for c in client.get('/api/categories').json()]
-    assert keys[:3] == ['meat', 'main', 'potatoes'] and 'other' in keys and 'yorkshire' not in keys
+    assert keys[:3] == ['main', 'side', 'veg'] and 'other' in keys and 'meat' not in keys and 'party' not in keys
     yorkshires = next(d for d in client.get('/api/dishes').json() if d['key'] == 'yorkshire-puddings')
     assert yorkshires['category'] == 'side'
 
@@ -20,14 +20,14 @@ def test_a_household_can_add_its_own(client):
 
 def test_unknown_categories_are_explained_when_not_creating(client):
     response = client.post('/api/dishes', {'name': 'Trifle', 'category': 'puddings'}, format='json')
-    assert response.json()['error'].startswith('There is no category "puddings". Choose one of: meat, main')
+    assert response.json()['error'].startswith('There is no category "puddings". Choose one of: main, side, veg')
 
 
 def test_names_and_keys_both_work(client, library):
     from core.models import Household
 
     household = Household.objects.create(name='x')
-    assert resolve_category(household, 'Desserts and baking') == 'dessert'
+    assert resolve_category(household, 'Desserts') == 'dessert'
     assert resolve_category(household, 'DESSERT') == 'dessert'
 
 

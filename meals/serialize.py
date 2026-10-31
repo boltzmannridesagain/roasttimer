@@ -18,6 +18,7 @@ def step_dict(s):
         'pinned_appliance': s.pinned_appliance_id, 'pinned_chef': s.pinned_chef_id, 'edited': s.edited,
         'started_at': s.started_at.isoformat() if s.started_at else None,
         'done_at': s.done_at.isoformat() if s.done_at else None,
+        'day_before': s.day_before, 'for_ahead': s.for_ahead,
     }
 
 
@@ -25,6 +26,9 @@ def meal_dish_dict(md):
     return {
         'id': md.id, 'dish': md.dish_id, 'name': md.name, 'category': md.category,
         'quantity': float(md.quantity), 'unit': md.unit, 'pieces': md.pieces,
+        'course': md.course_id, 'made_ahead': md.made_ahead,
+        # Whether it can be made the day before, and how (from its library dish).
+        'make_ahead': ({'note': md.dish.make_ahead.get('note', '')} if md.dish and md.dish.make_ahead else None),
         'steps': [step_dict(s) for s in md.steps.all()],
     }
 
@@ -47,7 +51,9 @@ def meal_dict(meal):
     data = meal_summary(meal)
     data.update({
         'notes': meal.notes,
-        'dishes': [meal_dish_dict(md) for md in meal.dishes.prefetch_related('steps__skill')],
+        'dishes': [meal_dish_dict(md) for md in meal.dishes.select_related('dish').prefetch_related('steps__skill')],
+        'courses': [{'id': c.id, 'name': c.name, 'serve_at': timezone.localtime(c.serve_at).isoformat()}
+                    for c in meal.courses.all()],
         'chefs': [
             {'chef': mc.chef_id, 'name': mc.chef.name, 'windows': mc.windows}
             for mc in meal.meal_chefs.select_related('chef')

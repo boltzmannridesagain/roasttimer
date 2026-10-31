@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from core.api import HouseholdView, NotFound, ok
 
 from . import actions
-from .models import Meal
+from .models import Course, Meal
 from .planning import build_plan
 from .serialize import meal_dict, meal_summary
 from .shopping import shopping_list
@@ -150,3 +150,29 @@ class MealBugReport(HouseholdView):
 
         meal = actions.get_meal(self.household, meal_id)
         return ok(save_bug_report(meal, request.data.get('details'), request.data.get('screenshot'), request.user))
+
+
+class MealCourses(HouseholdView):
+    def post(self, request, meal_id):
+        meal = actions.get_meal(self.household, meal_id)
+        actions.save_course(meal, request.data)
+        return ok(meal_dict(meal), 201)
+
+
+class CourseDetail(HouseholdView):
+    def course(self, course_id):
+        course = Course.objects.filter(meal__household=self.household, id=course_id).select_related('meal').first()
+        if course is None:
+            raise NotFound('Course')
+        return course
+
+    def patch(self, request, course_id):
+        course = self.course(course_id)
+        actions.save_course(course.meal, request.data, course)
+        return ok(meal_dict(course.meal))
+
+    def delete(self, request, course_id):
+        course = self.course(course_id)
+        meal = course.meal
+        actions.remove_course(course)
+        return ok(meal_dict(meal))

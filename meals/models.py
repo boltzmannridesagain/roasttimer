@@ -41,8 +41,26 @@ class Meal(models.Model):
         return f'{self.name} at {self.serve_at:%Y-%m-%d %H:%M}'
 
 
+class Course(models.Model):
+    """One serving time in a meal: starters, mains and dessert, or waves of food at a party. Dishes in no course
+    are served at the meal's own time (serve_at), which is also when the first course is usually served."""
+
+    meal = models.ForeignKey(Meal, on_delete=models.CASCADE, related_name='courses')
+    name = models.CharField(max_length=60)
+    serve_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ['serve_at', 'id']
+
+    def __str__(self):
+        return f'{self.name} at {self.serve_at:%H:%M}'
+
+
 class MealDish(models.Model):
     meal = models.ForeignKey(Meal, on_delete=models.CASCADE, related_name='dishes')
+    course = models.ForeignKey(Course, null=True, blank=True, on_delete=models.SET_NULL, related_name='dishes')
+    # Made the day before (see Dish.make_ahead): its early steps are marked day_before.
+    made_ahead = models.BooleanField(default=False)
     dish = models.ForeignKey(Dish, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     name = models.CharField(max_length=80)
     category = models.CharField(max_length=40, default=Dish.OTHER)
@@ -90,6 +108,11 @@ class MealStep(models.Model):
     pinned_chef = models.ForeignKey(Chef, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     # Set when someone edits the step by hand, so changing the dish quantity doesn't overwrite their timings.
     edited = models.BooleanField(default=False)
+    # Done the day before, so not in the day's plan (listed separately).
+    day_before = models.BooleanField(default=False)
+    # Making the dish ahead added this step (reheating) or these extra minutes (baking from the fridge).
+    for_ahead = models.BooleanField(default=False)
+    ahead_extra = models.PositiveSmallIntegerField(default=0)
     # Cooking day.
     started_at = models.DateTimeField(null=True, blank=True)
     done_at = models.DateTimeField(null=True, blank=True)

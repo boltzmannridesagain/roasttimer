@@ -6,6 +6,8 @@ to their account if they sign up.
 from django.conf import settings
 from django.db import models
 
+from planner.kinds import KINDS as APPLIANCE_KINDS
+
 
 class Household(models.Model):
     user = models.OneToOneField(
@@ -45,14 +47,14 @@ class Skill(models.Model):
 
 class Appliance(models.Model):
     OVEN, HOB, MICROWAVE, OTHER = 'oven', 'hob', 'microwave', 'other'
-    KINDS = [(OVEN, 'Oven'), (HOB, 'Hob'), (MICROWAVE, 'Microwave'), (OTHER, 'Other')]
+    KINDS = [(k, v['name']) for k, v in APPLIANCE_KINDS.items()]  # See planner/kinds.py.
 
     household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name='appliances')
     kind = models.CharField(max_length=20, choices=KINDS)
     name = models.CharField(max_length=60)
     # Identical units of this appliance, e.g. a hob with 4 rings is count=4.
     count = models.PositiveSmallIntegerField(default=1)
-    # How much one unit holds at once: oven trays (shelves); 1 for a hob ring or microwave.
+    # How much one unit holds at once (oven shelves, air fryer baskets: see planner/kinds.py); 1 for the rest.
     capacity = models.PositiveSmallIntegerField(default=1)
     # Ovens: fan or conventional. Recipe temperatures are fan temperatures; conventional is shown 20 degrees higher.
     is_fan = models.BooleanField(default=True)

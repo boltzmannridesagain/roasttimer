@@ -1,23 +1,22 @@
 import { useEffect, useState } from 'react'
 import { get } from '../lib/api.js'
 import { useCategoryNames, useHousehold } from '../lib/household.jsx'
-import { toLocalInput } from '../lib/time.js'
+import { clock, toLocalInput } from '../lib/time.js'
+import { COOKING_KINDS, kindGroup, kindName, kindWhere } from '../lib/kinds.js'
 import { Field, Select } from './Field.jsx'
 import WhoIsCooking from './WhoIsCooking.jsx'
 
-// Editing a meal: the basics first (name, when, how many, who), then each dish with its steps as plain sentences.
-// Every detail of a step is still editable, in the "fine-tune" panel of the step you open.
-const KINDS = [['', 'No appliance'], ['oven', 'Oven'], ['hob', 'Hob'], ['microwave', 'Microwave'], ['other', 'Other']]
-const WHERE = { oven: 'in the oven', hob: 'on the hob', microwave: 'in the microwave', other: 'on other kit' }
-
+// Editing a meal: the basics first (name, when, how many, who), then the courses if it has any, then each dish with
+// its steps as plain sentences. Every detail of a step is still editable, in the "fine-tune" panel of the step you open.
 function applianceOptions(appliances) {
-  const specific = appliances.map((a) => [`id:${a.id}`, `${a.name} only`])
-  return [...KINDS, ...specific]
+  const kinds = [['', 'No appliance'], ...COOKING_KINDS.map((k) => [k, kindName(k)])]
+  const specific = appliances.filter((a) => a.kind !== 'warmer').map((a) => [`id:${a.id}`, `${a.name} only`])
+  return [...kinds, ...specific]
 }
 
 // "80 min in the oven", "20 min, hands-off", "5 min at the counter".
 export function stepSummary(step) {
-  if (step.appliance_kind) return { text: `${step.duration} min ${WHERE[step.appliance_kind]}`, chip: step.appliance_kind === 'hob' ? 'hob' : 'oven' }
+  if (step.appliance_kind) return { text: `${step.duration} min ${kindWhere(step.appliance_kind)}`, chip: kindGroup(step.appliance_kind) === 'hob' ? 'hob' : 'oven' }
   if (step.hands_on === 'ends' && !step.attend_start && !step.attend_end && !step.attend_mid) return { text: `${step.duration} min, hands-off`, chip: 'plain' }
   return { text: `${step.duration} min at the counter`, chip: 'you' }
 }
@@ -70,6 +69,10 @@ function FineTune({ step, edit, remove, skills, appliances, chefs, onClose }) {
         </label>
         <Field label="Fixed start time" type="datetime-local" value={step.pinned_start ? toLocalInput(step.pinned_start) : ''}
           onSave={(v) => edit(step.id, { pinned_start: v || null })} />
+        <label className="field check">
+          <input type="checkbox" checked={!!step.day_before} onChange={(e) => edit(step.id, { day_before: e.target.checked })} />
+          Do this the day before
+        </label>
       </div>
       <div className="fine-actions">
         <button type="button" className="link" onClick={onClose}>Hide details</button>
@@ -79,7 +82,7 @@ function FineTune({ step, edit, remove, skills, appliances, chefs, onClose }) {
   )
 }
 
-function DishCard({ dish, actions, skills, appliances, chefs }) {
+function DishCard({ dish, actions, skills, appliances, chefs, courses }) {
   const [open, setOpen] = useState(false)
   const [openStep, setOpenStep] = useState(null)
   const total = dish.steps.reduce((a, s) => a + s.duration, 0)
@@ -100,6 +103,25 @@ function DishCard({ dish, actions, skills, appliances, chefs }) {
         </div>
         <button type="button" className="link" style={{ color: 'var(--muted)' }} aria-label={`Remove ${dish.name}`} onClick={() => actions.removeDish(dish.id)}>Remove</button>
       </div>
+      {(courses.length > 0 || dish.make_ahead) && (
+        <div className="dish-options">
+          {courses.length > 0 && (
+            <label className="field inline">Served with
+              <select value={dish.course || ''} aria-label={`Course for ${dish.name}`}
+                onChange={(e) => actions.dish(dish.id, { course: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">The meal's time</option>
+                {courses.map((c) => <option key={c.id} value={c.id}>{c.name} ({clock(new Date(c.serve_at))})</option>)}
+              </select>
+            </label>
+          )}
+          {dish.make_ahead && (
+            <label className="field check" title={dish.make_ahead.note}>
+              <input type="checkbox" checked={dish.made_ahead} onChange={(e) => actions.dish(dish.id, { made_ahead: e.target.checked })} />
+              Make it the day before{dish.make_ahead.note && <span className="muted small"> · {dish.make_ahead.note}</span>}
+            </label>
+          )}
+        </div>
+      )}
       {open && (
         <>
           <ol className="step-list">
@@ -110,7 +132,7 @@ function DishCard({ dish, actions, skills, appliances, chefs }) {
                 <li key={s.id} className={`step-row${isOpen ? ' open' : ''}${s.done_at ? ' done' : ''}`}>
                   <button type="button" className="step-line" aria-expanded={isOpen} onClick={() => setOpenStep(isOpen ? null : s.id)}>
                     <span className="step-num">{i + 1}</span>
-                    <span className="what">{s.name}{s.pinned_start && <span className="tag pin">fixed time</span>}</span>
+                    <span className="what">{s.name}{s.pinned_start && <span className="tag pin">fixed time</span>}{s.day_before && <span className="tag">the day before</span>}</span>
                     <span className={`chip ${summary.chip}`}>{summary.text}</span>
                   </button>
                   {isOpen && <FineTune step={s} edit={actions.step} remove={actions.removeStep} skills={skills}
@@ -123,6 +145,35 @@ function DishCard({ dish, actions, skills, appliances, chefs }) {
         </>
       )}
     </div>
+  )
+}
+
+// Courses: serving times for food eaten in stages (starter, main, dessert; or waves of food at a party).
+function Courses({ meal, actions }) {
+  const courses = meal.courses || []
+  function addCourse() {
+    const last = courses.length ? new Date(courses[courses.length - 1].serve_at) : new Date(meal.serve_at)
+    const when = courses.length ? new Date(last.getTime() + 45 * 60000) : last
+    const used = new Set(courses.map((c) => c.name.toLowerCase()))
+    const name = ['Starter', 'Main', 'Dessert'].find((n) => !used.has(n.toLowerCase())) || `Course ${courses.length + 1}`
+    actions.addCourse({ name, serve_at: toLocalInput(when.toISOString()) })
+  }
+  return (
+    <section className="card courses">
+      <div className="phase-head">
+        <h3 style={{ margin: 0 }}>Courses</h3>
+        <button type="button" className="link" onClick={addCourse}>+ Add a course</button>
+      </div>
+      {courses.length === 0 ? (
+        <p className="muted small" style={{ margin: '6px 0 0' }}>Everything is served together. Add courses for a starter, main and dessert, or for food brought out in waves.</p>
+      ) : courses.map((c) => (
+        <div className="course-row" key={c.id}>
+          <Field label="Course" value={c.name} onSave={(v) => actions.course(c.id, { name: v })} />
+          <Field label="Served at" type="datetime-local" value={toLocalInput(c.serve_at)} onSave={(v) => actions.course(c.id, { serve_at: v })} />
+          <button type="button" className="link" style={{ color: 'var(--muted)' }} aria-label={`Remove ${c.name}`} onClick={() => actions.removeCourse(c.id)}>Remove</button>
+        </div>
+      ))}
+    </section>
   )
 }
 
@@ -157,6 +208,7 @@ export default function MealEditor({ meal, actions }) {
         </div>
       </section>
       <section className="card"><WhoIsCooking meal={meal} actions={actions} /></section>
+      <Courses meal={meal} actions={actions} />
       <section className="editor">
         <div className="phase-head">
           <h2 style={{ margin: 0 }}>On the menu</h2>
@@ -168,7 +220,7 @@ export default function MealEditor({ meal, actions }) {
             {templates.map((t) => <button key={t.id} type="button" className="pill" title={t.description} onClick={() => actions.applyTemplate(t.id)}>{t.name}</button>)}
           </div>
         )}
-        {meal.dishes.map((d) => <DishCard key={d.id} dish={d} actions={actions} skills={skills} appliances={appliances} chefs={chefs} />)}
+        {meal.dishes.map((d) => <DishCard key={d.id} dish={d} actions={actions} skills={skills} appliances={appliances} chefs={chefs} courses={meal.courses || []} />)}
         <form className="add-dish" onSubmit={(e) => { e.preventDefault(); if (choice) actions.addDish(Number(choice)); setChoice('') }}>
           <select value={choice} onChange={(e) => setChoice(e.target.value)} aria-label="Dish to add">
             <option value="">Add a dish…</option>

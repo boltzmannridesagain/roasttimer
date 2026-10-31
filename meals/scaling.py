@@ -2,6 +2,7 @@
 import math
 from decimal import Decimal
 
+from planner.kinds import HOLDS
 from recipes.models import Dish, DishStep
 
 
@@ -19,7 +20,7 @@ def scaled_duration(step: DishStep, quantity: Decimal, unit: str, pieces: int = 
 
 
 def trays_needed(step: DishStep, quantity: Decimal) -> int:
-    if step.appliance_kind != 'oven' or not step.per_tray:
+    if step.appliance_kind not in HOLDS or not step.per_tray:
         return 1
     return max(1, math.ceil(quantity / step.per_tray))
 

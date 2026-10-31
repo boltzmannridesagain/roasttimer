@@ -12,6 +12,7 @@ DEFAULT_APPLIANCES = [
     dict(kind=Appliance.OVEN, name='Oven', count=1, capacity=3, is_fan=True, max_temp=250),
     dict(kind=Appliance.HOB, name='Hob', count=4, capacity=1),
     dict(kind=Appliance.MICROWAVE, name='Microwave', count=1, capacity=1),
+    dict(kind='grill', name='Grill', count=1, capacity=1),
 ]
 
 

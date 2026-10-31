@@ -10,7 +10,7 @@ from core.api import ActionError, NotFound, as_datetime, as_decimal, as_int, as_
 from core.models import Appliance, Chef, Skill
 from recipes.models import Dish
 
-from .models import DEFAULT_MEAL_NAME, Meal, MealChef, MealDish, MealStep
+from .models import DEFAULT_MEAL_NAME, Course, Meal, MealChef, MealDish, MealStep
 from .scaling import step_fields
 
 MEAL_FIELDS = ('name', 'serve_at', 'guests', 'notes')
@@ -59,10 +59,14 @@ def create_meal(household, data):
 
 @transaction.atomic
 def update_meal(meal, data):
-    old_guests = meal.guests
+    old_guests, old_serve = meal.guests, meal.serve_at
     _apply_meal_fields(meal, data)
     meal.plan_stale = True
     meal.save()
+    if meal.serve_at != old_serve:  # Courses keep their places relative to the meal.
+        for course in meal.courses.all():
+            course.serve_at += meal.serve_at - old_serve
+            course.save(update_fields=['serve_at'])
     if data.get('rescale', True) and meal.guests != old_guests:
         for md in meal.dishes.all():
             if md.dish_id:
@@ -90,7 +94,7 @@ def delete_meal(meal):
 
 
 @transaction.atomic
-def add_dish(meal, dish_id, quantity=None):
+def add_dish(meal, dish_id, quantity=None, course=None):
     dish = usable_dishes(meal.household).filter(id=dish_id).first()
     if dish is None:
         raise NotFound('Dish')
@@ -98,7 +102,7 @@ def add_dish(meal, dish_id, quantity=None):
     order = (meal.dishes.aggregate(m=Max('order'))['m'] or 0) + 1
     md = MealDish.objects.create(
         meal=meal, dish=dish, name=dish.name, category=dish.category, quantity=qty, unit=dish.unit,
-        max_piece=dish.max_piece, order=order,
+        max_piece=dish.max_piece, order=order, course=get_course(meal, course) if course else None,
     )
     for step in dish.steps.all():
         MealStep.objects.create(meal_dish=md, **step_fields(step, qty, dish.unit, md.pieces))
@@ -114,7 +118,7 @@ def set_dish_quantity(md, quantity):
     for step in md.steps.select_related('source'):
         if step.source_id and not step.edited:
             fields = step_fields(step.source, md.quantity, md.unit, md.pieces)
-            step.duration, step.trays = fields['duration'], fields['trays']
+            step.duration, step.trays = fields['duration'] + step.ahead_extra, fields['trays']
             step.save(update_fields=['duration', 'trays'])
     touch(md.meal)
     return md
@@ -127,7 +131,84 @@ def update_meal_dish(md, data):
         touch(md.meal)
     if 'quantity' in data:
         set_dish_quantity(md, data['quantity'])
+    if 'course' in data:
+        md.course = get_course(md.meal, data['course']) if data['course'] else None
+        md.save(update_fields=['course'])
+        touch(md.meal)
+    if 'made_ahead' in data:
+        set_made_ahead(md, bool(data['made_ahead']))
     return md
+
+
+def get_course(meal, course_id):
+    course = meal.courses.filter(id=as_int(course_id, 'course', 1, None)).first()
+    if course is None:
+        raise NotFound('Course')
+    return course
+
+
+@transaction.atomic
+def save_course(meal, data, course=None):
+    """Adds a course (a serving time: starters, mains, dessert, or a wave of food), or changes one."""
+    if course is None:
+        course = Course(meal=meal)
+    if 'name' in data or course.pk is None:
+        course.name = as_text(data.get('name'), 'name', 60)
+    if 'serve_at' in data or course.pk is None:
+        value = data.get('serve_at')
+        if value and len(str(value).strip()) <= 5:
+            course.serve_at = parse_window_time(meal, value, 'serve_at')  # "20:40": the meal's day.
+        else:
+            course.serve_at = as_datetime(value, 'serve_at', 'serve time')
+    course.save()
+    touch(meal)
+    return course
+
+
+def remove_course(course):
+    """Its dishes are served at the meal's own time again."""
+    meal = course.meal
+    course.delete()
+    touch(meal)
+
+
+@transaction.atomic
+def set_made_ahead(md, on):
+    """Makes a dish the day before (as its library dish says it can be), or not. Making it ahead marks its early
+    steps as done the day before, and adds a reheating step or extra minutes from the fridge on the day."""
+    spec = md.dish.make_ahead if md.dish else None
+    if on and not spec:
+        raise ActionError(f'{md.name} can\'t be made ahead. You can still mark single steps "the day before".', 'made_ahead')
+    for step in md.steps.filter(for_ahead=True):
+        step.delete()
+    for step in md.steps.filter(ahead_extra__gt=0):
+        step.duration -= step.ahead_extra
+        step.ahead_extra = 0
+        step.save(update_fields=['duration', 'ahead_extra'])
+    steps = list(md.steps.all())
+    for i, step in enumerate(steps):
+        step.day_before = bool(on and i < spec['steps'])
+        step.save(update_fields=['day_before'])
+    if on:
+        left = steps[spec['steps']:]
+        if left and spec.get('extra'):
+            left[0].duration += spec['extra']
+            left[0].ahead_extra = spec['extra']
+            left[0].save(update_fields=['duration', 'ahead_extra'])
+        if spec.get('reheat'):
+            r = dict(spec['reheat'])
+            order = (md.steps.aggregate(m=Max('order'))['m'] or 0) + 1
+            MealStep.objects.create(
+                meal_dish=md, order=order, for_ahead=True, skill=_skill(md.meal.household, r.pop('skill', None)),
+                **{k: v for k, v in r.items() if k in MEAL_STEP_FIELDS})
+    md.made_ahead = on
+    md.save(update_fields=['made_ahead'])
+    touch(md.meal)
+    return md
+
+
+MEAL_STEP_FIELDS = {'name', 'appliance_kind', 'duration', 'hands_on', 'attend_start', 'attend_end', 'attend_mid',
+                    'temp_min', 'temp_max', 'hold_after', 'instructions'}
 
 
 def remove_dish(md):
@@ -164,7 +245,8 @@ def update_step(step, data):
     if 'appliance_kind' in data:
         kind = data['appliance_kind'] or ''
         if kind and kind not in dict(Appliance.KINDS):
-            raise ActionError('Appliance must be oven, hob, microwave, other or none', 'appliance_kind')
+            raise ActionError('Appliance must be one of: ' + ', '.join(k for k, _ in Appliance.KINDS) + ', or none',
+                              'appliance_kind')
         step.appliance_kind = kind
     if 'skill' in data:
         step.skill = _skill(household, data['skill'])
@@ -176,6 +258,8 @@ def update_step(step, data):
             step.appliance_kind = step.pinned_appliance.kind
     if 'pinned_chef' in data:
         step.pinned_chef = _chef(household, data['pinned_chef'])
+    if 'day_before' in data:
+        step.day_before = bool(data['day_before'])
     step.edited = True
     step.save()
     touch(step.meal_dish.meal)
@@ -305,9 +389,18 @@ def apply_template(meal, template_id):
         raise NotFound('Meal template')
     present = set(meal.dishes.values_list('dish_id', flat=True))
     added = []
+    by_key = {d.key: d for d in template.dishes.all()}
+    in_courses = {k for c in template.courses for k in c['dishes']}
     for dish in template.dishes.all().order_by('order'):
-        if dish.id not in present:
+        if dish.id not in present and dish.key not in in_courses:
             added.append(add_dish(meal, dish.id))
+    for spec in template.courses:
+        course = meal.courses.filter(name=spec['name']).first() or Course.objects.create(
+            meal=meal, name=spec['name'], serve_at=meal.serve_at + timedelta(minutes=spec.get('offset', 0)))
+        for key in spec['dishes']:
+            dish = by_key.get(key)
+            if dish and dish.id not in present:
+                added.append(add_dish(meal, dish.id, course=course.id))
     if template.name and meal.name == DEFAULT_MEAL_NAME:  # Only a name nobody has chosen is replaced.
         meal.name = template.name
         meal.save(update_fields=['name'])

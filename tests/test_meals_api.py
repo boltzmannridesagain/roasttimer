@@ -18,7 +18,7 @@ def add(client, meal, key, quantity=None):
 def test_guest_gets_a_household_with_a_default_kitchen_and_chef(client):
     me = client.get('/api/me').json()
     assert me['guest'] is True
-    assert [a['kind'] for a in me['appliances']] == ['oven', 'hob', 'microwave']
+    assert [a['kind'] for a in me['appliances']] == ['oven', 'hob', 'microwave', 'grill']
     assert me['appliances'][1]['count'] == 4
     assert len(me['chefs']) == 1 and 'peel' in me['chefs'][0]['skills']
 
