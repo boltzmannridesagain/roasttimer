@@ -525,3 +525,27 @@ Chris found the app "a real techie UI", an overwhelming array of data for people
   - other households' meals
 - Front end: 50 tests, including the Undo button.
 - Not yet run against the real model; the three undo chats in the suite would show whether it picks the tool.
+
+## Phase 7: any kind of cooking, and the stress test (2026-10-31)
+
+**Built**
+- **Appliances:** grill, air fryer, slow cooker, pressure cooker, rice cooker, deep fat fryer, barbecue, and warming drawer or hot cupboard, alongside oven, hob, microwave and other. New kitchens get a grill.
+- **General categories and skills** (old ones migrated).
+- **Library:** about 100 dishes (curries, pasta, stews, stir-fries, pies, fish, breakfasts, barbecue, desserts, baking) and 16 templates, three of them with courses.
+- **Courses (or waves):** each served at its own time, planned for, editable in Edit meal, shown on the plan and the chart, and usable by the chat.
+- **Making ahead:** dishes the library knows can be made the day before (reheating or extra minutes added on the day); any step can be marked the day before by hand. The plan lists the day before.
+- **Keeping food hot** in a warmer when it helps, and a two-hour food safety limit for hot food.
+- **Chat:** tools for courses, making ahead and adding steps; instructions with no roast default; home page examples across all kinds of cooking.
+- **Stress test** (`manage.py plan_stress`): random meals across 7 kitchens, 1–4 cooks and 2–40 people, each plan checked by an independent checker (`planner/check.py`).
+- **12 new test chats** (S101–S112) for courses, making ahead and new kit. Not yet run against the model.
+
+**What the stress test found and changed**
+- 500 meals, **no rules broken** in any plan.
+- **Slow plans:** about 1 in 20 took 10–15 seconds, spent tidying an already-workable plan. The time limits were split (4 s to find a plan, 5 s for the nearest workable one, 2 s to tidy). Same lateness and waiting on every meal tested, and the slowest workable plan went from 15 s to about 7 s.
+- **Unclear reasons:** meals that can't be done at all gave a misleading reason ("fixed times and free times" when there were none) and never named the food safety limit. They're now diagnosed against the relaxed rules, within a 6-second budget.
+- **Final run:** 351 work as they are, 130 stretched, 19 can't be done (11 too much hands-on work for the cooks, 7 not enough oven room, 1 the two-hour limit). Median 0.03 s, 95% within 5 s, slowest 10.4 s (a meal that can't be done).
+
+**Tested**
+- Back end: all tests pass, including 18 new ones for any-cooking and 3 for the stress test and its checker.
+- Front end: 56 tests pass.
+- Not looked at in a browser.

@@ -163,7 +163,8 @@ MAX_DELAY = 240
 DELAY_WEIGHT = 1000  # Per minute late. Serving late is worse than...
 OVER_WEIGHT = 100  # ...a minute of food waiting longer than it should (it can be kept warm).
 MINOR_OVER = 5  # Minutes over that are worth a mention but not a warning of their own.
-DIAGNOSE_TIME = 2.0
+DIAGNOSE_TIME = 2.0  # Seconds for each try...
+DIAGNOSE_BUDGET = 6.0  # ...and for all of them: past this, the reasons found so far are given.
 
 # What to relax, one at a time, to find out what's stopping a plan, and how to say so.
 CAUSES = [
@@ -222,7 +223,11 @@ def solve(data: PlanInput):
     timing['stretched'] = round(time.perf_counter() - began, 3)
     if built is None:
         # Not even late: say what stops the nearest workable plan, which may differ from what stops the ideal one.
-        return _impossible(diagnose(data, stretched=True) or causes or [_no_fit(data)])
+        began = time.perf_counter()
+        result = _impossible(diagnose(data, stretched=True) or causes or [_no_fit(data)])
+        timing['diagnose_again'] = round(time.perf_counter() - began, 3)
+        result['timing'] = timing
+        return result
     result = built.result(solver)
     problems = []
     if result['delay']:
@@ -325,9 +330,16 @@ def diagnose(data: PlanInput, stretched=False):
             s.appliance_kind == kind or (s.appliance and any(u.appliance == s.appliance and u.kind == kind for u in data.units))
             for s in data.steps)
     candidates = [c for c in CAUSES if present.get(c[0])]
+    deadline = time.perf_counter() + DIAGNOSE_BUDGET
+
+    def left():
+        return min(DIAGNOSE_TIME, deadline - time.perf_counter())
+
     found = []
     for key, message, suggestion in candidates:
-        built, _ = _run(data, relax=frozenset({key}), allow_delay=stretched, soft_holds=stretched, time_limit=DIAGNOSE_TIME)
+        if left() <= 0.05:
+            return found
+        built, _ = _run(data, relax=frozenset({key}), allow_delay=stretched, soft_holds=stretched, time_limit=left())
         if built:
             found.append(Problem(key.split(':')[0], message, _steps_for(key, data), suggestion))
             if len(found) == 2:
@@ -337,8 +349,10 @@ def diagnose(data: PlanInput, stretched=False):
     # Nothing on its own: look for two things squeezing together (say, one cook and too few oven shelves).
     for i, (key_a, message_a, suggestion_a) in enumerate(candidates):
         for key_b, message_b, suggestion_b in candidates[i + 1:]:
+            if left() <= 0.05:
+                return []
             built, _ = _run(data, relax=frozenset({key_a, key_b}), allow_delay=stretched, soft_holds=stretched,
-                            time_limit=DIAGNOSE_TIME)
+                            time_limit=left())
             if built:
                 return [Problem(key_a.split(':')[0], message_a, _steps_for(key_a, data), suggestion_a),
                         Problem(key_b.split(':')[0], message_b, _steps_for(key_b, data), suggestion_b)]
