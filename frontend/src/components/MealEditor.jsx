@@ -5,14 +5,29 @@ import { toLocalInput } from '../lib/time.js'
 import { Field, Select } from './Field.jsx'
 import WhoIsCooking from './WhoIsCooking.jsx'
 
+// Editing a meal: the basics first (name, when, how many, who), then each dish with its steps as plain sentences.
+// Every detail of a step is still editable, in the "fine-tune" panel of the step you open.
 const KINDS = [['', 'No appliance'], ['oven', 'Oven'], ['hob', 'Hob'], ['microwave', 'Microwave'], ['other', 'Other']]
+const WHERE = { oven: 'in the oven', hob: 'on the hob', microwave: 'in the microwave', other: 'on other kit' }
 
 function applianceOptions(appliances) {
   const specific = appliances.map((a) => [`id:${a.id}`, `${a.name} only`])
   return [...KINDS, ...specific]
 }
 
-function StepRow({ step, edit, remove, skills, appliances, chefs }) {
+// "80 min in the oven", "20 min, hands-off", "5 min at the counter".
+export function stepSummary(step) {
+  if (step.appliance_kind) return { text: `${step.duration} min ${WHERE[step.appliance_kind]}`, chip: step.appliance_kind === 'hob' ? 'hob' : 'oven' }
+  if (step.hands_on === 'ends' && !step.attend_start && !step.attend_end && !step.attend_mid) return { text: `${step.duration} min, hands-off`, chip: 'plain' }
+  return { text: `${step.duration} min at the counter`, chip: 'you' }
+}
+
+function quantityStep(dish) {
+  if (dish.unit === 'each') return 1
+  return dish.quantity >= 1000 ? 100 : 50
+}
+
+function FineTune({ step, edit, remove, skills, appliances, chefs, onClose }) {
   const set = (field) => (value) => edit(step.id, { [field]: value })
   const applianceValue = step.pinned_appliance ? `id:${step.pinned_appliance}` : (step.appliance_kind || '')
   function setAppliance(value) {
@@ -20,67 +35,92 @@ function StepRow({ step, edit, remove, skills, appliances, chefs }) {
     else edit(step.id, { appliance_kind: value || '', pinned_appliance: null })
   }
   return (
-    <tr className={step.done_at ? 'done' : ''}>
-      <td><Field value={step.name} onSave={set('name')} label="Step name" data-bare /></td>
-      <td className="num"><Field type="number" min="1" value={step.duration} onSave={set('duration')} label="Minutes" data-bare /></td>
-      <td>
-        <Select value={step.hands_on} onSave={set('hands_on')} label="Hands-on"
-          options={[['all', 'Whole time'], ['ends', 'Start and end']]} />
+    <>
+      <div className="fine-tune">
+        <Field label="Step" value={step.name} onSave={set('name')} />
+        <Field label="How long (minutes)" type="number" min="1" value={step.duration} onSave={set('duration')} />
+        <label className="field">Someone's needed
+          <Select value={step.hands_on} onSave={set('hands_on')} label="Someone's needed"
+            options={[['all', 'The whole time'], ['ends', 'At the start and end']]} />
+        </label>
         {step.hands_on === 'ends' && (
-          <span className="ends">
-            <Field type="number" min="0" value={step.attend_start} onSave={set('attend_start')} label="Minutes at the start" data-bare />
-            <Field type="number" min="0" value={step.attend_end} onSave={set('attend_end')} label="Minutes at the end" data-bare />
-          </span>
+          <>
+            <Field label="Minutes at the start" type="number" min="0" value={step.attend_start} onSave={set('attend_start')} />
+            <Field label="Minutes at the end" type="number" min="0" value={step.attend_end} onSave={set('attend_end')} />
+          </>
         )}
-      </td>
-      <td><Select value={step.skill || ''} onSave={set('skill')} label="Skill"
-        options={[['', 'Anyone'], ...skills.map((s) => [s.key, s.name])]} /></td>
-      <td><Select value={applianceValue} onSave={setAppliance} label="Appliance" options={applianceOptions(appliances)} /></td>
-      <td className="num">
+        <label className="field">Skill needed
+          <Select value={step.skill || ''} onSave={set('skill')} label="Skill" options={[['', 'Anyone'], ...skills.map((s) => [s.key, s.name])]} />
+        </label>
+        <label className="field">Uses
+          <Select value={applianceValue} onSave={setAppliance} label="Appliance" options={applianceOptions(appliances)} />
+        </label>
         {step.appliance_kind === 'oven' && (
-          <span className="temps">
-            <Field type="number" value={step.temp_min} onSave={set('temp_min')} label="Lowest oven temperature" data-bare />–
-            <Field type="number" value={step.temp_max} onSave={set('temp_max')} label="Highest oven temperature" data-bare />
-          </span>
+          <div className="field">Oven °C (fan)
+            <span className="temps">
+              <Field type="number" value={step.temp_min} onSave={set('temp_min')} label="Lowest oven temperature" data-bare />–
+              <Field type="number" value={step.temp_max} onSave={set('temp_max')} label="Highest oven temperature" data-bare />
+            </span>
+          </div>
         )}
-      </td>
-      <td className="num"><Field type="number" min="0" value={step.hold_after} onSave={set('hold_after')} label="Can wait (minutes)" data-bare /></td>
-      <td><Select value={step.pinned_chef ? String(step.pinned_chef) : ''} onSave={(v) => edit(step.id, { pinned_chef: v ? Number(v) : null })}
-        label="Who does it" options={[['', 'Whoever is free'], ...chefs.map((c) => [String(c.id), c.name])]} /></td>
-      <td>
-        <Field type="datetime-local" value={step.pinned_start ? toLocalInput(step.pinned_start) : ''}
-          onSave={(v) => edit(step.id, { pinned_start: v || null })} label="Fixed start time" data-bare />
-      </td>
-      <td><button className="icon" title="Remove step" aria-label={`Remove ${step.name}`} onClick={() => remove(step.id)}>×</button></td>
-    </tr>
+        <Field label="Can wait up to (minutes)" type="number" min="0" value={step.hold_after} onSave={set('hold_after')} />
+        <label className="field">Who does it
+          <Select value={step.pinned_chef ? String(step.pinned_chef) : ''} onSave={(v) => edit(step.id, { pinned_chef: v ? Number(v) : null })}
+            label="Who does it" options={[['', 'Whoever is free'], ...chefs.map((c) => [String(c.id), c.name])]} />
+        </label>
+        <Field label="Fixed start time" type="datetime-local" value={step.pinned_start ? toLocalInput(step.pinned_start) : ''}
+          onSave={(v) => edit(step.id, { pinned_start: v || null })} />
+      </div>
+      <div className="fine-actions">
+        <button type="button" className="link" onClick={onClose}>Hide details</button>
+        <button type="button" className="link" style={{ color: 'var(--error)' }} onClick={() => remove(step.id)} aria-label={`Remove ${step.name}`}>Remove this step</button>
+      </div>
+    </>
   )
 }
 
 function DishCard({ dish, actions, skills, appliances, chefs }) {
   const [open, setOpen] = useState(false)
+  const [openStep, setOpenStep] = useState(null)
+  const total = dish.steps.reduce((a, s) => a + s.duration, 0)
+  const by = quantityStep(dish)
   return (
-    <div className="dish-card">
+    <div className={`dish-card${open ? ' open' : ''}`}>
       <div className="dish-head">
-        <button className="link" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? '▾' : '▸'} {dish.name}</button>
-        <label className="qty">
-          <Field type="number" min="1" step="any" value={dish.quantity} onSave={(q) => actions.dish(dish.id, { quantity: q })} label={`Quantity of ${dish.name}`} data-bare />
-          <span>{dish.unit === 'each' ? 'items' : dish.unit}</span>
-        </label>
-        {dish.pieces > 1 && <span className="muted">in {dish.pieces} pieces</span>}
-        <button className="icon" title="Remove dish" aria-label={`Remove ${dish.name}`} onClick={() => actions.removeDish(dish.id)}>×</button>
+        <button className="link" onClick={() => setOpen(!open)} aria-expanded={open}>
+          {dish.name}<span className="sub">{dish.steps.length} steps · {total} min of cooking{dish.pieces > 1 ? ` · in ${dish.pieces} pieces` : ''}</span>
+        </button>
+        <div className="stepper small" role="group" aria-label={`How much ${dish.name}`}>
+          <button type="button" aria-label={`Less ${dish.name}`} onClick={() => actions.dish(dish.id, { quantity: Math.max(by, dish.quantity - by) })}>–</button>
+          <label className="qty">
+            <Field type="number" min="1" step="any" value={dish.quantity} onSave={(q) => actions.dish(dish.id, { quantity: q })} label={`Quantity of ${dish.name}`} data-bare />
+            <span>{dish.unit === 'each' ? 'items' : dish.unit}</span>
+          </label>
+          <button type="button" aria-label={`More ${dish.name}`} onClick={() => actions.dish(dish.id, { quantity: dish.quantity + by })}>+</button>
+        </div>
+        <button type="button" className="link" style={{ color: 'var(--muted)' }} aria-label={`Remove ${dish.name}`} onClick={() => actions.removeDish(dish.id)}>Remove</button>
       </div>
       {open && (
-        <div className="steps-wrap">
-          <table className="steps">
-            <thead>
-              <tr><th>Step</th><th>Minutes</th><th>Hands-on</th><th>Skill</th><th>Appliance</th><th>Oven °C (fan)</th><th>Can wait</th><th>Who</th><th>Fixed start</th><th /></tr>
-            </thead>
-            <tbody>
-              {dish.steps.map((s) => <StepRow key={s.id} step={s} edit={actions.step} remove={actions.removeStep} skills={skills} appliances={appliances} chefs={chefs} />)}
-            </tbody>
-          </table>
-          <button className="link" onClick={() => actions.addStep(dish.id, { name: 'New step', duration: 10 })}>+ Add a step</button>
-        </div>
+        <>
+          <ol className="step-list">
+            {dish.steps.map((s, i) => {
+              const summary = stepSummary(s)
+              const isOpen = openStep === s.id
+              return (
+                <li key={s.id} className={`step-row${isOpen ? ' open' : ''}${s.done_at ? ' done' : ''}`}>
+                  <button type="button" className="step-line" aria-expanded={isOpen} onClick={() => setOpenStep(isOpen ? null : s.id)}>
+                    <span className="step-num">{i + 1}</span>
+                    <span className="what">{s.name}{s.pinned_start && <span className="tag pin">fixed time</span>}</span>
+                    <span className={`chip ${summary.chip}`}>{summary.text}</span>
+                  </button>
+                  {isOpen && <FineTune step={s} edit={actions.step} remove={actions.removeStep} skills={skills}
+                    appliances={appliances} chefs={chefs} onClose={() => setOpenStep(null)} />}
+                </li>
+              )
+            })}
+          </ol>
+          <span className="muted small">Tap a step to change how long it takes, who does it or when. <button type="button" className="link" onClick={() => actions.addStep(dish.id, { name: 'New step', duration: 10 })}>+ Add a step</button></span>
+        </>
       )}
     </div>
   )
@@ -100,23 +140,32 @@ export default function MealEditor({ meal, actions }) {
   }, [])
   const groups = {}
   for (const d of dishes) (groups[d.category] = groups[d.category] || []).push(d)
+  const kitchen = appliances.map((a) => (a.kind === 'oven' ? `${a.name} (${a.capacity} shelves)` : a.kind === 'hob' ? `${a.count}-ring hob` : a.name.toLowerCase())).join(', ')
 
   return (
     <div className="editor">
-      <section className="meal-fields">
+      <section className="card meal-fields">
         <Field label="Name" value={meal.name} onSave={(v) => actions.meal({ name: v })} />
-        <Field label="Serve at" type="datetime-local" value={toLocalInput(meal.serve_at)} onSave={(v) => actions.meal({ serve_at: v })} />
-        <Field label="People" type="number" min="1" max="50" value={meal.guests} onSave={(v) => actions.meal({ guests: v })} />
+        <Field label="On the table at" type="datetime-local" value={toLocalInput(meal.serve_at)} onSave={(v) => actions.meal({ serve_at: v })} />
+        <div className="field">People eating
+          <div className="stepper" role="group" aria-label="People eating">
+            <button type="button" aria-label="One fewer" disabled={meal.guests <= 1} onClick={() => actions.meal({ guests: meal.guests - 1 })}>–</button>
+            <strong>{meal.guests}</strong>
+            <button type="button" aria-label="One more" onClick={() => actions.meal({ guests: meal.guests + 1 })}>+</button>
+          </div>
+          <span className="muted small" style={{ fontWeight: 400 }}>Amounts change to match</span>
+        </div>
       </section>
-      <WhoIsCooking meal={meal} actions={actions} />
-      <section>
-        <h3>Dishes</h3>
-        {templates.length > 0 && (
+      <section className="card"><WhoIsCooking meal={meal} actions={actions} /></section>
+      <section className="editor">
+        <div className="phase-head">
+          <h2 style={{ margin: 0 }}>On the menu</h2>
+          {kitchen && <span className="muted small">Using {kitchen} · <a href="/kitchen">change</a></span>}
+        </div>
+        {templates.length > 0 && meal.dishes.length === 0 && (
           <div className="templates">
             <span className="muted">Start from:</span>
-            {templates.map((t) => (
-              <button key={t.id} title={t.description} onClick={() => actions.applyTemplate(t.id)}>{t.name}</button>
-            ))}
+            {templates.map((t) => <button key={t.id} type="button" className="pill" title={t.description} onClick={() => actions.applyTemplate(t.id)}>{t.name}</button>)}
           </div>
         )}
         {meal.dishes.map((d) => <DishCard key={d.id} dish={d} actions={actions} skills={skills} appliances={appliances} chefs={chefs} />)}
@@ -129,10 +178,15 @@ export default function MealEditor({ meal, actions }) {
               </optgroup>
             ))}
           </select>
-          <button type="submit" disabled={!choice}>Add</button>
+          <button type="submit" className="primary" disabled={!choice}>Add</button>
         </form>
+        {templates.length > 0 && meal.dishes.length > 0 && (
+          <div className="templates">
+            <span className="muted small">Or add a whole meal:</span>
+            {templates.map((t) => <button key={t.id} type="button" className="pill small" title={t.description} onClick={() => actions.applyTemplate(t.id)}>{t.name}</button>)}
+          </div>
+        )}
       </section>
     </div>
   )
 }
-
