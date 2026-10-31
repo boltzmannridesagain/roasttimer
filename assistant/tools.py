@@ -34,8 +34,8 @@ SPECS = [
          'the number of people. course_id puts it in a course (leave out: served at the meal\'s time).',
          inputSchema=_schema({'dish_id': INT, 'quantity': NUM, 'course_id': INT}, ['dish_id'])),
     dict(name='update_dish', description='Move a dish in this meal to a course (course_id; null: the meal\'s own '
-         'time), or make it the day before (made_ahead true, only for dishes the meal shows "can be made ahead"; '
-         'false to make it on the day).',
+         'time), or make it ahead (made_ahead true: the day before or earlier the same day; only for dishes the meal shows '
+         '"can be made ahead"; false to make it as part of the plan).',
          inputSchema=_schema({'meal_dish_id': INT, 'course_id': {'type': ['integer', 'null']},
                               'made_ahead': {'type': 'boolean'}}, ['meal_dish_id'])),
     dict(name='set_course', description='Add a course (a serving time: starter, main, dessert; or a wave of food at a '
@@ -56,7 +56,7 @@ SPECS = [
              'skill': STR, 'appliance_kind': {'type': 'string', 'enum': [''] + COOKING},
              'temp_min': INT, 'temp_max': INT, 'pinned_start': {'type': ['string', 'null']},
              'pinned_chef': {'type': ['integer', 'null']}, 'pinned_appliance': {'type': ['integer', 'null']},
-             'day_before': {'type': 'boolean', 'description': 'Done the day before, so not in the day\'s plan.'},
+             'day_before': {'type': 'boolean', 'description': 'Done ahead (the day before or earlier the same day), so not in the plan.'},
          }, ['step_id'])),
     dict(name='add_step', description='Add a step to a dish in this meal (for example "Reheat the soup", or a step '
          'they do differently). It goes at the end of the dish, after its other steps.',
@@ -165,6 +165,9 @@ def plan_summary(meal, plan):
         'problems': [p['message'] + (' ' + p['suggestion'] if p['suggestion'] else '') for p in plan['problems']],
         'explanation': [e.get('text', '') for e in plan['explanation']],
         'oven': [f'{clock(meal, r["at"])} {r["text"]}' for r in plan['reminders']],
+        **({'oven_temperatures': 'Step temperatures above are fan; the oven lines are what to set each oven to, so a '
+                                 'conventional oven is set 20°C higher (' + ', '.join(conventional) + ').'}
+           if (conventional := sorted({o['unit_name'] for o in plan.get('oven_settings', []) if not o.get('fan')})) else {}),
         'steps': steps,
         'courses': [f'{c["clock"]} {c["name"]}' for c in plan.get('courses', [])],
         'day_before': [f'{d["dish_name"]}: ' + ', '.join(s['name'] for s in d['steps']) + f' ({d["minutes"]} min)'
@@ -217,7 +220,7 @@ def run(meal, name, args):
         if 'course_id' in args:
             notes.append(f'{md.name}: served with {md.course.name.lower()}' if md.course else f'{md.name}: served at the meal\'s time')
         if 'made_ahead' in args:
-            notes.append(f'{md.name}: made the day before' if md.made_ahead else f'{md.name}: made on the day')
+            notes.append(f'{md.name}: made ahead' if md.made_ahead else f'{md.name}: made as part of the plan')
         return {'ok': True}, '; '.join(notes) or None
     if name == 'set_course':
         course = meals.get_course(meal, args.pop('course_id')) if args.get('course_id') else None

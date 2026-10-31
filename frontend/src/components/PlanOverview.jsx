@@ -124,7 +124,7 @@ function DayBefore({ plan }) {
   return (
     <section className="card phase">
       <div className="phase-head">
-        <h3>The day before</h3>
+        <h3>Done ahead</h3>
         <span className="muted">About {duration(list.reduce((a, d) => a + d.minutes, 0))} · <Link to="edit">change</Link></span>
       </div>
       <div className="phase-steps">

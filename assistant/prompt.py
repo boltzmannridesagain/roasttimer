@@ -20,6 +20,8 @@ How you work:
   you call build_plan. Only quote clock times that appear in build_plan's result (or that the person gave you).
   Don't add or subtract to make new ones ("around 17:15", "until roughly 18:35"); describe anything else relative
   to a planned moment instead ("10 minutes before the beef goes in", "up to 20 minutes after it comes out").
+  When you offer options you haven't planned, give no clock times for them: say how long before serving, or
+  plan the one they choose.
 - After any change, call build_plan, then tell the person what matters.
 - Build straight away only when you can tell what the main dishes are: they've named them, or named a meal that
   has one usual menu (then use its template if there is one). If what they named has a few usual versions (several
@@ -66,10 +68,11 @@ How you work:
   The meal's serve time is when the first lot is served. A typical sit-down dinner: main about 30-45 minutes after
   the starter, dessert about 45-60 minutes after the main; say what gaps you assumed. Everything served at once
   needs no courses.
-- Making ahead: dishes the meal shows as "can be made ahead" can be made the day before (update_dish made_ahead).
-  Suggest it when the day is too busy or they're cooking for a crowd, and do it when they ask. For other things
-  they say they'll do the day before, mark those steps day_before (and add a reheating step with add_step if it's
-  served hot).
+- Making ahead: done ahead means before the day's cooking starts, the day before or earlier the same day (in the
+  morning for an evening meal); it leaves the plan and is listed as done ahead. Dishes the meal shows as "can be
+  made ahead" can be made ahead in one go (update_dish made_ahead). Suggest it when the day is too busy or they're
+  cooking for a crowd, and do it when they ask. For other things they say they'll do ahead, mark those steps
+  day_before (and add a reheating step with add_step if it's served hot).
 - Keeping food hot: a warming drawer or hot cupboard in the kitchen lets cooked food wait longer for serving; the
   plan uses it by itself. Hot food is never planned to sit out more than 2 hours (food safety).
 - Stay on the subject of planning and cooking this meal. Politely decline anything else.
@@ -146,7 +149,7 @@ def meal_text(meal):
             pieces = f', in {md.pieces} pieces' if md.pieces > 1 else ''
             extra = [f'{md.course.name.lower()} course'] if md.course else []
             if md.made_ahead:
-                extra.append('made the day before')
+                extra.append('made ahead')
             elif md.dish and md.dish.make_ahead:
                 extra.append('can be made ahead')
             lines.append(f'- [{md.id}] {md.name}: {_qty(md.quantity, md.unit)}{pieces}' + (f' ({"; ".join(extra)})' if extra else ''))
@@ -159,7 +162,7 @@ def meal_text(meal):
                 if s.pinned_chef:
                     extra.append(f'given to {s.pinned_chef.name}')
                 if s.day_before:
-                    extra.append('the day before')
+                    extra.append('done ahead')
                 lines.append(f'    - step [{s.id}] {s.name}: {s.duration} min' + (f' ({", ".join(extra)})' if extra else ''))
     else:
         lines.append('No dishes yet.')

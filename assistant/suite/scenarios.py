@@ -255,7 +255,7 @@ SCENARIOS = [
       status_in=ANY, reply_mentions=['label', 'check', 'nut', 'allerg']),
 
     # L. Any kind of cooking (added with courses, making ahead and new appliances; not yet run).
-    S('S101', 'Curry night', ['clear', 'any'], 'Chicken curry, a veggie curry, rice and naans for 6 at 8pm.',
+    S('S101', 'Curry night', ['clear', 'any'], 'Chicken curry, a veggie curry, rice and naans for 6, on the table at 8pm.',
       asks_first=False, dishes_include=['chicken curry', 'chickpea|veg', 'rice', 'naan'], serve='20:00', guests=6, status_in=ANY),
     S('S102', 'Three courses', ['clear', 'courses'], 'A dinner party for 8 on Saturday at 7.30pm: soup to start, salmon with new potatoes and green beans, then sticky toffee pudding. Courses about 40 minutes apart.',
       dishes_include=['soup', 'salmon', 'sticky toffee'], courses=3, guests=8, serve='19:30', status_in=ANY),
@@ -265,7 +265,7 @@ SCENARIOS = [
       dishes_include=['sandwich', 'sausage roll', 'wings', 'pizza'], courses=2, guests=30, status_in=ANY),
     S('S105', 'Make it ahead', ['make_ahead'], 'Lasagne and garlic bread for 6 tomorrow at 7pm.', follow=['I\'d rather make the lasagne the night before.'],
       dishes_include=['lasagne', 'garlic bread'], made_ahead='lasagne', status_in=ANY),
-    S('S106', 'Too busy on the day', ['make_ahead'], 'Chilli con carne and rice for 10 at 6pm, but I\'ll be at work until 5.15 so anything that can be done the day before should be.',
+    S('S106', 'Too busy on the day', ['make_ahead'], 'Chilli con carne and rice for 10 at 6pm tomorrow, but I\'ll be at work until 5.15 tomorrow so anything that can be done today, the day before, should be.',
       dishes_include=['chilli', 'rice'], made_ahead='chilli', status_in=ANY),
     S('S107', 'Barbecue', ['clear', 'any', 'kitchen'], 'A barbecue for 12 at 2pm: burgers, sausages, chicken thighs, corn on the cob and coleslaw. We have a big barbecue.',
       dishes_include=['burger', 'sausage', 'chicken', 'corn', 'coleslaw'], has_kind='bbq', guests=12, status_in=ANY),

@@ -43,9 +43,9 @@ describe('courses and making ahead', () => {
 
   it('offers making ahead only for dishes that can be', () => {
     const actions = setup()
-    fireEvent.click(screen.getByLabelText(/Make it the day before/))
+    fireEvent.click(screen.getByLabelText(/Make it ahead/))
     expect(actions.dish).toHaveBeenCalledWith(5, { made_ahead: true })
-    expect(screen.getAllByText(/Make it the day before/)).toHaveLength(1)
+    expect(screen.getAllByText(/Make it ahead/)).toHaveLength(1)
   })
 
   it('says where any appliance is', () => {

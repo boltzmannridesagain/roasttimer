@@ -71,7 +71,7 @@ function FineTune({ step, edit, remove, skills, appliances, chefs, onClose }) {
           onSave={(v) => edit(step.id, { pinned_start: v || null })} />
         <label className="field check">
           <input type="checkbox" checked={!!step.day_before} onChange={(e) => edit(step.id, { day_before: e.target.checked })} />
-          Do this the day before
+          Do this ahead (the day before, or earlier in the day)
         </label>
       </div>
       <div className="fine-actions">
@@ -117,7 +117,7 @@ function DishCard({ dish, actions, skills, appliances, chefs, courses }) {
           {dish.make_ahead && (
             <label className="field check" title={dish.make_ahead.note}>
               <input type="checkbox" checked={dish.made_ahead} onChange={(e) => actions.dish(dish.id, { made_ahead: e.target.checked })} />
-              Make it the day before{dish.make_ahead.note && <span className="muted small"> · {dish.make_ahead.note}</span>}
+              Make it ahead{dish.make_ahead.note && <span className="muted small"> · {dish.make_ahead.note}</span>}
             </label>
           )}
         </div>
@@ -132,7 +132,7 @@ function DishCard({ dish, actions, skills, appliances, chefs, courses }) {
                 <li key={s.id} className={`step-row${isOpen ? ' open' : ''}${s.done_at ? ' done' : ''}`}>
                   <button type="button" className="step-line" aria-expanded={isOpen} onClick={() => setOpenStep(isOpen ? null : s.id)}>
                     <span className="step-num">{i + 1}</span>
-                    <span className="what">{s.name}{s.pinned_start && <span className="tag pin">fixed time</span>}{s.day_before && <span className="tag">the day before</span>}</span>
+                    <span className="what">{s.name}{s.pinned_start && <span className="tag pin">fixed time</span>}{s.day_before && <span className="tag">done ahead</span>}</span>
                     <span className={`chip ${summary.chip}`}>{summary.text}</span>
                   </button>
                   {isOpen && <FineTune step={s} edit={actions.step} remove={actions.removeStep} skills={skills}

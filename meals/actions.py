@@ -251,7 +251,13 @@ def update_step(step, data):
     if 'skill' in data:
         step.skill = _skill(household, data['skill'])
     if 'pinned_start' in data:
-        step.pinned_start = as_datetime(data['pinned_start'], 'pinned_start', 'start time') if data['pinned_start'] else None
+        value = data['pinned_start']
+        if not value:
+            step.pinned_start = None
+        elif len(str(value).strip()) <= 5:  # "08:50": on the meal's day, like the serve time.
+            step.pinned_start = parse_window_time(step.meal_dish.meal, value, 'pinned_start')
+        else:
+            step.pinned_start = as_datetime(value, 'pinned_start', 'start time')
     if 'pinned_appliance' in data:
         step.pinned_appliance = _appliance(household, data['pinned_appliance'])
         if step.pinned_appliance:

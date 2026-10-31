@@ -285,6 +285,7 @@ def improvise(persona, scenario, meal, rng, count, last_before, last_after):
 
 
 TIME = re.compile(r'\b([01]?\d|2[0-3]):([0-5]\d)\b')
+TWELVE_HOUR = re.compile(r'\b(1[0-2]|0?[1-9])(?:[:.]([0-5]\d))?\s*(am|pm)\b')
 STATUS = re.compile(r'\*\*(planned|stretched|late|impossible)\*\*|plan (?:is|was|is now|now is|is still)\s+'
                     r'\**(planned|stretched|late|impossible)\b', re.I)
 
@@ -311,12 +312,15 @@ def times_in_play(meal):
     minutes |= {r['at'] for r in plan.get('reminders', [])}
     minutes |= {x for o in plan.get('oven_settings', []) for x in (o['start'], o['end'])}
     minutes |= {x for e in plan.get('explanation', []) for k, x in e.items() if k in ('start', 'end')}
+    minutes |= {c['at'] + (plan.get('delay') or 0) for c in plan.get('courses', [])}
     allowed = {clock(meal, m) for m in minutes if m is not None}
     for mc in meal.meal_chefs.all():
         for w in mc.windows:
             allowed |= {w[k][11:16] for k in ('from', 'to') if w.get(k)}
     for m in meal.chat_messages.filter(kind=ChatMessage.USER):
         allowed |= {f'{int(h):02d}:{mm}' for h, mm in TIME.findall(m.text)}
+        for h, mm, half in TWELVE_HOUR.findall(m.text.lower()):  # "kick-off's 8pm"
+            allowed.add(f'{int(h) % 12 + (12 if half == "pm" else 0):02d}:{mm or "00"}')
     return allowed
 
 

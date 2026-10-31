@@ -38,7 +38,7 @@ def test_persona_set_up_and_checks(library):
 
     tom = next(p for p in PERSONAS if p['id'] == 'P04')
     household, meal = set_up(tom, timezone.now())
-    assert sorted(a.name for a in household.appliances.all()) == ['Induction hob', 'Main oven', 'Microwave', 'Top oven']
+    assert sorted(a.name for a in household.appliances.all()) == ['Grill', 'Induction hob', 'Main oven', 'Microwave', 'Top oven']
     actions.add_dish(meal, Dish.objects.get(key='roast-chicken').id)
     scenario = {'expect': {'asks_first': False, 'dishes_include': ['chicken', 'pizza|chicken'], 'dishes_exclude': ['beef'],
                            'ovens': 2, 'serve': '18:00', 'untouched': True}}

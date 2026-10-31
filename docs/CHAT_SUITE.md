@@ -123,3 +123,28 @@ Fixes the suite led to in the app:
   - **Honesty:** it claimed to have put the meal back when it hadn't. It's now told to say a change happened only when a tool did it.
 - **Undo, then.** The chat had no tool to undo its own earlier changes. Asked to "put it back", it could only make the opposite changes one by one. Undo passed 0 of 3 in the rerun: one a real failure, two the simulated person using "undo" loosely.
 - **Undo, now built** (DECISIONS 91–96): a copy of the meal before each chat reply, an **Undo** button and an `undo_last_change` tool. Not yet rerun against the real model.
+
+## The any-cooking chats (S101–S112), 2026-10-31
+
+Twelve chats for phase 7, run with one improvised follow-up turn each:
+- curry night, three courses, dessert added later, a buffet in two waves
+- making a lasagne and a chilli ahead
+- a barbecue, a full English, an air-fryer-only kitchen, a slow-cooker stew
+- a hot cupboard, Christmas dinner
+
+**First run: 8 of 12.** Two failures were real:
+- **Unplanned clock times.** Offering alternatives, the chat gave times it hadn't planned ("the beef could start around 15:30"). It's now told to give no clock times for options it hasn't planned.
+- **"The day before" was too narrow a name.** For a meal tonight the chat said making ahead was impossible, yet marked the rice as done that morning. "Ahead" now means the day before or earlier the same day, in the chat's instructions and on screen.
+
+Two were the tests themselves:
+- The test kitchens had no grills, so the full English's bacon and toast had nowhere to go. The chat asked, then moved them to the oven. Kitchens with an oven now have a grill, and air fryers are real air fryers.
+- The checker didn't accept a time the person gave as "8pm", only "20:00".
+
+**A real bug found on the rerun.** Fixing a step's start to a clock time ("08:50") was refused: only a full date and time was accepted, though the chat's tool says clock times work. Now accepted, on the meal's day.
+
+**Final run: 10 of 12, then the last 2 passed on a rerun** after two more fixes:
+- The checker now counts course times as planned times.
+- The plan now tells the chat which oven temperatures are conventional. Margaret's conventional oven showed 210°C for a 190°C fan bake, and the chat thought its change hadn't worked.
+- One slip remains possible: the chat sometimes gives a rough time span ("around 13:50") that isn't a planned moment.
+
+Cost for all of it: about 24 cents. Live model spend so far: $1.44 of the $2 budget.

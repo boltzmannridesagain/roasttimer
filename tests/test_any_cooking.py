@@ -249,3 +249,12 @@ def test_too_much_hot_food_for_the_last_two_hours_says_so():
     result = solve(PlanInput(steps=steps, chefs=[Chef(id='1', name='You')]))
     assert result['status'] == 'impossible'
     assert any('last two hours' in p['message'] for p in result['problems'])
+
+
+def test_a_fixed_start_can_be_a_clock_time_on_the_meals_day(client, meal):
+    from .conftest import dish_id
+
+    data = client.post(f"/api/meals/{meal['id']}/dishes", {'dish': dish_id(client, 'bacon')}, format='json').json()
+    step = data['dishes'][0]['steps'][0]
+    data = client.patch(f"/api/meal-steps/{step['id']}", {'pinned_start': '17:40'}, format='json').json()
+    assert data['dishes'][0]['steps'][0]['pinned_start'].startswith('2026-11-08T17:40')
