@@ -182,6 +182,9 @@ CAUSES = [
     ('space:microwave', 'The microwave is needed for two things at once.',
      'Move one of them to the hob, or add a microwave in Kitchen.'),
     ('space:other', 'An appliance is needed for two things at once.', 'Add another in Kitchen.'),
+    ('safety', 'Too much hot food has to be cooked in the last two hours before serving: for food safety, cooked '
+               'food isn\'t kept out longer than that.',
+     'Make something the day before, add a helper, or swap a hot dish for one that keeps (a cold dessert, a salad).'),
 ]
 _named = {c[0] for c in CAUSES}
 for _kind, _info in KINDS.items():  # Every other kind of appliance, in the same words.
@@ -218,9 +221,8 @@ def solve(data: PlanInput):
     built, solver = _run_stretched(data)
     timing['stretched'] = round(time.perf_counter() - began, 3)
     if built is None:
-        return _impossible(causes or [Problem(
-            'timing', 'The steps can\'t all fit around the fixed times and free times given, even serving later.',
-            suggestion='Check fixed start times and when people are free.')])
+        # Not even late: say what stops the nearest workable plan, which may differ from what stops the ideal one.
+        return _impossible(diagnose(data, stretched=True) or causes or [_no_fit(data)])
     result = built.result(solver)
     problems = []
     if result['delay']:
@@ -300,13 +302,23 @@ def _run_stretched(data: PlanInput):
     return built, first
 
 
-def diagnose(data: PlanInput):
+def _no_fit(data: PlanInput):
+    """When no single rule (or pair) explains it: say what's there to check."""
+    if any(s.pinned_start is not None for s in data.steps) or any(c.windows is not None for c in data.chefs):
+        return Problem('timing', 'The steps can\'t all fit around the fixed times and free times given, even serving later.',
+                       suggestion='Check fixed start times and when people are free.')
+    return Problem('timing', 'There\'s too much to cook with this kitchen and these cooks, even serving up to 4 hours later.',
+                   suggestion='Add a helper, make something the day before, or take a dish off the menu.')
+
+
+def diagnose(data: PlanInput, stretched=False):
     """Finds what's stopping a plan by relaxing one kind of rule at a time and seeing if it then fits."""
     present = {
         'pins': any(s.pinned_start is not None and not s.done for s in data.steps),
         'windows': any(c.windows is not None for c in data.chefs),
         'chefs': bool(data.chefs),
         'temps': any(s.temp_min is not None for s in data.steps if s.appliance_kind in TEMPS),
+        'safety': any(s.final and not s.done and s.hold_after < SAFE_HOT_HOLD for s in data.steps),
     }
     for kind in KINDS:
         present[f'space:{kind}'] = any(u.kind == kind for u in data.units) and any(
@@ -315,7 +327,7 @@ def diagnose(data: PlanInput):
     candidates = [c for c in CAUSES if present.get(c[0])]
     found = []
     for key, message, suggestion in candidates:
-        built, _ = _run(data, relax=frozenset({key}), time_limit=DIAGNOSE_TIME)
+        built, _ = _run(data, relax=frozenset({key}), allow_delay=stretched, soft_holds=stretched, time_limit=DIAGNOSE_TIME)
         if built:
             found.append(Problem(key.split(':')[0], message, _steps_for(key, data), suggestion))
             if len(found) == 2:
@@ -325,7 +337,8 @@ def diagnose(data: PlanInput):
     # Nothing on its own: look for two things squeezing together (say, one cook and too few oven shelves).
     for i, (key_a, message_a, suggestion_a) in enumerate(candidates):
         for key_b, message_b, suggestion_b in candidates[i + 1:]:
-            built, _ = _run(data, relax=frozenset({key_a, key_b}), time_limit=DIAGNOSE_TIME)
+            built, _ = _run(data, relax=frozenset({key_a, key_b}), allow_delay=stretched, soft_holds=stretched,
+                            time_limit=DIAGNOSE_TIME)
             if built:
                 return [Problem(key_a.split(':')[0], message_a, _steps_for(key_a, data), suggestion_a),
                         Problem(key_b.split(':')[0], message_b, _steps_for(key_b, data), suggestion_b)]
@@ -412,7 +425,7 @@ class _Model:
                 longer = (step.keeps_hot - step.hold_after) * hot if hot is not None else 0
                 if holds:
                     m.Add(end >= served - step.hold_after - longer - self._over(step.id))
-                if not step.done and step.hold_after < SAFE_HOT_HOLD:
+                if not step.done and step.hold_after < SAFE_HOT_HOLD and 'safety' not in self.relax:
                     # Food safety for food that doesn't keep: never longer, even in a stretched plan.
                     m.Add(end >= served - SAFE_HOT_HOLD)
                 wait = m.NewIntVar(0, 24 * 60, f'serve_wait_{step.id}')

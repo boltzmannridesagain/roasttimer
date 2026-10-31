@@ -239,3 +239,13 @@ def test_the_front_end_knows_the_same_kinds_of_appliance():
     js = (Path(settings.BASE_DIR) / 'frontend' / 'src' / 'lib' / 'kinds.js').read_text()
     block = js[js.index('export const KINDS = {'):js.index('\n}\n')]
     assert re.findall(r'^  (\w+): \{ name: \'([^\']+)\'', block, re.M) == [(k, v['name']) for k, v in KINDS.items()]
+
+
+def test_too_much_hot_food_for_the_last_two_hours_says_so():
+    from planner.types import Chef
+
+    # One cook, four hot dishes that each need 50 minutes of hands-on work: they can't all finish in 2 hours.
+    steps = [step(name, 50, hold=15) for name in ('fritters', 'pancakes', 'omelettes', 'blinis')]
+    result = solve(PlanInput(steps=steps, chefs=[Chef(id='1', name='You')]))
+    assert result['status'] == 'impossible'
+    assert any('last two hours' in p['message'] for p in result['problems'])
