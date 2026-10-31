@@ -25,22 +25,22 @@ export default function CookPage() {
   const plan = data.plan
   const chef = params.get('chef')
   const nowMin = minutesNow(plan.serve_at, now)
+  const chefs = plan.chefs || []
   return (
-    <div className="page narrow cook-page">
-      <div className="cooking-head">
-        <div className="clock">{clock(new Date(now))}</div>
-        <div>
-          <h1>{data.name}</h1>
-          <p className="muted">Serve at {plan.ready_at || clockAt(plan.serve_at, 0)} · {data.guests} people</p>
+    <div className="page narrow cook-page cooking">
+      <section className="cook-bar">
+        <div className="row">
+          <div className="clock" aria-label="Time now">{clock(new Date(now))}</div>
+          <div className="to-go"><strong>{data.name}</strong><br />On the table at {plan.ready_at || clockAt(plan.serve_at, 0)} · {data.guests} people</div>
         </div>
-      </div>
-      <label className="field">Who are you?
-        <select value={chef || ''} onChange={(e) => setParams(e.target.value ? { chef: e.target.value } : {})}>
-          <option value="">Everyone</option>
-          {(plan.chefs || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </label>
-      {(plan.chefs || []).filter((c) => !chef || String(c.id) === chef).map((c) => (
+        <div className="who-tabs" role="group" aria-label="Who are you?">
+          {chefs.map((c) => (
+            <button key={c.id} type="button" aria-pressed={chef === String(c.id)} onClick={() => setParams({ chef: String(c.id) })}>{c.name}</button>
+          ))}
+          <button type="button" aria-pressed={!chef} onClick={() => setParams({})}>Everyone</button>
+        </div>
+      </section>
+      {chefs.filter((c) => !chef || String(c.id) === chef).map((c) => (
         <ChefNowNext key={c.id} plan={plan} chefId={c.id} nowMin={nowMin} />
       ))}
     </div>

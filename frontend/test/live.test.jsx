@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { chefStatus, until } from '../src/lib/live.js'
 import ChefNowNext from '../src/components/ChefNowNext.jsx'
 
@@ -30,5 +30,14 @@ describe('cooking day', () => {
     const { container } = render(<ChefNowNext plan={plan} chefId="9" nowMin={-44} />)
     expect(screen.getByText(/Next in 4 min/)).toBeTruthy()
     expect(container.querySelector('.next.soon')).toBeTruthy()
+  })
+})
+
+describe('the next job card', () => {
+  it('ticks the next job off with Done', () => {
+    const onDone = vi.fn()
+    render(<ChefNowNext plan={plan} chefId="9" nowMin={-44} onDone={onDone} />)
+    fireEvent.click(screen.getByText('Done'))
+    expect(onDone).toHaveBeenCalledWith('3')
   })
 })
