@@ -1,6 +1,6 @@
 # Roast Timer user guide
 
-Roast Timer works out when to do every step of a meal so everything is ready at the same time.
+Roast Timer works out when to do every step of any meal (a weeknight curry, a three-course dinner, a barbecue, a buffet for 40) so that everything is ready when it should be.
 
 ## Getting started
 
@@ -10,7 +10,7 @@ Open Roast Timer. You can use it straight away as a guest: your meals, kitchen a
 
 1. On the **Meals** page, give the meal a name, choose when you want to serve, and say how many people are eating.
 2. Choose **Start planning**.
-3. Go to **Edit meal** and add dishes from the list (roast chicken, roast potatoes, carrots, gravy…). Each dish comes with a sensible quantity for the number of people, and all its steps.
+3. Go to **Edit meal** and add dishes from the list (a curry, rice, naan breads…). Each dish comes with a sensible quantity for the number of people, and all its steps.
 4. Go back to **Plan** to see the result:
    - **when to start** to serve on time
    - a **chart** with one row per dish. Each bar is a step: orange is the oven, blue the hob. Darker parts are when someone is actually needed.
@@ -28,7 +28,8 @@ Everything in a meal can be changed in **Edit meal**:
   - **Minutes**: how long the step takes.
   - **Hands-on**: "Whole time" for things like peeling; "Start and end" for things like roasting, where someone is only needed to put it in and take it out (set how many minutes at each end).
   - **Skill**: what the person doing it needs to be able to do.
-  - **Appliance**: oven, hob, microwave, or none.
+  - **Appliance**: oven, hob, grill, microwave, air fryer, slow cooker, pressure cooker, rice cooker, deep fat fryer, barbecue, other, or none.
+  - **Do this the day before**: takes the step out of the day's plan and lists it under **The day before**.
   - **Oven °C (fan)**: the range of oven temperatures that works for this step.
   - **Can wait**: how long the result can sit before the next step (or serving). Peeled potatoes in water can wait hours; Yorkshire puddings can't.
   - **Fixed start**: set this to make a step start at an exact time; the plan works around it. Clear it to let the plan decide again.
@@ -41,12 +42,14 @@ The plan page says so in red, with the reason and a suggestion. For example, a f
 
 ## Your kitchen
 
-Go to **Kitchen** (top of the page) to tell Roast Timer what you cook with. A new kitchen starts with one fan oven (3 shelves), a 4-ring hob and a microwave.
+Go to **Kitchen** (top of the page) to tell Roast Timer what you cook with. A new kitchen starts with one fan oven (3 shelves), a 4-ring hob, a microwave and a grill.
 
 - **Change a setting** by editing it; it saves when you click away.
   - **Ovens**: how many shelves (trays at once), fan or conventional, and the hottest it goes.
   - **Hobs**: how many rings.
-- **Add** another oven, hob, microwave or "other" appliance with the buttons at the bottom.
+- **Add** another appliance with the buttons at the bottom: oven, hob, grill, microwave, air fryer, or **Something else** (slow cooker, pressure cooker, rice cooker, deep fat fryer, barbecue, warming drawer or hot cupboard, other).
+- Things that hold several at once say how many: oven shelves, air fryer baskets, barbecue grill spaces, dishes in a hot cupboard. Like an oven, an air fryer is one temperature at a time.
+- A **warming drawer or hot cupboard** lets cooked food wait longer before it's served. Plans use it by themselves when it helps, and say when to put something in. Crisp food (chips, Yorkshire puddings) doesn't keep any better in one, so it isn't used for those.
 - **Remove** an appliance with **×**.
 
 Plans never book more than your kitchen has:
@@ -107,7 +110,7 @@ In the plan's **Step by step** list, choose **Move** next to any step, pick a ti
 
 ## Recipes
 
-Go to **Recipes** to see every dish. There are 18 standard ones (roasts, potatoes, vegetables, Yorkshires, gravy, stuffing, pigs in blankets) plus any of your own, marked **yours**.
+Go to **Recipes** to see every dish. There are about 100 standard ones: everyday mains (curries, pasta, stews, stir-fries, pies, fish), roasts and trimmings, breakfasts, barbecue food, sides, vegetables and salads, sauces, starters and finger food, desserts and baking. Your own are marked **yours**.
 
 - **Standard dishes** show their steps, times and what to buy. Times for meat follow the weight: a bigger chicken roasts longer, and a very big order is cooked as two pieces side by side.
 - **Make my own version** copies a standard dish so you can change anything: how much per person, every step and how its time grows with the amount, and the shopping ingredients.
@@ -116,7 +119,7 @@ Go to **Recipes** to see every dish. There are 18 standard ones (roasts, potatoe
 
 ## Starting from a template
 
-In **Edit meal**, under **Dishes**, choose a **Start from** button (Roast chicken dinner, Roast beef dinner, Roast lamb dinner, Roast pork dinner). It adds that meal's usual dishes for your number of people. Dishes you've already added aren't doubled.
+In **Edit meal**, under **Dishes**, choose a **Start from** button (for example Curry night, Spaghetti bolognese, Full English breakfast, Barbecue, Three-course dinner party, Christmas dinner, Buffet in two waves). It adds that meal's usual dishes for your number of people. Dishes you've already added aren't doubled.
 
 ## Shopping list
 
@@ -124,10 +127,10 @@ The **Shopping** tab on a meal lists everything to buy for its dishes and quanti
 
 ## The chat
 
-The quickest way to plan is to ask. On the **Meals** page, type what you're cooking into **What are you cooking?**, e.g. "A roast dinner for 6 at 8pm", and choose **Plan it**. Roast Timer:
+The quickest way to plan is to ask. On the **Meals** page, type what you're cooking into **What are you cooking?**, e.g. "Curry night for 6 at 8pm", and choose **Plan it**. Roast Timer:
 
 1. creates the meal, sets the serve time and number of people
-2. picks the dishes (the usual roast chicken dinner if you don't say which meat) with quantities for your numbers
+2. picks the dishes you named (or asks, if you didn't say), with quantities for your numbers
 3. works out every timing
 4. replies with the menu, when to start, the key moments, who does what, and anything that doesn't fit
 
@@ -197,16 +200,16 @@ Ask for anything. If the chat can't find it in the recipes, it adds it as one of
 
 Temperatures in Roast Timer are fan-oven temperatures, usually 20°C below a packet's conventional ("electric") temperature.
 
-## Party food and oven snacks
+## Finger food and oven snacks
 
-Recipes now include party food and everyday oven food:
+Recipes include finger food and everyday oven food:
 - **Mains:** oven pizza, fish fingers, nuggets, goujons
 - **Chips and potatoes:** oven chips, wedges, sweet potato fries, hash browns
-- **Party bits:** wings, sausage rolls, cocktail sausages, mozzarella sticks, onion rings, samosas, spring rolls, mini quiches, jalapeño poppers, halloumi fries, mini pizza bites, garlic bread, loaded nachos
+- **Finger food:** wings, sausage rolls, cocktail sausages, mozzarella sticks, onion rings, samosas, spring rolls, mini quiches, jalapeño poppers, halloumi fries, mini pizza bites, garlic bread, loaded nachos
 
-There are templates for **Pizza and chips night**, **Party food** and **Kids' tea**.
+There are templates for **Pizza and chips night**, **Buffet in two waves** and **Kids' tea**.
 
-Party bits are portioned as one of several things on the table (2–3 of each per person). If the oven can't take everything at once, Roast Timer cooks things in batches ("batch 1 of 2") and staggers them so as much as possible comes out hot together.
+Finger food is portioned as one of several things on the table (2–3 of each per person). If the oven can't take everything at once, Roast Timer cooks things in batches ("batch 1 of 2") and staggers them so as much as possible comes out hot together.
 
 ### Jobs nobody is ticked for
 
@@ -233,3 +236,24 @@ The first time, the browser asks for permission to use the microphone. If it's b
 ## Light or dark
 
 Roast Timer matches your device's light or dark setting. To choose for yourself, use the **Dark** / **Light** switch in the top bar. Your choice is remembered in that browser, including on the log in and sign up pages.
+
+## Courses and waves
+
+Food that's eaten in stages has a **course** for each stage, each with its own time: a starter at 7:00, the main at 7:40 and dessert at 8:30, or a buffet with a second lot of hot food an hour after the first. Roast Timer plans each dish to be ready for its own course, so the main is cooked while people eat the starter, not before they sit down.
+
+- In **Edit meal**, under **Courses**, choose **+ Add a course**, name it and set its time. Each dish then has **Served with** to choose its course. Dishes in no course are served at the meal's own time.
+- Moving the meal's time moves every course with it.
+- Or just tell the chat: "Soup to start, then the lamb, and crumble an hour after that."
+- The plan's big moments show when to serve each course, and the chart has a line for each.
+
+## Making things the day before
+
+Some dishes can be made the day before: curries, chillies, stews, soups, lasagnes, pies, cheesecakes, trifles. In **Edit meal** they have **Make it the day before**. Ticking it:
+- moves the early steps to the day before (listed in **The day before** on the plan, with how long it all takes)
+- adds what's left on the day: reheating (a curry, a soup), or baking from the fridge, which takes a bit longer (a lasagne, a pie)
+
+Any single step can also be done the day before: open it in **Edit meal** and tick **Do this the day before**.
+
+## Food safety
+
+Hot food is never planned to sit out for more than two hours before it's served, even in a plan that's stretched to fit. If something would have to, the plan says it can't be done that way instead.

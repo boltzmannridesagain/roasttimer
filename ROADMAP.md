@@ -123,6 +123,15 @@ The chat becomes the main screen: chat on one side, plan on the other.
 - "We're running 15 minutes late" replans from now.
 - A phone-friendly view, and a link so each chef can see their own list.
 
+## Phase 7: any kind of cooking (done)
+Home cooking of any kind plus small catering (not commercial kitchens).
+- More kinds of appliance: grill, air fryer, slow cooker, pressure cooker, rice cooker, deep fat fryer, barbecue, warming drawer or hot cupboard.
+- General categories and skills, and a library of about 100 dishes and 16 templates.
+- Courses (or waves of food), each served at its own time.
+- Making things the day before.
+- Keeping food hot in a warmer, and a two-hour food safety limit.
+- A stress test: hundreds of random meals planned and checked by an independent checker.
+
 ## Later
 
 - Dietary needs (vegetarian, gluten-free) and swaps.

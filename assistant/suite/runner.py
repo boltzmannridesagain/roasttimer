@@ -395,6 +395,13 @@ def check(scenario, meal, household, first_asked):
         add(f'no {avoid}', not any(avoid in d for d in dishes), ', '.join(dishes))
     if 'min_dishes' in e:
         add(f'at least {e["min_dishes"]} dishes', len(dishes) >= e['min_dishes'], str(len(dishes)))
+    if 'courses' in e:
+        names = list(meal.courses.values_list('name', flat=True))
+        add(f'{e["courses"]} courses or more', len(names) >= e['courses'], ', '.join(names) or 'none')
+    if 'made_ahead' in e:
+        ahead = [md.name for md in meal.dishes.all() if md.made_ahead or md.steps.filter(day_before=True).exists()]
+        add(f'{e["made_ahead"]} made the day before', any(e['made_ahead'].lower() in n.lower() for n in ahead),
+            ', '.join(ahead) or 'nothing')
     if e.get('created_dish'):
         made = Dish.objects.filter(household=household, added_by_chat=True)
         add('added a dish of its own', made.exists(), ', '.join(made.values_list('name', flat=True)) or 'none')

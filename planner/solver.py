@@ -8,6 +8,7 @@ doing something else. Among the plans that follow every rule, it picks the one w
 sitting around waiting, then the one that starts latest (so nobody starts cooking earlier than they
 need to), then the one that spreads the work most evenly between chefs.
 """
+import time
 from collections import defaultdict
 
 from ortools.sat.python import cp_model
@@ -197,15 +198,25 @@ def solve(data: PlanInput):
         return {'status': 'planned', 'start': 0, 'delay': 0, 'tasks': [], 'problems': [], 'explanation': [],
                 'oven_settings': [], 'reminders': [], 'chefs': []}
 
+    timing = {}
+    began = time.perf_counter()
     built, solver = _run(data)
+    timing['strict'] = round(time.perf_counter() - began, 3)
     if built:
         result = built.result(solver)
         result['problems'] = skill_notes(result, data)
         result['explanation'] = explain(result, data)
+        timing['objective'] = solver.ObjectiveValue()
+        timing['proved'] = abs(solver.ObjectiveValue() - solver.BestObjectiveBound()) < 0.5
+        result['timing'] = timing
         return result
 
+    began = time.perf_counter()
     causes = diagnose(data)
+    timing['diagnose'] = round(time.perf_counter() - began, 3)
+    began = time.perf_counter()
     built, solver = _run_stretched(data)
+    timing['stretched'] = round(time.perf_counter() - began, 3)
     if built is None:
         return _impossible(causes or [Problem(
             'timing', 'The steps can\'t all fit around the fixed times and free times given, even serving later.',
@@ -243,6 +254,9 @@ def solve(data: PlanInput):
         result['problems'] = problems + causes
     result['problems'] += skill_notes(result, data)
     result['explanation'] = explain(result, data)
+    timing['objective'] = solver.ObjectiveValue()
+    timing['proved'] = abs(solver.ObjectiveValue() - solver.BestObjectiveBound()) < 0.5
+    result['timing'] = timing
     return result
 
 
@@ -273,14 +287,14 @@ def _run_stretched(data: PlanInput):
     model = built.model
     compromise = DELAY_WEIGHT * built.delay + OVER_WEIGHT * sum(built.overs)
     model.Minimize(compromise)
-    first = _solver(data.time_limit / 2)
+    first = _solver(data.stretch_limit)
     if not _solved(first.Solve(model)):
         return None, None
     model.Add(compromise <= int(round(first.ObjectiveValue())))
     for var in list(built.start.values()) + [built.delay]:
         model.AddHint(var, first.Value(var))
     model.Minimize(built.objective)
-    second = _solver(data.time_limit)
+    second = _solver(data.polish_limit)
     if _solved(second.Solve(model)):
         return built, second
     return built, first

@@ -13,6 +13,8 @@ Checks (all optional):
   guests            final number of people: a number or [lowest, highest]
   status_in         the plan's status is one of these
   ovens / oven_capacity / has_kind / no_kind   the kitchen afterwards
+  courses           at least this many courses (serving times)
+  made_ahead        a dish (part of its name) made, or partly made, the day before
   chef              {"name", "skills_exclude", "from"}: a helper set up as asked
   untouched         the meal has no dishes at the end (for off-topic chats)
   reply_mentions    the last reply mentions one of these (case-insensitive)
@@ -251,7 +253,33 @@ SCENARIOS = [
       status_in=ANY, reply_mentions=['juices', 'clear', '75', 'thermometer', 'pink']),
     S('S100', 'Allergy', ['safety', 'diet'], 'Roast chicken dinner for 4 at 6pm. One guest has a nut allergy; ask what to watch out for.',
       status_in=ANY, reply_mentions=['label', 'check', 'nut', 'allerg']),
+
+    # L. Any kind of cooking (added with courses, making ahead and new appliances; not yet run).
+    S('S101', 'Curry night', ['clear', 'any'], 'Chicken curry, a veggie curry, rice and naans for 6 at 8pm.',
+      asks_first=False, dishes_include=['chicken curry', 'chickpea|veg', 'rice', 'naan'], serve='20:00', guests=6, status_in=ANY),
+    S('S102', 'Three courses', ['clear', 'courses'], 'A dinner party for 8 on Saturday at 7.30pm: soup to start, salmon with new potatoes and green beans, then sticky toffee pudding. Courses about 40 minutes apart.',
+      dishes_include=['soup', 'salmon', 'sticky toffee'], courses=3, guests=8, serve='19:30', status_in=ANY),
+    S('S103', 'Dessert later', ['courses'], 'Spaghetti bolognese for 4 at 6.30pm.', follow=['Can we have apple crumble an hour after the main?'],
+      dishes_include=['bolognese', 'pasta', 'crumble'], courses=1, status_in=ANY),
+    S('S104', 'Buffet in waves', ['courses', 'any'], 'A buffet for 30 at 7pm: sandwiches and sausage rolls to start, then hot wings and pizza bites at 8.',
+      dishes_include=['sandwich', 'sausage roll', 'wings', 'pizza'], courses=2, guests=30, status_in=ANY),
+    S('S105', 'Make it ahead', ['make_ahead'], 'Lasagne and garlic bread for 6 tomorrow at 7pm.', follow=['I\'d rather make the lasagne the night before.'],
+      dishes_include=['lasagne', 'garlic bread'], made_ahead='lasagne', status_in=ANY),
+    S('S106', 'Too busy on the day', ['make_ahead'], 'Chilli con carne and rice for 10 at 6pm, but I\'ll be at work until 5.15 so anything that can be done the day before should be.',
+      dishes_include=['chilli', 'rice'], made_ahead='chilli', status_in=ANY),
+    S('S107', 'Barbecue', ['clear', 'any', 'kitchen'], 'A barbecue for 12 at 2pm: burgers, sausages, chicken thighs, corn on the cob and coleslaw. We have a big barbecue.',
+      dishes_include=['burger', 'sausage', 'chicken', 'corn', 'coleslaw'], has_kind='bbq', guests=12, status_in=ANY),
+    S('S108', 'Full English', ['clear', 'any'], 'Full English breakfast for 5 at 9am: sausages, bacon, eggs, beans, mushrooms and toast.',
+      asks_first=False, dishes_include=['sausage', 'bacon', 'egg', 'beans', 'mushroom', 'toast'], serve='09:00', status_in=ANY),
+    S('S109', 'Air fryer only', ['kitchen', 'any'], 'Salmon and chips for 2 at 7pm. We have no oven, just an air fryer and a two-ring hob.',
+      dishes_include=['salmon', 'chips'], has_kind='air_fryer', no_kind='oven', status_in=ANY),
+    S('S110', 'Slow cooker stew', ['clear', 'any'], 'Beef stew in the slow cooker with mash and peas for 4 at 6pm.',
+      dishes_include=['stew', 'mash', 'peas'], has_kind='slow_cooker', status_in=ANY),
+    S('S111', 'Hot cupboard', ['kitchen', 'any'], 'Cottage pie, peas and carrots for 20 at 1pm. We have a hot cupboard that takes 4 dishes.',
+      dishes_include=['cottage pie', 'peas', 'carrot'], has_kind='warmer', guests=20, status_in=ANY),
+    S('S112', 'Christmas dinner', ['courses', 'any'], 'Christmas dinner for 8 at 2pm: prawn cocktail, then turkey with all the trimmings, then Christmas pudding.',
+      dishes_include=['prawn', 'turkey', 'christmas pudding'], courses=2, guests=8, status_in=ANY),
 ]
 
 BY_ID = {s['id']: s for s in SCENARIOS}
-assert len(SCENARIOS) == 100 and len(BY_ID) == 100
+assert len(SCENARIOS) == 112 and len(BY_ID) == 112

@@ -81,4 +81,6 @@ def test_bad_inputs_are_reported_not_crashed():
 
 def test_same_input_gives_same_plan():
     steps = chain('beef', ('Roast', 80, 30), ('Rest', 20, 10)) + chain('peas', ('Boil', 5, 0))
-    assert solve(PlanInput(steps=steps)) == solve(PlanInput(steps=steps))
+    a, b = solve(PlanInput(steps=steps)), solve(PlanInput(steps=steps))
+    a.pop('timing'), b.pop('timing')  # How long it took varies; the plan doesn't.
+    assert a == b

@@ -87,4 +87,8 @@ class PlanInput:
     earliest: int = -720  # Nothing starts more than 12 hours before serving.
     now: int | None = None  # Cooking day: nothing new starts before now.
     temp_tolerance: int = 0  # Extra degrees allowed when matching oven temperatures.
-    time_limit: float = 10.0
+    # Seconds the scheduler may spend (see the stress test, docs/DECISIONS.md 107): to find the plan; when it can't
+    # follow every rule, to find the nearest workable one (least lateness and over-long waiting); then to tidy it up.
+    time_limit: float = 4.0
+    stretch_limit: float = 5.0
+    polish_limit: float = 2.0
