@@ -10,7 +10,8 @@ export default function Shopping({ meal }) {
   if (!items) return <p className="muted">Loading…</p>
   if (!items.length) return <p className="muted">Add some dishes to see what to buy.</p>
   return (
-    <div className="shopping">
+    <div className="shopping card">
+      <h2 style={{ marginTop: 0 }}>Shopping list</h2>
       <p className="muted">For {meal.guests} people. Amounts are rounded up.</p>
       <ul className="shopping-list">
         {items.map((i) => (
@@ -20,7 +21,7 @@ export default function Shopping({ meal }) {
           </li>
         ))}
       </ul>
-      <button onClick={() => window.print()}>Print</button>
+      <button type="button" onClick={() => window.print()} style={{ marginTop: 12 }}>Print</button>
     </div>
   )
 }

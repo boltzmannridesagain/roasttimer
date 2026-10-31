@@ -58,8 +58,8 @@ export default function Kitchen() {
 
   return (
     <div className="page narrow">
-      <h1>Kitchen</h1>
-      <p className="muted">What you cook with. Plans never book more than this: one pan per hob ring, and only as many trays as each oven has shelves. Dishes only share an oven when their temperatures agree.</p>
+      <h1>My kitchen</h1>
+      <p className="lede">What you cook with. Plans never ask for more than this: one pan per hob ring, only as many trays as each oven has shelves, and dishes only share an oven when they like the same temperature.</p>
       {error && <p className="error" role="alert">{error}</p>}
       {household.appliances.map((a) => <ApplianceRow key={a.id} appliance={a} save={save} remove={remove} />)}
       <div className="add-row">

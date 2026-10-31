@@ -440,3 +440,49 @@ Prompted by a bug report. Asked for "party food, need it ready for 7 15 pm, lots
   - no mic without speech recognition
 - Builds cleanly.
 - Not yet tried with a real microphone in a browser.
+
+## Extra: the friendlier look (2026-10-31)
+
+Chris found the app "a real techie UI", an overwhelming array of data for people who want cooking to feel easier. A mockup (five screens on a design canvas) was agreed, then built into the app screen by screen, keeping every feature.
+
+**Built**
+- **One warm look throughout.** Soft sage background, white cards, tomato for actions, butter for "good to know" and what's next. Rounded, friendly headings (Fredoka) and an easy-reading body (Nunito Sans). A matching dark mode. Big buttons.
+- **Home.** "What are we cooking?" in one big box with the mic and quick examples. Upcoming meals are cards saying whether they fit and when to start. Favourites are started from the templates. "Plan it yourself" is folded away below.
+- **Meal page, now a calm summary.**
+  - It leads with "On the table at 13:00", when to start, how much is hands-on, and a plain status ("Everything fits", "A little tight", "Running late", "Needs a change").
+  - **The big moments**: up to six stepping stones, picked from the plan (the first job, oven on and temperature changes, the longest oven jobs in and out, serving).
+  - Gentle "good to know" notes, and a clear "needs a decision" card only when the plan is stretched, late or impossible.
+  - **What happens when**: the jobs grouped into phases, split wherever nobody's needed for 20 minutes or more ("nothing to do, time for a cup of tea"), with the busiest phase highlighted.
+  - The menu, who's cooking (with their hours and minutes of jobs) and Start cooking.
+- **Timeline tab** (new), with a friendlier chart:
+  - an oven band per oven saying what to set it to
+  - bars coloured by where the step happens (oven, hob, at the counter, resting striped)
+  - dots where someone's needed, and a serve line
+  - views by dish, by cook, or by oven and hob
+  - tapping a bar shows that step in a sentence, with Move or "let the plan choose" again
+  Every step and each cook's list sit underneath, as before.
+- **Cooking mode.**
+  - A dark bar with a big clock, time to go, and whose jobs to show (each cook or everyone).
+  - The next job in a big card with **Done**.
+  - What's cooking now, with progress bars.
+  - Oven reminders.
+  - A big "Running late?" button.
+  - The full checklist and the cooks' links folded away.
+  - The cooks' shared page matches.
+- **Edit meal.**
+  - The basics first: name, "on the table at", a people counter, who's cooking.
+  - Each dish has an amount stepper, and its steps as plain sentences with labels like "80 min in the oven", "20 min, hands-off" or "5 min at the counter".
+  - Every detail of a step is in a fine-tune panel on the step you open: name, minutes, when someone's needed, skill, appliance, oven temperatures, can wait, who, fixed time, remove.
+- **Kitchen, Who cooks, Recipes, Shopping and sign-in** take the same look, with friendlier wording ("My kitchen", "Who cooks").
+
+**Tested**
+- Front end: 48 tests, 13 new:
+  - the chart's oven band, colours, resting, hands-on dots and tapping a bar
+  - the big moments
+  - phases split at quiet stretches with the busy bit marked
+  - the summary's headline and notes
+  - oven reminder wording (which caught a real bug: "Oven down on, 170°C")
+  - Done in cooking mode
+  - edit meal's plain step wording, steppers, and fine-tune saving and removing
+- Back end tests pass, including the richer meal summaries for the home page cards.
+- **Not yet looked at in a browser**: no headless browser, as agreed. Worth a look at http://localhost:8100 after rebuilding the front end.

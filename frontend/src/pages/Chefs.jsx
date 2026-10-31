@@ -47,8 +47,8 @@ export default function Chefs() {
 
   return (
     <div className="page narrow">
-      <h1>Chefs</h1>
-      <p className="muted">Everyone who might cook, and what each of them can and will do. Each meal says who's cooking it and when they're free (in Edit meal).</p>
+      <h1>Who cooks</h1>
+      <p className="lede">Everyone who might help, and what each of them can and will do. When they're free is set for each meal, in Edit meal.</p>
       {error && <p className="error" role="alert">{error}</p>}
       {household.chefs.map((c) => <ChefCard key={c.id} chef={c} skills={skills} save={save} remove={remove} />)}
       <form className="add-row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) run(() => post('chefs', { name })).then(() => setName('')) }}>

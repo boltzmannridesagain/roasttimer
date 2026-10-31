@@ -45,7 +45,7 @@ export default function WhoIsCooking({ meal, actions }) {
           </div>
         )
       })}
-      {household.chefs.length === 0 && <p className="muted">No chefs yet: add some in Chefs.</p>}
+      {household.chefs.length === 0 && <p className="muted">Nobody yet: add people in Who cooks.</p>}
     </section>
   )
 }

@@ -208,3 +208,13 @@ If you give a job to a particular person yourself, the plan keeps it with them e
 In Chrome, Edge and Safari there's a **microphone** button beside **Send** in the chat, and beside **Plan it** on the home page. Press it and speak: your words appear in the box as they're heard, after anything you'd already typed. Press it again to stop. Check the words, then send; nothing is sent by itself. Starting to type stops the microphone.
 
 The first time, the browser asks for permission to use the microphone. If it's blocked, the chat says so; allow it from the icon in the address bar. Firefox doesn't support speech recognition, so the button isn't shown there. Chrome and Edge send the audio to Google's or Microsoft's servers to recognise it.
+
+## Finding your way around (the new look)
+
+- **Home** asks "What are we cooking?". Type or speak it, or tap an example. Your upcoming meals are cards: each says whether everything fits and when to start. **Start from a favourite** builds a meal from a template; **Or plan it yourself** is underneath.
+- A meal has five tabs:
+  - **Plan**: when it's on the table, when to start, the big moments, anything good to know, then **What happens when**, grouped into phases with the quiet stretches marked. The busy phase has a yellow edge.
+  - **Timeline**: the full chart. The top band shows what to set the oven to; each row is a dish (or a cook, or an oven or hob ring). Orange is the oven, blue the hob, yellow at the counter, striped is resting, and dots show when someone's needed. Tap a bar to see that step and move it. Every step and each cook's list are underneath.
+  - **Edit meal**: the basics, then each dish. Tap a dish to see its steps, and tap a step to change anything about it.
+  - **Shopping**.
+  - **Cook**: the cooking-day screen.

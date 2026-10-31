@@ -27,7 +27,7 @@ export default function Recipes() {
       <div className="meal-head">
         <div>
           <h1>Recipes</h1>
-          <p className="muted">The standard dishes and your own. Make your own version of any standard dish to change it.</p>
+          <p className="lede">The standard dishes and your own. Make your own version of any standard dish to change it.</p>
         </div>
         <button className="primary" onClick={create}>+ New dish</button>
       </div>

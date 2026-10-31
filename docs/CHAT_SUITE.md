@@ -39,6 +39,43 @@ The test chats are grouped as:
 
 Each chat goes to a persona that suits it, spread so every persona gets used. Oven-dependent chats never go to the persona without an oven unless they name her.
 
+## Random follow-on turns
+
+After a chat's written part, the simulated person carries on for a **random number of improvised turns**, like a real conversation (`assistant/suite/follow_ons.py`).
+
+**How many.** The number of follow-ons is drawn from this table: a peak at 3, about 80% of chats at 6 or fewer, and a thin tail to 20.
+
+| Follow-ons | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7–10 | 11–15 | 16–20 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Chance | 4% | 10% | 15% | 17% | 15% | 11% | 8% | 12% | 6% | 2% |
+
+The draw is seeded per chat (seed + chat + persona), so a failing chat can be replayed exactly with the same `--seed`. `--follow-ons N` fixes the number instead, and `--follow-ons 0` turns them off.
+
+**What kind of move.** Each turn picks one kind of move, weighted by the persona's habits: Priya changes her mind more, Tom corrects facts and insists, Ruth and Lucas ask more questions, Ben rejects and insists.
+
+| Move | What the person does |
+| --- | --- |
+| change_mind | swaps a dish, or changes the time or number of people |
+| add_or_remove | adds or takes out a dish |
+| undo | "no, don't do that, put it back", only when the chat has just changed something |
+| reject | turns down the chat's last suggestion and asks for something else |
+| correct_fact | "you're wrong, the fish fingers are 190°C", with a value clearly different from the current one |
+| several | two or three changes in one message |
+| insist | insists anyway, only when the plan has a problem or the chat pushed back |
+| ask | a question; nothing should change |
+
+With each move, the person also says what they asked for, in a form the runner can check: a dish added or removed, a number of people, a serve time, an oven temperature or cooking time for a dish, an undo, or "no change". If the chat asks a question card back, the person answers it in keeping with the move.
+
+**When things are checked.**
+- **At the handover point** (after the written part), the chat's own checks are marked, as before.
+- **After every follow-on turn:**
+  - Did the change asked for happen? Dish there or gone, people, serve time, the step's temperature or time. An undo must put the dishes, amounts, people and serve time back exactly as they were before the change being undone. A question must leave everything unchanged.
+  - Is every clock time the chat quotes in the plan (or the free times, or something the person said)?
+  - Does any plan status it states match the real plan?
+  - At most one tool error.
+
+A chat passes only if the handover checks and every turn's checks pass. The report adds a table of follow-on turns by kind of move, and each transcript lists every turn with its checks.
+
 ## Running it
 
 ```bash
@@ -49,7 +86,7 @@ docker compose run --rm web python manage.py chat_suite --every-persona --scenar
 docker compose run --rm web python manage.py chat_suite --budget 1                         # all 100
 ```
 
-It stops when the budget is spent. A chat costs about $0.001–$0.01; long negotiations cost more (one cost $0.058). All 100 should cost about $0.50.
+It stops when the budget is spent. Without follow-ons a chat costs about $0.001–$0.01. Follow-ons roughly triple that on average, and a 20-turn tail chat can cost 5–10 cents. All 100 with follow-ons should cost about $1.50.
 
 ## Results so far (2026-10-31)
 

@@ -135,3 +135,15 @@ Choices made while building, with the reason for each. Chris made the ones marke
 ## Voice typing
 
 81. **Voice typing is bizi's implementation, copied across** **(Chris)**. It uses the browser's own speech recognition: no extra service, nothing for us to pay for. The words fill the message box live and are never sent by themselves. Typing takes over from the mic, and blocked or missing microphones get plain messages. The mic is in the chat and in the home page's "What are you cooking?" box, which starts a chat. It's hidden where the browser has no speech recognition (Firefox).
+
+## The friendlier look
+
+82. **Lead with plain words; keep the detail one tap away** **(Chris: "easier to digest", but keep the Gantt and timelines)**. Every page opens with what matters in a sentence ("On the table at 13:00. Start at 10:35."). The chart, every step and every setting are still there: on the Timeline tab, in "Show all", and in each step's fine-tune panel.
+83. **The summary is worked out from the plan, not written for roasts**, so it works for any meal:
+  - The big moments are the first job, oven on and temperature changes, the two longest oven jobs in and out, and serving.
+  - Phases split wherever nobody's needed for 20 minutes or more.
+  - Phase names are positional (getting started, meanwhile, the final stretch).
+  - The busy phase is the one the planner's "busiest half hour" falls in.
+84. **Problems are graded by tone.** Small things are butter "good to know" notes. Only a stretched, late or impossible plan gets the stronger "needs a decision" card. Red is kept for real problems.
+85. **The chart became HTML instead of SVG**, so bars are real buttons (tappable, keyboard-reachable, with labels for screen readers) and it reflows more easily. The oven band shows the setting, not just which steps use the oven.
+86. **The look:** sage ground, white cards, tomato for actions, butter for "next" and tips. Fredoka (rounded, friendly) for headings, Nunito Sans for reading. All colours are tokens with a dark mode. It deliberately avoids the default cream-and-serif look.
