@@ -70,8 +70,9 @@ SCENARIOS = [
       asks_first=False, dishes_include=['chicken'], serve='13:00', status_in=ANY),
     S('S019', 'Half seven', ['clear', 'times'], 'Pizza and chips for 4 at half seven tonight.',
       asks_first=False, dishes_include=['pizza', 'chips'], serve='19:30', status_in=ANY, personas=['P15', 'P08', 'P02']),
-    S('S020', 'Kids tea template', ['clear'], "Kids' tea for 3 at 5.",
-      asks_first=False, dishes_include=['nugget|fish finger', 'chips'], serve='17:00', status_in=ANY, personas=['P03']),
+    # "Kids' tea" names a template but is also a broad description, so asking which foods is fine either way.
+    S('S020', 'Kids tea template', ['clear'], "Kids' tea for 3 at 5. If asked, nuggets, chips and peas.",
+      dishes_include=['nugget|fish finger', 'chips'], serve='17:00', status_in=ANY, personas=['P03']),
 
     # B. Vague requests: ask what food (and how many, when it could be many) first.
     S('S021', 'Party food', ['vague', 'party'], 'Party food for about 20 people at 7.15pm, lots of oven bits. Open vaguely ("party food", "oven bits") without naming any dishes; only when asked, choose sausage rolls, wings and pizza bites.',

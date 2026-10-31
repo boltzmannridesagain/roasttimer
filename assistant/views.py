@@ -12,7 +12,7 @@ from .limits import allowance
 class MealChat(HouseholdView):
     def get(self, request, meal_id):
         meal = get_meal(self.household, meal_id)
-        return ok({'messages': visible(meal.chat_messages.all()), 'allowance': allowance(self.household)})
+        return ok({'messages': visible(meal.chat_messages.all()), 'allowance': allowance(self.household)})  # Hidden ones left out.
 
     def post(self, request, meal_id):
         meal = get_meal(self.household, meal_id)

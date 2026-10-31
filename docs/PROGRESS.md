@@ -486,3 +486,20 @@ Chris found the app "a real techie UI", an overwhelming array of data for people
   - edit meal's plain step wording, steppers, and fine-tune saving and removing
 - Back end tests pass, including the richer meal summaries for the home page cards.
 - **Not yet looked at in a browser**: no headless browser, as agreed. Worth a look at http://localhost:8100 after rebuilding the front end.
+
+## Extra: random follow-on turns in the test suite (2026-10-31)
+
+**Built**
+- Each test chat now carries on for a random number of improvised turns after its written part. The number comes from Chris's agreed table: peak at 3, about 80% at 6 or fewer, a thin tail to 20. It's seeded so a chat can be replayed exactly.
+- The simulated person picks a kind of move, weighted by their persona: change their mind, add or remove, undo, reject, correct a fact, several changes, insist, or ask. They say what they asked for, so it can be checked.
+- **Checks at the handover point**, then **after every turn**:
+  - the change happened (or an undo restored the meal, or a question changed nothing)
+  - every time quoted is in a plan
+  - any status stated is right
+  - at most one tool error
+- Chat fixes from the results: an automatic rewrite when the plan changed after the reply was written, no home-made clock times, dietary needs respected, and honesty about what was changed. Details in CHAT_SUITE.md.
+
+**Tested**
+- Back end: 133 tests, including the weights table's shape and seeding, move choice by persona, the per-turn checks, and the automatic rewrite (shown once, hidden from the person and from later history).
+- Same seeded sample before and after the fixes: 8 → 12 of 20 chats, 78% → 82% of follow-on turns.
+- Model spend for all live testing so far: $1.20 of the $2 budget.

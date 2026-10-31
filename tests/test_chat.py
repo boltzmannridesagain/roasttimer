@@ -36,6 +36,8 @@ class Script:
 
     def __call__(self, kwargs):
         self.requests.append(copy.deepcopy(kwargs))
+        if not self.replies:  # The automatic rewrite after a late change asks for one more reply.
+            return say('Rewritten from the latest plan.')
         item = self.replies.pop(0)
         return item(kwargs) if callable(item) else item
 
@@ -269,11 +271,33 @@ def test_the_chat_can_put_a_new_dish_in_a_new_category(client, meal, script):
     assert 'curries' in [c['key'] for c in client.get('/api/categories').json()]
 
 
-def test_a_change_after_the_last_plan_gets_a_note_when_the_plan_changes(client, meal, script):
+def test_a_reply_written_before_a_late_change_is_rewritten_from_the_current_plan(client, meal, script):
     carrots = next(d['id'] for d in client.get('/api/dishes').json() if d['key'] == 'carrots')
     hob = next(a['id'] for a in client.get('/api/appliances').json() if a['kind'] == 'hob')
-    script(reply(use('add_dish', dish_id=carrots)), reply(use('build_plan')),
-           reply(use('remove_appliance', appliance_id=hob)), say('All planned and fine.'))
+    s = script(reply(use('add_dish', dish_id=carrots)), reply(use('build_plan')),
+               reply(use('remove_appliance', appliance_id=hob)), say('All planned and fine, start at 17:30.'),
+               say('Sorry: without a hob the carrots can\'t be boiled, so the plan is impossible.'))
     data = chat(client, meal, 'Carrots please, and we have no hob').json()
-    assert data['meal']['plan']['status'] == 'impossible'
-    assert data['messages'][-1]['text'].startswith('Note: after those last changes the plan is now **impossible**.')
+    texts = [m['text'] for m in data['messages'] if m['kind'] == 'assistant']
+    assert texts == ["Sorry: without a hob the carrots can't be boiled, so the plan is impossible."]  # Stale reply hidden.
+    request = s.requests[-1]['messages'][-1]['content'][0]['text']
+    assert request.startswith('(Automatic check, not from the person.)') and '"status": "impossible"' in request
+    history = client.get(f"/api/meals/{meal['id']}/chat").json()['messages']
+    assert not any('start at 17:30' in m['text'] for m in history)
+    assert not any('Automatic check' in m['text'] for m in history)
+    # The hidden pair isn't sent back to the model next time either.
+    script(say('Hello again.'))
+    chat(client, meal, 'Thanks')
+    from assistant import llm
+    sent = llm.fake_backend.requests[0]['messages']
+    assert not any('Automatic check' in b.get('text', '') for m in sent for b in m['content'])
+
+
+def test_the_rewrite_happens_once_at_most(client, meal, script):
+    carrots = next(d['id'] for d in client.get('/api/dishes').json() if d['key'] == 'carrots')
+    peas = next(d['id'] for d in client.get('/api/dishes').json() if d['key'] == 'peas')
+    s = script(reply(use('add_dish', dish_id=carrots)), say('Added carrots.'),
+               reply(use('add_dish', dish_id=peas)), say('And peas.'))
+    data = chat(client, meal, 'Carrots').json()
+    assert data['messages'][-1]['text'] == 'And peas.'
+    assert len(s.requests) == 4

@@ -24,9 +24,11 @@ class Command(BaseCommand):
         parser.add_argument('--seed', type=int, default=1)
         parser.add_argument('--budget', type=float, default=0.25, help='Stop when this many US dollars are spent.')
         parser.add_argument('--keep', action='store_true', help='Keep the test households and meals afterwards.')
+        parser.add_argument('--follow-ons', type=int, default=None,
+                            help='Improvised turns after each chat\'s written part (default: random, peak 3, up to 20).')
 
     def handle(self, *args, scenarios=None, tags=None, personas=None, sample=None, every_persona=False, seed=1,
-               budget=0.25, keep=False, **options):
+               budget=0.25, keep=False, follow_ons=None, **options):
         chosen = SCENARIOS
         if scenarios:
             chosen = [SCENARIOS_BY_ID[s.strip()] for s in scenarios.split(',')]
@@ -41,8 +43,9 @@ class Command(BaseCommand):
         else:
             pairs = pick_pairs(chosen, people, seed)
         started = timezone.now()
-        self.stdout.write(f'Running {len(pairs)} chats (budget ${budget}).')
-        results = run_suite(pairs, budget, started, keep, progress=self.stdout.write)
+        self.stdout.write(f'Running {len(pairs)} chats (seed {seed}, budget ${budget}).')
+        results = run_suite(pairs, budget, started, keep, progress=self.stdout.write, seed=seed,
+                            follow_on_count=follow_ons)
         path = report(results, settings.BASE_DIR / 'var' / 'chat-suite' / f'{timezone.localtime(started):%Y%m%d-%H%M%S}', started)
         passed = sum(r['passed'] for r in results)
         self.stdout.write(f'\n{passed} of {len(results)} passed. Report: {path.relative_to(settings.BASE_DIR)}')

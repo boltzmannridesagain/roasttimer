@@ -1,4 +1,5 @@
 """One turn of the chat: the person's message, then the model and its tools in a loop until it replies."""
+import json
 import logging
 
 from django.conf import settings
@@ -39,7 +40,8 @@ def history(meal):
     tool) so tool calls and their results are never split. The model's thinking from earlier turns is left out:
     it's tied to the system prompt of its own turn, which held the meal as it was then. Questions shown to the
     person aren't sent; their answers are."""
-    stored = [m for m in list(meal.chat_messages.order_by('-id')[:HISTORY])[::-1] if m.kind != ChatMessage.QUESTION]
+    stored = [m for m in list(meal.chat_messages.filter(hidden=False).order_by('-id')[:HISTORY])[::-1]
+              if m.kind != ChatMessage.QUESTION]
     while stored and not (stored[0].kind == ChatMessage.USER and not any('toolResult' in b for b in stored[0].content)):
         stored.pop(0)
     out = []
@@ -122,7 +124,7 @@ def run_turn(meal, text, answer=None):
     new = [ChatMessage.objects.create(meal=meal, kind=ChatMessage.USER, content=content)]
     messages = history(meal)
     system = system_blocks(meal)  # Fixed for the whole turn: the model's thinking is tied to it.
-    edited, planned, last_status = False, False, None
+    edited, planned, last_status, rewritten = False, False, None, False
     for _ in range(settings.CHAT_LIMITS['max_tool_rounds']):
         try:
             response = call_model(meal, messages, system)
@@ -139,6 +141,24 @@ def run_turn(meal, text, answer=None):
         messages.append({'role': 'assistant', 'content': content})
         uses = [b['toolUse'] for b in content if 'toolUse' in b]
         if response.get('stopReason') != 'tool_use' or not uses:
+            if edited and not rewritten:
+                # It changed the meal after the plan it described (or without planning): rebuild the plan and let it
+                # rewrite its reply from that, so the times people read are the plan's.
+                from meals.planning import build_plan
+
+                meal.refresh_from_db()
+                summary = tools.plan_summary(meal, build_plan(meal))
+                assistant.hidden = True
+                assistant.save(update_fields=['hidden'])
+                new.remove(assistant)
+                note = [{'text': '(Automatic check, not from the person.) You changed the meal after your last '
+                                 'build_plan, so what you wrote may be out of date. The plan now: '
+                                 + json.dumps(summary) + ' Rewrite your whole reply using only this plan.'}]
+                ChatMessage.objects.create(meal=meal, kind=ChatMessage.USER, content=note, hidden=True)
+                messages.append({'role': 'user', 'content': note})
+                edited, planned, rewritten = False, True, True
+                last_status = summary.get('status')
+                continue
             break
         results, notes, asked = [], [], None
         for use in uses:
@@ -216,6 +236,8 @@ def visible(messages):
     notes of what changed."""
     out = []
     for m in messages:
+        if m.hidden:
+            continue
         if m.kind == ChatMessage.TOOL:
             if m.notes:
                 out.append(message_dict(m))

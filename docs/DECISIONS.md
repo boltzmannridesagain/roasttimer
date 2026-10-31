@@ -147,3 +147,10 @@ Choices made while building, with the reason for each. Chris made the ones marke
 84. **Problems are graded by tone.** Small things are butter "good to know" notes. Only a stretched, late or impossible plan gets the stronger "needs a decision" card. Red is kept for real problems.
 85. **The chart became HTML instead of SVG**, so bars are real buttons (tappable, keyboard-reachable, with labels for screen readers) and it reflows more easily. The oven band shows the setting, not just which steps use the oven.
 86. **The look:** sage ground, white cards, tomato for actions, butter for "next" and tips. Fredoka (rounded, friendly) for headings, Nunito Sans for reading. All colours are tokens with a dark mode. It deliberately avoids the default cream-and-serif look.
+
+## Follow-on turns and what they found
+
+87. **The follow-on count is drawn from a written table**, not a formula, so it's easy to read and tweak **(Chris: peak about 3, bulk 1–6, thin tail to 20)**. It's seeded per chat (seed + chat + persona), so a failure can be replayed.
+88. **Improvised turns are checked by general rules plus what the person said they asked for.** Expectations can't be written in advance for turns that are made up on the fly. "Undo" and "nothing changed" are only checked on undo and question moves, because elsewhere the simulated person uses them loosely.
+89. **Out-of-date replies are rewritten, not just flagged.** If the chat changes the meal after describing the plan, the app rebuilds the plan and gives it one chance to rewrite its reply. The stale reply and the automatic request are hidden from people and left out of later history. The earlier note-on-status-change stays as the fallback.
+90. **The chat must not claim changes it didn't make**, and must say plainly when it can't do something (such as undo) and offer the nearest thing.

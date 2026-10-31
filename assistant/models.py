@@ -43,6 +43,9 @@ class ChatMessage(models.Model):
     kind = models.CharField(max_length=10, choices=KINDS)
     content = models.JSONField()
     notes = models.JSONField(default=list, blank=True)
+    # Not shown and not sent back: a reply that was rewritten because the meal changed after it was written,
+    # and the automatic note that asked for the rewrite.
+    hidden = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
