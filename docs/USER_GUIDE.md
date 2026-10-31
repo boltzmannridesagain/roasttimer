@@ -49,7 +49,8 @@ Go to **Kitchen** (top of the page) to tell Roast Timer what you cook with. A ne
   - **Hobs**: how many rings.
 - **Add** another appliance with the buttons at the bottom: oven, hob, grill, microwave, air fryer, or **Something else** (slow cooker, pressure cooker, rice cooker, deep fat fryer, barbecue, warming drawer or hot cupboard, other).
 - Things that hold several at once say how many: oven shelves, air fryer baskets, barbecue grill spaces, dishes in a hot cupboard. Like an oven, an air fryer is one temperature at a time.
-- A **warming drawer or hot cupboard** lets cooked food wait longer before it's served. Plans use it by themselves when it helps, and say when to put something in. Crisp food (chips, Yorkshire puddings) doesn't keep any better in one, so it isn't used for those.
+- **Keeping food warm:** cooked food can wait longer before it's served in a warming drawer or hot cupboard, or in an oven turned down to 80°C fan. Plans do this by themselves when it helps and say when to put something in (and when to turn the oven down). An oven keeping food warm can't cook anything hotter at the same time, so plans only use one that's free. Crisp food (chips, Yorkshire puddings) doesn't keep any better warm, so it isn't kept.
+- **What waits:** when something has to be ready early, plans choose food that keeps (a stew, a joint) over food that spoils quickly (fried eggs, chips), which is cooked as close to serving as possible.
 - **Remove** an appliance with **×**.
 
 Plans never book more than your kitchen has:
@@ -260,7 +261,9 @@ Some dishes can be made the day before: curries, chillies, stews, soups, lasagne
 - moves the early steps to the day before (listed in **The day before** on the plan, with how long it all takes)
 - adds what's left on the day: reheating (a curry, a soup), or baking from the fridge, which takes a bit longer (a lasagne, a pie)
 
-Any single step can also be done the day before: open it in **Edit meal** and tick **Do this the day before**.
+Any single step can also be done ahead: open it in **Edit meal** and tick **Do this ahead**.
+
+If a meal can't be ready on time, Roast Timer tries making things ahead for you. If that would fix it, the plan says so ("Make the chilli con carne ahead and it can all be ready on time") with a **Make it ahead** button, and the chat offers the same.
 
 ## Food safety
 

@@ -61,7 +61,7 @@ function Hero({ meal, plan }) {
   )
 }
 
-function Notes({ plan }) {
+function Notes({ plan, actions }) {
   const decide = ['stretched', 'late', 'impossible'].includes(plan.status)
   const gentle = plan.problems.filter((p) => !decide || p.kind === 'skill')
   const serious = decide ? plan.problems.filter((p) => p.kind !== 'skill') : []
@@ -74,6 +74,16 @@ function Notes({ plan }) {
           <div>
             <p><strong>{HEADLINE[plan.status]}</strong></p>
             {serious.map((p, i) => <p key={i}>{p.message}{p.suggestion && <span className="suggest"> {p.suggestion}</span>}</p>)}
+            {(plan.suggestions || []).map((s, i) => (
+              <p key={`s${i}`} className="fix">
+                <strong>{s.text}</strong>{' '}
+                {actions && actions.makeAhead && (
+                  <button type="button" className="primary" onClick={() => actions.makeAhead(s.dishes)}>
+                    Make {s.names.length > 1 ? 'them' : 'it'} ahead
+                  </button>
+                )}
+              </p>
+            ))}
             <p className="suggest">Ask your sous-chef to sort it, or change things in Edit meal.</p>
           </div>
         </section>
@@ -169,7 +179,7 @@ function SideCards({ meal, plan }) {
   )
 }
 
-export default function PlanOverview({ meal }) {
+export default function PlanOverview({ meal, actions }) {
   const plan = meal.plan
   if (!meal.dishes.length) {
     return (
@@ -185,7 +195,7 @@ export default function PlanOverview({ meal }) {
   return (
     <>
       <Hero meal={meal} plan={plan} />
-      <Notes plan={plan} />
+      <Notes plan={plan} actions={actions} />
       <DayBefore plan={plan} />
       {list.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

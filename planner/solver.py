@@ -18,6 +18,14 @@ from .kinds import HOLDS, KINDS, TEMPS
 from .types import SAFE_HOT_HOLD, PlanInput, Step
 
 WAIT_WEIGHT = 10
+WARM_TEMP = 80  # Fan °C for keeping cooked food warm in an oven: hot enough to stay hot, too low to keep cooking.
+WARM_MAX = 100  # Anything cooking hotter than this can't share an oven that's keeping food warm.
+
+
+def spoil_weight(hold):
+    """How much a minute of waiting matters for food that can wait `hold` minutes: food that spoils in a few minutes
+    (fried eggs, chips) counts several times as much as a stew, so when something has to wait, it's the stew."""
+    return 1 + round(30 / (max(hold, 0) + 5))
 SAME_UNIT_GAP = 10  # Minutes: a follow-on step this soon after stays in the same oven.
 
 
@@ -287,6 +295,22 @@ def _run(data: PlanInput, relax=frozenset(), allow_delay=False, soft_holds=False
     return None, None
 
 
+def quick_status(data: PlanInput, limit=1.5):
+    """Roughly how a meal would plan, quickly: 'planned', 'stretched', 'late' or 'impossible'. For trying out
+    changes (such as making a dish ahead) before suggesting them, not for the plan itself."""
+    if check_inputs(data):
+        return 'impossible'
+    built, _ = _run(data, time_limit=limit)
+    if built:
+        return 'planned'
+    built = _Model(data, allow_delay=True, soft_holds=True)
+    built.model.Minimize(DELAY_WEIGHT * built.delay + OVER_WEIGHT * sum(built.overs))
+    solver = _solver(limit)
+    if not _solved(solver.Solve(built.model)):
+        return 'impossible'
+    return 'late' if solver.Value(built.delay) > 0 else 'stretched'
+
+
 def _run_stretched(data: PlanInput):
     """The nearest workable plan, in two stages: first the least lateness and over-long waiting; then,
     keeping to that, the best plan by the usual measures. Much faster than doing both at once."""
@@ -395,7 +419,8 @@ class _Model:
         self.seg_chef = {}  # (step id, segment index) -> chef id -> presence literal
         self.load = []
         self.preferences = []
-        self.kept_hot = {}  # step id -> literal: kept in a warmer until served
+        self.kept_hot = {}  # step id -> literal: kept hot (in a warmer or a low oven) until served
+        self.warm_in, self.kept_where = defaultdict(list), {}
         self._keeping_hot()
         self._timing()
         self._appliances()
@@ -430,7 +455,7 @@ class _Model:
                     m.Add(start <= prev_end + link.max_gap + self._over(link.step))
                 gap = m.NewIntVar(0, 24 * 60, f'gap_{link.step}_{step.id}')
                 m.Add(gap == start - prev_end - link.min_gap)
-                self.waits.append(gap)
+                self.waits.append(spoil_weight(self.steps[link.step].hold_after) * gap)
                 self.wait_of.setdefault(link.step, []).append(gap)
             if step.final:
                 served = self.delay + step.serve
@@ -444,30 +469,46 @@ class _Model:
                     m.Add(end >= served - SAFE_HOT_HOLD)
                 wait = m.NewIntVar(0, 24 * 60, f'serve_wait_{step.id}')
                 m.Add(wait == served - end)
-                self.waits.append(wait)
+                self.waits.append(spoil_weight(step.hold_after) * wait)
                 self.wait_of.setdefault(step.id, []).append(wait)
 
     def _keeping_hot(self):
-        """With a warming drawer or hot cupboard, a finished dish can go in it and wait longer for serving (up to
-        Step.keeps_hot). Each dish kept hot takes one of its spaces from when it's done until it's served."""
+        """A finished dish can be kept hot to wait longer for serving (up to Step.keeps_hot): in a warming drawer or
+        hot cupboard, or in an oven turned down to WARM_TEMP. It takes a space there from when it's done until it's
+        served; an oven keeping food warm can't cook anything hotter at the same time (see _appliances)."""
         m, data = self.model, self.data
         warmers = [u for u in data.units if u.kind == 'warmer']
-        if not warmers:
+        ovens = [u for u in data.units if u.kind == 'oven' and u.max_temp >= WARM_TEMP]
+        if not warmers and not ovens:
             return
-        room = sum(u.capacity for u in warmers)
-        intervals = []
+        warmer_intervals = []
+        self.warm_in = defaultdict(list)  # oven unit id -> [(step, interval)]
+        self.kept_where = {}  # step id -> [(literal, unit id or 'warmer')]
         for step in data.steps:
             if not step.final or step.done or step.keeps_hot <= step.hold_after:
                 continue
-            hot = m.NewBoolVar(f'hot_{step.id}')
-            size = m.NewIntVar(0, SAFE_HOT_HOLD, f'hot_for_{step.id}')
             served = m.NewIntVar(-24 * 60, 24 * 60, f'served_{step.id}')
             m.Add(served == self.delay + step.serve)
-            intervals.append(m.NewOptionalIntervalVar(self.end[step.id], size, served, hot, f'warmer_{step.id}'))
-            self.preferences.append(hot)  # Only when it helps.
+            places = []
+            if warmers:
+                lit = m.NewBoolVar(f'warmer_{step.id}')
+                size = m.NewIntVar(0, SAFE_HOT_HOLD, f'warmer_for_{step.id}')
+                warmer_intervals.append(m.NewOptionalIntervalVar(self.end[step.id], size, served, lit, f'warmer_iv_{step.id}'))
+                self.preferences.append(lit)  # Only when it helps...
+                places.append((lit, 'warmer'))
+            for oven in ovens:
+                lit = m.NewBoolVar(f'warm_{step.id}_{oven.id}')
+                size = m.NewIntVar(0, SAFE_HOT_HOLD, f'warm_for_{step.id}_{oven.id}')
+                self.warm_in[oven.id].append((step, m.NewOptionalIntervalVar(self.end[step.id], size, served, lit,
+                                                                             f'warm_iv_{step.id}_{oven.id}')))
+                self.preferences.append(2 * lit)  # ...and a warmer before an oven someone may need.
+                places.append((lit, oven.id))
+            hot = m.NewBoolVar(f'hot_{step.id}')
+            m.Add(sum(lit for lit, _ in places) == hot)
             self.kept_hot[step.id] = hot
-        if intervals:
-            m.AddCumulative(intervals, [1] * len(intervals), room)
+            self.kept_where[step.id] = places
+        if warmer_intervals:
+            m.AddCumulative(warmer_intervals, [1] * len(warmer_intervals), sum(u.capacity for u in warmers))
 
     def _over(self, step_id):
         """How far past its waiting limit a step's result may sit: 0 normally; a penalised variable when stretched."""
@@ -476,7 +517,7 @@ class _Model:
         if step_id not in self.over_of:
             over = self.model.NewIntVar(0, 24 * 60, f'over_{step_id}')
             self.over_of[step_id] = over
-            self.overs.append(over)
+            self.overs.append(spoil_weight(self.steps[step_id].hold_after) * over)
         return self.over_of[step_id]
 
     def _appliances(self):
@@ -497,20 +538,25 @@ class _Model:
                 by_unit[unit.id].append(step)
                 literals.append(present)
             m.AddExactlyOne(literals)
-        for unit_id, steps in by_unit.items():
+        for unit_id in set(by_unit) | set(self.warm_in):
             unit = self.units[unit_id]
-            intervals = [self.on_unit[s.id][unit_id][1] for s in steps]
+            steps = by_unit.get(unit_id, [])
+            warm = self.warm_in.get(unit_id, [])
+            intervals = [self.on_unit[s.id][unit_id][1] for s in steps] + [iv for _, iv in warm]
             if f'space:{unit.kind}' in self.relax:
                 pass
             elif unit.capacity <= 1:
                 m.AddNoOverlap(intervals)
             else:
-                m.AddCumulative(intervals, [s.trays for s in steps], unit.capacity)
+                m.AddCumulative(intervals, [s.trays for s in steps] + [1] * len(warm), unit.capacity)
             if unit.kind in TEMPS and 'temps' not in self.relax:
                 for i, a in enumerate(steps):
                     for b in steps[i + 1:]:
                         if temps_clash(a, b, data.temp_tolerance):
                             m.AddNoOverlap([self.on_unit[a.id][unit_id][1], self.on_unit[b.id][unit_id][1]])
+                    if a.temp_min is not None and a.temp_min > WARM_MAX:
+                        for _, iv in warm:  # Keeping food warm means the oven's turned down low.
+                            m.AddNoOverlap([self.on_unit[a.id][unit_id][1], iv])
         # A step that follows on within a few minutes from another on the same kind of appliance stays on the
         # same unit (Yorkshire pudding tins heated, then the batter goes in; beef seared, then roasted).
         for step in data.steps:
@@ -570,6 +616,8 @@ class _Model:
             task['final'] = step.final
             task['serve'] = step.serve
             task['kept_hot'] = bool(step.id in self.kept_hot and solver.Value(self.kept_hot[step.id]))
+            task['kept_in'] = next((place for lit, place in self.kept_where.get(step.id, []) if solver.Value(lit)), None)
+            task['kept_until'] = solver.Value(self.delay) + step.serve if task['kept_hot'] else None
             task['pinned'] = step.pinned_start is not None
             task['done'] = step.done
             task['under_way'] = (not step.done and step.pinned_start is not None and self.data.now is not None
@@ -582,7 +630,7 @@ class _Model:
                 seg['chef_name'] = chefs[chef_id].name if chef_id else None
             tasks.append(task)
         tasks.sort(key=lambda t: (t['start'], t['dish_name'], t['name']))
-        settings = oven_settings(tasks, self.steps, self.units)
+        settings = oven_settings(tasks, self.steps, self.units, warm=[t for t in tasks if t['kept_in'] in self.units])
         for t in tasks:
             t['temp'] = setting_at(settings, t['unit'], t['start']) if t['unit'] and self.units[t['unit']].kind in TEMPS else None
         return {
@@ -665,23 +713,25 @@ def chef_lists(tasks, chefs):
     return out
 
 
-def oven_settings(tasks, steps, units):
+def oven_settings(tasks, steps, units, warm=()):
     """For each oven (and air fryer), the temperature to set from one moment to the next while something is in it.
 
     When several dishes share an oven, the setting is the lowest temperature that suits all of them
-    (the highest of their minimums)."""
+    (the highest of their minimums). `warm` are tasks kept warm in an oven until served, at WARM_TEMP."""
     out = []
-    by_unit = defaultdict(list)
+    by_unit = defaultdict(list)  # unit id -> [(start, end, lowest temperature or None)]
     for t in tasks:
         if t['unit'] and units[t['unit']].kind in TEMPS:
-            by_unit[t['unit']].append(t)
+            by_unit[t['unit']].append((t['start'], t['end'], steps[t['step']].temp_min))
+    for t in warm:
+        by_unit[t['kept_in']].append((t['end'], t['kept_until'], WARM_TEMP))
     for unit_id, items in by_unit.items():
         unit = units[unit_id]
-        points = sorted({p for t in items for p in (t['start'], t['end'])})
+        points = sorted({p for start, end, _ in items for p in (start, end)})
         prev = None
         for a, b in zip(points, points[1:]):
-            inside = [steps[t['step']] for t in items if t['start'] < b and t['end'] > a]
-            temps = [s.temp_min for s in inside if s.temp_min is not None]
+            inside = [temp for start, end, temp in items if start < b and end > a]
+            temps = [temp for temp in inside if temp is not None]
             if not inside:
                 prev = None
                 continue

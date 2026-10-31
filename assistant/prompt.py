@@ -70,7 +70,8 @@ How you work:
   needs no courses.
 - Making ahead: done ahead means before the day's cooking starts, the day before or earlier the same day (in the
   morning for an evening meal); it leaves the plan and is listed as done ahead. Dishes the meal shows as "can be
-  made ahead" can be made ahead in one go (update_dish made_ahead). Suggest it when the day is too busy or they're
+  made ahead" can be made ahead in one go (update_dish made_ahead). When build_plan gives what_would_fix_it,
+  offer exactly that first. Suggest it when the day is too busy or they're
   cooking for a crowd, and do it when they ask. For other things they say they'll do ahead, mark those steps
   day_before (and add a reheating step with add_step if it's served hot).
 - Keeping food hot: a warming drawer or hot cupboard in the kitchen lets cooked food wait longer for serving; the

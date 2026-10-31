@@ -1,4 +1,5 @@
 """Builds the scheduler's input from a meal, runs it, and stores the plan on the meal."""
+import time
 from collections import defaultdict
 from dataclasses import replace
 from datetime import timedelta
@@ -9,7 +10,7 @@ from planner.solver import solve
 from django.utils.dateparse import parse_datetime
 
 from planner.kinds import HOLDS
-from planner.solver import Problem, _impossible
+from planner.solver import Problem, _impossible, quick_status
 from planner.types import ApplianceUnit, Chef, Link, PlanInput, Step
 
 from .models import Meal, MealStep
@@ -179,7 +180,7 @@ def describe(meal: Meal, result):
         elif fact['kind'] == 'early':
             if fact.get('kept_hot'):
                 fact['text'] = (f'{fact["dish_name"]} will be ready {fact["minutes"]} minutes before serving: '
-                                f'keep it in the warmer until then.')
+                                f'it\'s kept warm until then.')
             else:
                 fact['text'] = (f'{fact["dish_name"]} will be ready {fact["minutes"]} minutes before serving: '
                                 f'keep it warm (it can wait {fact["hold"]}).')
@@ -190,6 +191,76 @@ def describe(meal: Meal, result):
                 problem['message'] = (f'Everything can\'t be ready by {clock(meal, 0)}. '
                                       f'The earliest it can all be ready is {result["ready_at"]} ({result["delay"]} minutes late).')
     return result
+
+
+SUGGEST_BUDGET = 8.0  # Seconds to spend trying dishes made ahead for a meal that doesn't fit.
+BETTER = {'impossible': 0, 'late': 1, 'stretched': 2, 'planned': 3}
+
+
+def ahead_variant(meal: Meal, data, dishes):
+    """The scheduler's input as it would be with these dishes made ahead (see actions.set_made_ahead): their early
+    steps gone from the day, plus any reheating step, or extra minutes from the fridge."""
+    steps = [replace(s, after=list(s.after)) for s in data.steps]
+    for md in dishes:
+        spec = md.dish.make_ahead
+        left = [s for s in md.steps.all() if not s.day_before]
+        gone = {str(s.id) for s in left[:spec['steps']]}
+        kept = left[spec['steps']:]
+        steps = [s for s in steps if (s.meal_step or s.id) not in gone]
+        for s in steps:
+            s.after = [link for link in s.after if link.step.split('~')[0] not in gone]
+        if kept and spec.get('extra'):
+            for s in steps:
+                if (s.meal_step or s.id) == str(kept[0].id):
+                    s.duration += spec['extra']
+        r = spec.get('reheat')
+        if r:
+            ends = r['hands_on'] == 'ends'
+            last = [s for s in steps if s.dish == str(md.id) and s.final]
+            for s in last:
+                s.final = False
+            steps.append(Step(
+                id=f'ahead-{md.id}', dish=str(md.id), dish_name=md.name, name=r['name'], duration=r['duration'],
+                skill=r.get('skill'), appliance_kind=r.get('appliance_kind') or None, temp_min=r.get('temp_min'),
+                temp_max=r.get('temp_max'), hold_after=r.get('hold_after', 15), final=True,
+                serve=minutes_from_serve(meal, md.course.serve_at) if md.course else 0,
+                attention=[(0, r['attend_start']), (r['duration'] - r['attend_end'], r['attend_end'])] if ends else None,
+                after=[Link(s.id) for s in last]))
+    return replace(data, steps=steps)
+
+
+def suggest_made_ahead(meal: Meal, data, status):
+    """For a meal that's late or can't be done: the fewest dishes to make ahead (most hands-on work first) that would
+    make it fit, if any do. Returns a suggestion dict or None."""
+    began = time.perf_counter()
+    dishes = [md for md in meal.dishes.select_related('dish', 'course').prefetch_related('steps')
+              if md.dish and md.dish.make_ahead and not md.made_ahead
+              and any(not s.day_before for s in md.steps.all())]
+    if not dishes:
+        return None
+
+    def saved(md):
+        spec = md.dish.make_ahead
+        return sum(s.duration if s.hands_on == 'all' else s.attend_start + s.attend_end
+                   for s in [s for s in md.steps.all() if not s.day_before][:spec['steps']])
+
+    dishes.sort(key=saved, reverse=True)
+    best = quick_status(ahead_variant(meal, data, dishes))
+    if BETTER[best] <= BETTER[status] or best == 'late':
+        return None
+    chosen = dishes
+    for n in range(1, len(dishes)):  # The fewest, biggest savings first.
+        if time.perf_counter() - began > SUGGEST_BUDGET:
+            break
+        trial = quick_status(ahead_variant(meal, data, dishes[:n]))
+        if BETTER[trial] >= BETTER['stretched']:
+            chosen, best = dishes[:n], trial
+            break
+    names = [md.name.lower() for md in chosen]
+    listed = ', '.join(names[:-1]) + f' and {names[-1]}' if len(names) > 1 else names[0]
+    fits = 'everything fits' if best == 'planned' else 'it can all be ready on time'
+    return {'kind': 'made_ahead', 'dishes': [md.id for md in chosen], 'names': [md.name for md in chosen], 'status': best,
+            'text': f'Make the {listed} ahead (the day before, or earlier in the day) and {fits}.'}
 
 
 def day_before(meal: Meal):
@@ -206,9 +277,16 @@ def day_before(meal: Meal):
 
 
 def warmer_reminders(result):
-    """"Into the warmer" moments for dishes kept hot until they're served."""
-    return [{'at': t['end'], 'text': f'Put the {t["dish_name"].lower()} in the warmer', 'unit': None}
-            for t in result.get('tasks', []) if t.get('kept_hot')]
+    """"Into the warmer" (or the oven, turned down low) moments for dishes kept hot until they're served."""
+    names = {u: s['unit_name'] for s in result.get('oven_settings', []) for u in [s['unit']]}
+    out = []
+    for t in result.get('tasks', []):
+        if t.get('kept_hot'):
+            where = names.get(t.get('kept_in'))
+            text = (f'Put the {t["dish_name"].lower()} in the {where.lower()} to keep warm' if where
+                    else f'Put the {t["dish_name"].lower()} in the warmer')
+            out.append({'at': t['end'], 'text': text, 'unit': t.get('kept_in') if where else None})
+    return out
 
 
 def build_plan(meal: Meal, now=None):
@@ -220,6 +298,10 @@ def build_plan(meal: Meal, now=None):
                                       suggestion='Add at least one chef to the meal.')])
     else:
         result = solve(data)
+        if result['status'] in ('late', 'impossible') and now is None:
+            suggestion = suggest_made_ahead(meal, data, result['status'])
+            if suggestion:
+                result['suggestions'] = [suggestion]
     describe(meal, result)
     result['serve_at'] = timezone.localtime(meal.serve_at).isoformat()
     result['courses'] = [{'id': c.id, 'name': c.name, 'at': minutes_from_serve(meal, c.serve_at),

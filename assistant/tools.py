@@ -142,9 +142,11 @@ def _qty(quantity, unit):
 
 def plan_summary(meal, plan):
     """The plan as the model sees it: status, start, problems, explanations and every step with clock times."""
+    suggestions = [{'make_ahead_meal_dish_ids': s['dishes'], 'says': s['text']} for s in plan.get('suggestions', [])]
     if plan['status'] == 'impossible':
         return {'status': 'impossible', 'problems': [p['message'] + (' ' + p['suggestion'] if p['suggestion'] else '')
-                                                     for p in plan['problems']]}
+                                                     for p in plan['problems']],
+                **({'what_would_fix_it': suggestions} if suggestions else {})}
     steps = []
     for t in plan['tasks']:
         who = sorted({s['chef_name'] for s in t['segments'] if s.get('chef_name')})
@@ -172,6 +174,7 @@ def plan_summary(meal, plan):
         'courses': [f'{c["clock"]} {c["name"]}' for c in plan.get('courses', [])],
         'day_before': [f'{d["dish_name"]}: ' + ', '.join(s['name'] for s in d['steps']) + f' ({d["minutes"]} min)'
                        for d in plan.get('day_before', [])],
+        **({'what_would_fix_it': suggestions} if suggestions else {}),
         'hands_on_minutes': {c['name']: c['minutes'] for c in plan['chefs']},
         'jobs_by_chef': {c['name']: [f'{clock(meal, i["start"])} {i["name"]}' + (f' ({i["part"]})' if i['part'] != 'all' else '')
                                      + (' [not ticked for this]' if i.get('unskilled') else '')

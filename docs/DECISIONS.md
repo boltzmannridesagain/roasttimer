@@ -198,3 +198,9 @@ Choices made while building, with the reason for each. Chris made the ones marke
 116. **QR codes are made in the page** with one small library (qrcode-generator) and drawn as SVG squares, dark on white whatever the theme, because phone cameras read that best. Nothing is sent anywhere to make them.
 117. **A cook's page shows their whole day** ("All my jobs today") under now and next, with past jobs greyed out. It reuses the Timeline's list for each cook.
 118. **Still one link per meal.** A cook's link opens on their jobs but can show everyone's. Separate secret links per cook, or links that expire, would matter for hired help; not done.
+
+## Keeping food warm, and fixes for meals that don't fit
+
+119. **Waiting is weighted by how fast food spoils** (1 + 30 ÷ (minutes it can wait + 5), rounded: fried eggs about 5, sausages 3, a stew 1). Before, a minute's wait counted the same for everything, so a squeezed full English for one cook had the eggs ready 28 minutes early while the sausages came out last.
+120. **An oven turned down to 80°C fan is somewhere to keep food warm**, like a warming drawer, taking a shelf until it's served and never at the same time as anything cooking above 100°C in that oven. The oven settings and reminders include it. A warmer is preferred when there is one. It's the most common home trick and the chat couldn't offer it before.
+121. **A meal that's late or can't be done tries making dishes ahead** (those the library knows how to), quickly and within 8 seconds: first all of them, then the fewest, biggest-saving ones that make it fit. Only a fix that makes it fit on time is suggested. It's shown on the plan with a one-click button, and given to the chat to offer first.

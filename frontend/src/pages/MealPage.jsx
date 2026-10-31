@@ -55,6 +55,11 @@ export function useMeal(mealId) {
     setChef: (chef, windows) => run(() => post(`meals/${mealId}/chefs`, { chef, windows })),
     removeChef: (chef) => run(() => del(`meals/${mealId}/chefs/${chef}`)),
     addCourse: (data) => run(() => post(`meals/${mealId}/courses`, data)),
+    makeAhead: (dishIds) => run(async () => {
+      let updated = null
+      for (const id of dishIds) updated = await patch(`meal-dishes/${id}`, { made_ahead: true })
+      return updated
+    }),
     course: (id, data) => run(() => patch(`courses/${id}`, data)),
     removeCourse: (id) => run(() => del(`courses/${id}`)),
     set: setMeal,
@@ -93,7 +98,7 @@ export default function MealPage() {
       {error && <p className="error" role="alert">{error}</p>}
       {busy && <p className="busy" aria-live="polite">Updating the plan…</p>}
       <Routes>
-        <Route index element={<PlanOverview meal={meal} />} />
+        <Route index element={<PlanOverview meal={meal} actions={actions} />} />
         <Route path="timeline" element={<TimelineView meal={meal} actions={actions} />} />
         <Route path="edit" element={<MealEditor meal={meal} actions={actions} />} />
         <Route path="shopping" element={<Shopping meal={meal} />} />

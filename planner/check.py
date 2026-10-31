@@ -4,7 +4,7 @@ Used by the stress test (meals/stress.py) and its tests."""
 from collections import defaultdict
 
 from .kinds import HOLDS, TEMPS
-from .solver import MINOR_OVER, temps_clash, unavailable
+from .solver import MINOR_OVER, WARM_MAX, temps_clash, unavailable
 from .types import SAFE_HOT_HOLD, PlanInput
 
 
@@ -90,15 +90,27 @@ def check_plan(data: PlanInput, result) -> list[str]:
     for t in tasks.values():
         if t.get('unit') and t['step'] in steps:
             by_unit[t['unit']].append(t)
-    for unit_id, items in by_unit.items():
+    warm = defaultdict(list)  # oven unit id -> (start, end, name) of food kept warm in it
+    for t in tasks.values():
+        if t.get('kept_in') in units:
+            warm[t['kept_in']].append((t['end'], t['kept_until'], t['name']))
+    for unit_id in set(by_unit) | set(warm):
+        items = by_unit.get(unit_id, [])
         unit = units[unit_id]
         room = unit.capacity if unit.kind in HOLDS else 1
-        for t in items:
+        moments = [t['start'] for t in items] + [a for a, _, _ in warm[unit_id]]
+        for moment in moments:
             used = sum(steps[o['step']].trays if unit.kind in HOLDS else 1
-                       for o in items if o['start'] <= t['start'] < o['end'])
+                       for o in items if o['start'] <= moment < o['end'])
+            used += sum(1 for a, b, _ in warm[unit_id] if a <= moment < b)
             if used > room:
-                broken.append(f'{unit.name} holds {used} at {t["start"]}, more than its {room}')
+                broken.append(f'{unit.name} holds {used} at {moment}, more than its {room}')
                 break
+        for a, b, name in warm[unit_id]:
+            for t in items:
+                temp = steps[t['step']].temp_min
+                if temp is not None and temp > WARM_MAX and _overlap(a, b, t['start'], t['end']):
+                    broken.append(f'{unit.name} keeps "{name}" warm while "{t["name"]}" cooks at {temp}°C')
         if unit.kind in TEMPS:
             for i, a in enumerate(items):
                 for b in items[i + 1:]:
@@ -125,7 +137,7 @@ def check_plan(data: PlanInput, result) -> list[str]:
 
     # Warmers: no more dishes kept hot at once than they hold.
     room = sum(u.capacity for u in data.units if u.kind == 'warmer')
-    hot = [(t['end'], delay + steps[t['step']].serve) for t in tasks.values() if t.get('kept_hot')]
+    hot = [(t['end'], delay + steps[t['step']].serve) for t in tasks.values() if t.get('kept_in') == 'warmer']
     for start, _ in hot:
         inside = sum(1 for a, b in hot if a <= start < b)
         if inside > room:

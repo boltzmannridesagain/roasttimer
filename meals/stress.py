@@ -19,7 +19,7 @@ from planner.solver import solve
 from recipes.models import Dish, MealTemplate
 
 from . import actions
-from .planning import describe, plan_input
+from .planning import describe, plan_input, suggest_made_ahead
 
 
 class Rollback(Exception):
@@ -132,6 +132,7 @@ def one_meal(rng, index, dishes, templates, limits=None):
     result = solve(data)
     seconds = time.perf_counter() - began
     describe(meal, result)
+    suggestion = suggest_made_ahead(meal, data, result['status']) if result['status'] in ('late', 'impossible') else None
     broken = check_plan(data, result)
     return {
         'n': index, 'kitchen': kitchen, 'people': people, 'cooks': cooks, 'menu': menu,
@@ -141,6 +142,8 @@ def one_meal(rng, index, dishes, templates, limits=None):
         'delay': result.get('delay', 0), 'start': result.get('start'),
         'problems': [p['message'] for p in result['problems']], 'broken': broken,
         'kept_hot': sum(1 for t in result['tasks'] if t.get('kept_hot')),
+        'kept_in_oven': sum(1 for t in result['tasks'] if t.get('kept_hot') and t.get('kept_in') != 'warmer'),
+        'suggestion': suggestion and {'names': suggestion['names'], 'status': suggestion['status']},
         'over': sum(t.get('over', 0) for t in result['tasks']),
         'timing': result.get('timing', {}),
     }

@@ -559,3 +559,23 @@ Chris found the app "a real techie UI", an overwhelming array of data for people
 **Tested**
 - Front end: 59 tests pass, including copying a cook's link, drawing a real QR code, and a cook's page showing only their day.
 - Not looked at in a browser, and the QR codes haven't been scanned with a phone yet.
+
+## Extra: keeping food warm, spoil order, and fixes for meals that don't fit (2026-10-31)
+
+**Built**
+- Waiting is weighted by how fast food spoils, so fried eggs and chips are cooked closest to serving and a stew waits instead.
+- An oven turned down to 80°C fan keeps cooked food warm when it's free, with reminders and the oven settings to match.
+- A meal that's late or can't be done tries making dishes ahead and suggests the fewest that make it fit. The plan shows a **Make it ahead** button, and the chat is told to offer it first.
+
+**Stress test, 500 meals, same seed as before**
+- No rules broken.
+- 360 work as they are (was 351), 120 stretched (was 130), 19 can't be done, 1 late (was 0).
+- 10 meals went from stretched to working as they are. Food was kept warm in 82 meals, 48 of them in a low oven.
+- Total minutes of food waiting too long fell from 12,118 to 11,464.
+- One meal got worse: a 40-person, three-course catering meal with 2 cooks is now 32 minutes late instead of on time but stretched. The new weighting changes how the search goes in a very big meal, and 5 seconds isn't enough to find the on-time plan. Retrying without keeping food warm didn't help, so it wasn't added.
+- Of the 20 meals that don't fit, 2 get a make-ahead suggestion that fixes them. Most of the rest are frozen or finger food with nothing to make ahead, or still don't fit.
+- Speed is as before: median 0.02 s, 95% within 5 s.
+
+**Tested**
+- All back end tests pass, including spoil order, keeping food warm in a low oven (and not alongside hot cooking), the checker on warm food, and a chilli-for-ten meal whose suggestion makes it fit.
+- Front end: 59 tests pass.

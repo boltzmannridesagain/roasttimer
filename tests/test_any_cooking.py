@@ -258,3 +258,60 @@ def test_a_fixed_start_can_be_a_clock_time_on_the_meals_day(client, meal):
     step = data['dishes'][0]['steps'][0]
     data = client.patch(f"/api/meal-steps/{step['id']}", {'pinned_start': '17:40'}, format='json').json()
     assert data['dishes'][0]['steps'][0]['pinned_start'].startswith('2026-11-08T17:40')
+
+
+def test_food_that_spoils_fastest_is_cooked_last():
+    from planner.types import Chef
+
+    # One cook, two jobs that need them the whole time: one has to finish early. It should be the sausages.
+    eggs, sausages = step('eggs', 10, hold=3), step('sausages', 10, hold=15)
+    tasks = by_id(solve(PlanInput(steps=[sausages, eggs], chefs=[Chef(id='1', name='You')])))
+    assert tasks['eggs']['end'] == 0 and tasks['sausages']['end'] == -10
+
+
+def test_food_is_kept_warm_in_a_low_oven():
+    from planner.check import check_plan
+
+    stew = step('stew', 60, 'oven', (160, 180), hold=20)
+    stew.pinned_start = -120  # Done an hour early: too long to sit, fine kept warm.
+    data = PlanInput(steps=[stew], units=oven())
+    result = solve(data)
+    assert result['status'] == 'planned' and check_plan(data, result) == []
+    t = result['tasks'][0]
+    assert t['kept_hot'] and t['kept_in'] == 'oven:0' and t['kept_until'] == 0
+    assert [(s['start'], s['end'], s['temp']) for s in result['oven_settings']] == [(-120, -60, 160), (-60, 0, 80)]
+
+
+def test_an_oven_cooking_hot_food_cant_keep_other_food_warm():
+    stew = step('stew', 60, 'oven', (160, 180), hold=20)
+    stew.pinned_start = -120
+    roast = step('potatoes', 50, 'oven', (200, 210), hold=5)
+    result = solve(PlanInput(steps=[stew, roast], units=oven()))
+    assert result['status'] == 'stretched'  # The oven's at 200°C for the potatoes, so the stew waits on the side.
+    assert not by_id(result)['stew']['kept_hot']
+    # With a second oven, one keeps the stew warm.
+    result = solve(PlanInput(steps=[stew, roast], units=oven(2)))
+    assert result['status'] == 'planned' and by_id(result)['stew']['kept_hot']
+
+
+def test_a_meal_that_doesnt_fit_suggests_what_to_make_ahead(client, meal):
+    from .conftest import dish_id
+
+    # Chilli and rice for 10 at 18:00, and the only cook gets home at 17:00: the chilli alone takes longer.
+    client.patch(f"/api/meals/{meal['id']}", {'guests': 10}, format='json')
+    for key in ('chilli', 'rice'):
+        client.post(f"/api/meals/{meal['id']}/dishes", {'dish': dish_id(client, key)}, format='json')
+    me = client.get('/api/me').json()['chefs'][0]['id']
+    client.post(f"/api/meals/{meal['id']}/chefs", {'chef': me, 'windows': [{'from': '17:00'}]}, format='json')
+    data = client.post(f"/api/meals/{meal['id']}/plan").json()
+    plan = data['plan']
+    assert plan['status'] in ('late', 'impossible')
+    chilli = next(d for d in data['dishes'] if d['name'] == 'Chilli con carne')
+    assert plan['suggestions'] == [{
+        'kind': 'made_ahead', 'dishes': [chilli['id']], 'names': ['Chilli con carne'], 'status': plan['suggestions'][0]['status'],
+        'text': plan['suggestions'][0]['text']}]
+    assert plan['suggestions'][0]['text'].startswith('Make the chilli con carne ahead')
+    # Doing what it says makes it fit.
+    client.patch(f"/api/meal-dishes/{chilli['id']}", {'made_ahead': True}, format='json')
+    plan = client.post(f"/api/meals/{meal['id']}/plan").json()['plan']
+    assert plan['status'] in ('planned', 'stretched') and 'suggestions' not in plan

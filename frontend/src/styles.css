@@ -420,3 +420,4 @@ details.more[open] > summary { margin-bottom: 10px; }
 .my-day { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
 .my-day h2 { margin: 0; }
 .timeline li.past { opacity: 0.45; }
+.tip .fix { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
