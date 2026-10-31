@@ -5,6 +5,7 @@ import logging
 from django.conf import settings
 
 from core.api import ActionError
+from meals import snapshots
 
 from . import tools
 from .limits import refusal
@@ -47,7 +48,11 @@ def history(meal):
     out = []
     for m in stored:
         content = [b for b in m.content if 'reasoningContent' not in b]
-        if content:
+        if not content:
+            continue
+        if out and out[-1]['role'] == m.role:  # e.g. the Undo button's note, then the person's next message.
+            out[-1]['content'] = out[-1]['content'] + content
+        else:
             out.append({'role': m.role, 'content': content})
     return out
 
@@ -121,6 +126,8 @@ def run_turn(meal, text, answer=None):
             'toolUseId': question.content['tool_use_id'], 'content': [{'json': reply}], 'status': 'success'}}] + content
         question.content = {**question.content, 'answered': True, 'answer': text}
         question.save(update_fields=['content'])
+    # The meal as it was before this reply, kept afterwards if the reply changed it, so it can be undone.
+    before, changes = snapshots.with_plan(meal, snapshots.capture(meal)), []
     new = [ChatMessage.objects.create(meal=meal, kind=ChatMessage.USER, content=content)]
     messages = history(meal)
     system = system_blocks(meal)  # Fixed for the whole turn: the model's thinking is tied to it.
@@ -173,6 +180,11 @@ def run_turn(meal, text, answer=None):
                 if use['name'] == 'build_plan':
                     planned, edited = True, False
                     last_status = result.get('status')
+                if use['name'] == 'undo_last_change':
+                    # What it undid is gone; this reply's own undo starts from here.
+                    before, changes = snapshots.with_plan(meal, snapshots.capture(meal)), []
+                elif note:
+                    changes.append(note)
             except ActionError as exc:
                 result, note, status = {'error': exc.message}, None, 'error'
             except Exception as exc:  # A bug in a tool shouldn't kill the conversation.
@@ -207,7 +219,20 @@ def run_turn(meal, text, answer=None):
             problem = plan['problems'][0]['message'] if plan['problems'] else ''
             new.append(ChatMessage.objects.create(meal=meal, kind=ChatMessage.ASSISTANT, content=[{'text': (
                 f'Note: after those last changes the plan is now **{plan["status"]}**. {problem}').strip()}]))
+    snapshots.save_if_changed(meal, before, label=text, changes=changes)
     return new
+
+
+def undo_by_button(meal):
+    """The Undo button: puts the meal back as it was before the chat's last change, and leaves a note in the chat
+    (which the model reads with the next message). Returns the note, or None when there's nothing to undo."""
+    snapshot = snapshots.undo(meal)
+    if snapshot is None:
+        return None
+    what = '; '.join(snapshot.changes) or 'the changes'
+    return ChatMessage.objects.create(meal=meal, kind=ChatMessage.TOOL, notes=[f'Undone: {what}'], content=[{'text': (
+        f'(The person pressed Undo in the app, not in this chat: the meal is back as it was before they said '
+        f'"{snapshot.label}". Undone: {what}.)')}])
 
 
 def ask(meal, use, pending_results):

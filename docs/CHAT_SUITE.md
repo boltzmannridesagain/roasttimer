@@ -121,4 +121,5 @@ Fixes the suite led to in the app:
   - **Home-made times:** it worked out its own clock times ("around 17:15"). It's now told to quote only the plan's times and describe anything else relative to a planned moment.
   - **Dietary needs:** meat gravy went into a vegetarian dinner. A general rule now covers dietary needs and allergies.
   - **Honesty:** it claimed to have put the meal back when it hadn't. It's now told to say a change happened only when a tool did it.
-- **Still open: undo.** The chat has no tool to undo its own earlier changes. Asked to "put it back", it can only make the opposite changes one by one. Undo passed 0 of 3 in the rerun: one a real failure, two the simulated person using "undo" loosely. A proper undo (a snapshot before each chat reply, and an "Undo" button and tool) is proposed, not built.
+- **Undo, then.** The chat had no tool to undo its own earlier changes. Asked to "put it back", it could only make the opposite changes one by one. Undo passed 0 of 3 in the rerun: one a real failure, two the simulated person using "undo" loosely.
+- **Undo, now built** (DECISIONS 91–96): a copy of the meal before each chat reply, an **Undo** button and an `undo_last_change` tool. Not yet rerun against the real model.

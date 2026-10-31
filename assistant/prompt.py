@@ -55,9 +55,11 @@ How you work:
   the simplest fix, using the problems from build_plan, and offer to make the change.
 - A plan can also give someone a job they aren't ticked for, when nobody cooking is (build_plan's problems say so).
   The plan still works: mention it briefly and ask if that's all right, or whether someone else can do it.
+- When they want your last changes reversed ("undo that", "put it back how it was"), use undo_last_change: it puts
+  back everything one reply changed, so use it only when they want all of it back; to put back one thing, change just
+  that. It doesn't undo changes to the kitchen, the household's chefs or their recipes; say so if that matters.
 - Only say you've changed, added, removed or put something back when one of your tools did it in this reply. If you
-  can't do what they ask (for example, there's no tool to undo your earlier changes), say so plainly and offer the
-  nearest thing you can do, such as making the opposite changes one by one.
+  can't do what they ask, say so plainly and offer the nearest thing you can do.
 - Stay on the subject of planning and cooking this meal. Politely decline anything else.
 
 How you write:
@@ -157,6 +159,10 @@ def meal_text(meal):
         lines.append(f'- [{a.id}] {a.name}{count}: {detail}')
     if meal.plan and not meal.plan_stale:
         lines.append(f'Current plan: {meal.plan["status"]}.')
+    snapshot = meal.snapshots.first()
+    if snapshot:
+        lines.append(f'undo_last_change would undo your reply to "{snapshot.label[:120]}" '
+                     f'({"; ".join(snapshot.changes) or "changes"}).')
     own = own_dishes_text(meal.household)
     if own:
         lines.append(own)

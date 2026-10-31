@@ -503,3 +503,25 @@ Chris found the app "a real techie UI", an overwhelming array of data for people
 - Back end: 133 tests, including the weights table's shape and seeding, move choice by persona, the per-turn checks, and the automatic rewrite (shown once, hidden from the person and from later history).
 - Same seeded sample before and after the fixes: 8 → 12 of 20 chats, 78% → 82% of follow-on turns.
 - Model spend for all live testing so far: $1.20 of the $2 budget.
+
+## Extra: undo (2026-10-31)
+
+**Built**
+- A copy of the meal is saved before each chat reply, and kept when the reply changed something (last 20 per meal).
+- **Undo** button above the chat's message box, with the list of what it will undo. It puts the meal back, and its plan, as it was before your last message to the chat; pressing it again goes back further.
+- The chat has an `undo_last_change` tool, and a prompt rule to use it only when they want everything from that reply back. It's told what undo would take back.
+- Only the meal is undone (not the kitchen, people or recipes), dishes and steps keep their ids, and ticked steps stay ticked. See DECISIONS 91–96.
+
+**Tested**
+- Back end: 144 tests. The 11 new ones cover:
+  - the button and the tool
+  - going back several replies, then "nothing to undo"
+  - a reply that changes nothing leaving nothing to undo
+  - undo-then-change in one reply
+  - hand edits restored while progress is kept
+  - people the chat added
+  - the 20-copy limit
+  - the chat hearing about the button
+  - other households' meals
+- Front end: 50 tests, including the Undo button.
+- Not yet run against the real model; the three undo chats in the suite would show whether it picks the tool.

@@ -79,7 +79,7 @@ def test_a_roast_dinner_request_builds_the_meal_and_the_plan(client, meal, scrip
     # It was told about the library, the templates, the meal and the kitchen, and given every tool.
     system = ' '.join(b.get('text', '') for b in s.requests[0]['system'])
     assert '[' + str(chicken) + '] Roast chicken dinner' in system and 'Kitchen' in system
-    assert len([t for t in s.requests[0]['toolConfig']['tools'] if 'toolSpec' in t]) == 18
+    assert len([t for t in s.requests[0]['toolConfig']['tools'] if 'toolSpec' in t]) == 19
     assert ModelCall.objects.filter(purpose='chat').count() == 3
 
 

@@ -100,6 +100,10 @@ SPECS = [
                  'multiple': {'type': 'boolean', 'description': 'True to let them pick several.'},
                  'allow_other': {'type': 'boolean', 'description': 'Offer "Something else" with a text box (default true).'},
              }}}}, ['questions'])),
+    dict(name='undo_last_change', description='Put the meal back exactly as it was before one of your earlier replies '
+         'changed it (the latest one not yet undone): its dishes, amounts, steps, serve time, people and who\'s cooking. '
+         'Call it again to go one more reply back. Changes to the kitchen, the household\'s chefs and recipes stay.',
+         inputSchema=_schema()),
     dict(name='build_plan', description='Work out the timings for the meal as it now stands. Always call this after '
          'changing anything, before telling the person about times.', inputSchema=_schema()),
     dict(name='shopping_list', description='What to buy for the meal.', inputSchema=_schema()),
@@ -218,6 +222,14 @@ def run(meal, name, args):
     if name == 'update_dish_step':
         step = recipes.update_dish_step(recipes.get_dish_step(household, args.pop('dish_step_id', None)), args)
         return {'ok': True}, f'Updated "{step.name}" in {step.dish.name} (your recipes)'
+    if name == 'undo_last_change':
+        from meals import snapshots
+
+        snapshot = snapshots.undo(meal)
+        if snapshot is None:
+            raise ActionError('There\'s nothing of yours to undo in this meal')
+        return ({'undone': snapshot.changes, 'was_asked': snapshot.label, 'more_to_undo': snapshots.latest(meal) is not None},
+                'Undone: ' + ('; '.join(snapshot.changes) or 'your earlier changes'))
     if name == 'build_plan':
         meal.refresh_from_db()
         return plan_summary(meal, build_plan(meal)), None

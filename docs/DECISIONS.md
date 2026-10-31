@@ -154,3 +154,12 @@ Choices made while building, with the reason for each. Chris made the ones marke
 88. **Improvised turns are checked by general rules plus what the person said they asked for.** Expectations can't be written in advance for turns that are made up on the fly. "Undo" and "nothing changed" are only checked on undo and question moves, because elsewhere the simulated person uses them loosely.
 89. **Out-of-date replies are rewritten, not just flagged.** If the chat changes the meal after describing the plan, the app rebuilds the plan and gives it one chance to rewrite its reply. The stale reply and the automatic request are hidden from people and left out of later history. The earlier note-on-status-change stays as the fallback.
 90. **The chat must not claim changes it didn't make**, and must say plainly when it can't do something (such as undo) and offer the nearest thing.
+
+## Undo
+
+91. **Undo works on whole chat replies.** Before each reply, the app saves a copy of the meal, and keeps it only if the reply changed something. The Undo button and the chat's own undo tool both put back the latest copy and discard it, so undoing again goes one more reply back. It keeps the last 20 per meal. **(Chris: snapshot before each reply, a button and a tool.)**
+92. **Only the meal is undone**: its details, dishes, steps and who's cooking it. The kitchen, the household's people and recipes are shared with other meals, so undoing one meal's chat mustn't change them. The tool's description and the guide both say so.
+93. **Undone dishes and steps keep their old ids**, so the chat's earlier messages, the saved plan and any open screen still point at the right things. The plan saved with the copy comes back too, so undoing doesn't wait on the scheduler (unless cooking has started, when it plans again from now).
+94. **Undo never untics cooking progress.** Steps keep their current started/done state, because undoing a menu change shouldn't lose track of what's already in the oven.
+95. **The chat hears about the Undo button.** The button leaves a note in the chat ("Undone: …"). The model receives it with the person's next message, since the model only reads messages in turns. The system prompt also says what the undo tool would take back.
+96. **Undo within a reply starts afresh.** If the chat undoes and then makes other changes in the same reply ("broccoli instead of the peas"), the next undo goes back to just after its undo, not to before it. An undo with nothing after it leaves nothing new to undo.

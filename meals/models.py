@@ -112,3 +112,18 @@ class MealChef(models.Model):
     class Meta:
         ordering = ['chef__order', 'chef_id']
         constraints = [models.UniqueConstraint(fields=['meal', 'chef'], name='unique_meal_chef')]
+
+
+class MealSnapshot(models.Model):
+    """The meal as it was before one of the chat's replies changed it, so the change can be undone (by the Undo
+    button or by asking the chat). `data` is from meals.snapshots.capture; `label` is what the person asked;
+    `changes` are the reply's notes ("Added Garlic bread")."""
+
+    meal = models.ForeignKey(Meal, on_delete=models.CASCADE, related_name='snapshots')
+    data = models.JSONField()
+    label = models.CharField(max_length=200, blank=True)
+    changes = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-id']

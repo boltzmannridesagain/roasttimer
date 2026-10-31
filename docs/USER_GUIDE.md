@@ -145,6 +145,17 @@ The chat never guesses timings. Every time it gives you comes from the same plan
 
 Everything the chat does is an ordinary change you could make yourself in **Edit meal**, **Kitchen** or **Chefs**, and you can change it back the same way. You never have to use the chat at all.
 
+### Undo
+
+If the chat changed something you didn't want, choose **Undo** above the message box. Next to it is a list of what will be undone. The meal goes back exactly as it was before your last message to the chat: dishes, amounts, steps, serve time, number of people and who's cooking. Choose **Undo** again to go back one more message. Roast Timer keeps your last 20.
+
+You can also just tell the chat: "No, undo that" or "Put it back how it was".
+
+Good to know:
+- Undo takes the meal back to how it was **before your message**. Anything you changed by hand since then goes back too.
+- Steps you've ticked as started or done stay ticked.
+- Your kitchen, your list of people and your own recipes are shared by all your meals, so undo doesn't change them. If the chat added someone, they come off this meal but stay in **Who cooks**.
+
 ### Chat allowance
 
 The chat has a daily allowance, shown under the message box. Guests get enough for a good planning session (about 15–20 messages); signing up gives much more. When it runs out, the chat says so. Everything else in Roast Timer keeps working, and the allowance resets at midnight.

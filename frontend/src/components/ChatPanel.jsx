@@ -6,6 +6,7 @@ import { copyBugDetails, detailsText } from '../lib/bugReport.js'
 import Question, { answerText } from './Question.jsx'
 import MicButton from './MicButton.jsx'
 import { useDictation } from '../lib/dictation.js'
+import { Undo } from './Icons.jsx'
 
 // The chat beside the plan. Every change it makes is an ordinary edit, so it shows up in the plan and
 // in Edit meal straight away, and can be changed by hand.
@@ -16,6 +17,7 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
   const [pending, setPending] = useState(null)
   const [error, setError] = useState(null)
   const [bugState, setBugState] = useState(null) // null, 'saving' or 'copied'
+  const [undoing, setUndoing] = useState(false)
   const sentFirst = useRef(false)
   const bottom = useRef(null)
   const box = useRef(null)
@@ -67,6 +69,22 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
     }
   }
 
+  // Puts the meal back as it was before the chat's last change. The note it leaves is what the chat reads next time.
+  async function undoLast() {
+    if (pending || undoing) return
+    setUndoing(true)
+    setError(null)
+    try {
+      const data = await post(`meals/${meal.id}/chat/undo`)
+      setMessages((old) => [...old, ...data.messages])
+      if (data.meal) onMeal(data.meal)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setUndoing(false)
+    }
+  }
+
   // The chat's question is open while it's the last thing said (change notes aside) and not yet answered.
   const lastSaid = [...messages].reverse().find((m) => m.kind !== 'tool')
   const openQuestion = lastSaid && lastSaid.kind === 'question' && !lastSaid.answered ? lastSaid : null
@@ -110,6 +128,15 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
         )}
         <div ref={bottom} />
       </div>
+      {meal.undo && !pending && (
+        <div className="chat-undo">
+          <button type="button" className="pill small" onClick={undoLast} disabled={undoing}
+            title={`Puts the meal back as it was before you said "${meal.undo.label}". Anything changed since then goes back too.`}>
+            <Undo width="16" height="16" /> {undoing ? 'Undoing…' : 'Undo'}
+          </button>
+          <span className="muted small">{meal.undo.changes.length ? meal.undo.changes.join(' · ') : "The chat's last changes"}</span>
+        </div>
+      )}
       {error && <p className="error chat-error" role="alert">{error}</p>}
       {dictation.problem && <p className="error chat-error" role="alert">{dictation.problem}</p>}
       <form className="chat-input" onSubmit={(e) => { e.preventDefault(); send(draft) }}>

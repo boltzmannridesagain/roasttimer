@@ -28,6 +28,28 @@ describe('chat panel', () => {
     expect(screen.getByText(/75% left/)).toBeTruthy()
   })
 
+  it('offers to undo the chat\'s last change, and shows the meal it puts back', async () => {
+    const undo = { label: 'Add carrots', changes: ['Added Carrots (300 g)'] }
+    const calls = stubFetch({
+      'meals/7/chat': { messages: [], allowance },
+      'POST meals/7/chat/undo': { meal: { id: 7, undo: null }, messages: [{ id: 9, kind: 'tool', text: '', notes: ['Undone: Added Carrots (300 g)'] }] },
+    })
+    const onMeal = vi.fn()
+    render(<ChatPanel meal={{ id: 7, undo }} onMeal={onMeal} />)
+    expect(screen.getByText('Added Carrots (300 g)')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Undo/ }))
+    expect(await screen.findByText('Undone: Added Carrots (300 g)')).toBeTruthy()
+    expect(calls).toContainEqual({ method: 'POST', path: 'meals/7/chat/undo', body: {} })
+    expect(onMeal).toHaveBeenCalledWith({ id: 7, undo: null })
+  })
+
+  it('has no undo when there is nothing to undo', async () => {
+    stubFetch({ 'meals/7/chat': { messages: [], allowance } })
+    render(<ChatPanel meal={meal} onMeal={() => {}} />)
+    await screen.findByLabelText('Message')
+    expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull()
+  })
+
   it('sends the question from the home page straight away', async () => {
     const calls = stubFetch({ 'meals/7/chat': { messages: [], allowance }, 'POST meals/7/chat': { messages: [], allowance } })
     render(<ChatPanel meal={meal} onMeal={() => {}} firstMessage="Lamb for 4 at 1pm" />)

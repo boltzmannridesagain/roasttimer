@@ -3,6 +3,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from .snapshots import undo_dict
+
 
 def step_dict(s):
     return {
@@ -55,5 +57,6 @@ def meal_dict(meal):
         'plan_built_at': meal.plan_built_at.isoformat() if meal.plan_built_at else None,
         'started_at': meal.started_at.isoformat() if meal.started_at else None,
         'share_token': meal.share_token,
+        'undo': undo_dict(meal),
     })
     return data
