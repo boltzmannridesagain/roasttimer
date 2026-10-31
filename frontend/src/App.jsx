@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { HouseholdProvider, useHousehold } from './lib/household.jsx'
 import Meals from './pages/Meals.jsx'
 import MealPage from './pages/MealPage.jsx'
@@ -34,19 +34,21 @@ function Account() {
 }
 
 export default function App() {
+  // A cook's shared page is for someone who was only sent a link: no menu or account, just the brand and the switch.
+  const shared = useLocation().pathname.startsWith('/cook/')
   return (
     <HouseholdProvider>
       <header className="topbar">
         <div className="topbar-inner">
           <NavLink to="/" className="brand"><Logo /> Roast Timer</NavLink>
-          <nav aria-label="Main">
+          {shared ? <span style={{ flex: 1 }} /> : <nav aria-label="Main">
             <NavLink to="/" end>My meals</NavLink>
             <NavLink to="/kitchen">My kitchen</NavLink>
             <NavLink to="/chefs">Who cooks</NavLink>
             <NavLink to="/recipes">Recipes</NavLink>
-          </nav>
+          </nav>}
           <ThemeSwitch />
-          <Account />
+          {!shared && <Account />}
         </div>
       </header>
       <main>

@@ -45,7 +45,7 @@ export default function Gantt({ meal, plan, selected, onSelect, view = 'dish', n
   const w = (a, b) => `${Math.max(0.6, ((b - a) / span) * 100)}%`
   const step = tickStep(span)
   const ticks = []
-  const near = (m) => serveList.some((s) => Math.abs(s.at - m) < step / 3)
+  const near = (m) => serveList.some((s) => Math.abs(s.at - m) < step * 0.6)  // Room for the course's label.
   for (let m = Math.ceil(lo / step) * step; m < hi - step / 3; m += step) if (!near(m)) ticks.push(m)
   const rows = rowsBy(view, plan, kinds)
   const groups = new Set(plan.tasks.map((t) => kindOfTask(t, kinds)))

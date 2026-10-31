@@ -31,7 +31,7 @@ export default function WhoIsCooking({ meal, actions }) {
   const cooking = Object.fromEntries(meal.chefs.map((c) => [c.chef, c]))
   return (
     <section>
-      <h3>Who's cooking</h3>
+      <h3 style={{ marginTop: 0 }}>Who's cooking</h3>
       {household.chefs.map((chef) => {
         const entry = cooking[chef.id]
         return (

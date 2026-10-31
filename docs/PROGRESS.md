@@ -579,3 +579,29 @@ Chris found the app "a real techie UI", an overwhelming array of data for people
 **Tested**
 - All back end tests pass, including spoil order, keeping food warm in a low oven (and not alongside hot cooking), the checker on warm food, and a chilli-for-ten meal whose suggestion makes it fit.
 - Front end: 59 tests pass.
+
+## First look in a browser (2026-10-31, Chrome)
+
+Checked by hand in Chrome on a guest account:
+- Home page.
+- A three-course dinner party from its template: courses in Edit meal, "Served with", and making the soup ahead.
+- The plan: course serve times, "Done ahead", the cook links and a QR code.
+- A cook's own page with the whole day.
+- The timeline with course lines.
+- My kitchen with the new appliances, and the dark switch.
+- A chilli-for-ten meal that didn't fit: the suggestion and its "Make it ahead" button made it fit.
+
+No errors in the console.
+
+**Fixed after looking**
+- "1 steps" now reads "1 step".
+- A gap at the top of the Who's cooking card.
+- A time label running into a course label on the chart.
+- A cook's shared page showed the app's menu and account; it now shows just the name and the light/dark switch.
+- My kitchen's note now mentions keeping food warm in a low oven.
+
+**Noted, not changed**
+- Locally, cook links and QR codes point at localhost, which a phone can't open. They need the server's real address once it's online.
+- In dark mode the big clock card on cooking pages stays light. It's readable, but it stands out.
+
+The two test meals were deleted afterwards and light mode was put back.

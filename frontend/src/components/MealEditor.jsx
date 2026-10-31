@@ -91,7 +91,7 @@ function DishCard({ dish, actions, skills, appliances, chefs, courses }) {
     <div className={`dish-card${open ? ' open' : ''}`}>
       <div className="dish-head">
         <button className="link" onClick={() => setOpen(!open)} aria-expanded={open}>
-          {dish.name}<span className="sub">{dish.steps.length} steps · {total} min of cooking{dish.pieces > 1 ? ` · in ${dish.pieces} pieces` : ''}</span>
+          {dish.name}<span className="sub">{dish.steps.length} {dish.steps.length === 1 ? 'step' : 'steps'} · {total} min of cooking{dish.pieces > 1 ? ` · in ${dish.pieces} pieces` : ''}</span>
         </button>
         <div className="stepper small" role="group" aria-label={`How much ${dish.name}`}>
           <button type="button" aria-label={`Less ${dish.name}`} onClick={() => actions.dish(dish.id, { quantity: Math.max(by, dish.quantity - by) })}>–</button>

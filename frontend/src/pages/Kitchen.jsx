@@ -78,7 +78,7 @@ export default function Kitchen() {
           {Object.keys(KINDS).filter((k) => !ADD_FIRST.includes(k)).map((k) => <option key={k} value={k}>{kindName(k)}</option>)}
         </select>
       </div>
-      <p className="muted small">A warming drawer or hot cupboard lets cooked food wait longer before serving; plans use it when it helps. Hot food is never planned to sit out for more than two hours.</p>
+      <p className="muted small">Cooked food can wait longer before serving in a warming drawer or hot cupboard, or in an oven turned down low when it's free; plans do this when it helps. Hot food is never planned to sit out for more than two hours.</p>
     </div>
   )
 }
