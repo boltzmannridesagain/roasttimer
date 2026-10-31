@@ -7,6 +7,7 @@ import Chefs from './pages/Chefs.jsx'
 import Recipes from './pages/Recipes.jsx'
 import DishPage from './pages/DishPage.jsx'
 import CookPage from './pages/CookPage.jsx'
+import Logo from './components/Logo.jsx'
 
 function Account() {
   const { household } = useHousehold()
@@ -16,6 +17,7 @@ function Account() {
     return (
       <form method="post" action="/logout/" className="account">
         <input type="hidden" name="csrfmiddlewaretoken" value={csrf ? csrf[1] : ''} />
+        <span className="avatar" aria-hidden="true">{(household.user.name || household.user.username || '?').slice(0, 1).toUpperCase()}</span>
         <span>{household.user.name || household.user.username}</span>
         <button type="submit" className="link">Log out</button>
       </form>
@@ -34,14 +36,16 @@ export default function App() {
   return (
     <HouseholdProvider>
       <header className="topbar">
-        <NavLink to="/" className="brand">Roast Timer</NavLink>
-        <nav>
-          <NavLink to="/" end>Meals</NavLink>
-          <NavLink to="/kitchen">Kitchen</NavLink>
-          <NavLink to="/chefs">Chefs</NavLink>
-          <NavLink to="/recipes">Recipes</NavLink>
-        </nav>
-        <Account />
+        <div className="topbar-inner">
+          <NavLink to="/" className="brand"><Logo /> Roast Timer</NavLink>
+          <nav aria-label="Main">
+            <NavLink to="/" end>My meals</NavLink>
+            <NavLink to="/kitchen">My kitchen</NavLink>
+            <NavLink to="/chefs">Who cooks</NavLink>
+            <NavLink to="/recipes">Recipes</NavLink>
+          </nav>
+          <Account />
+        </div>
       </header>
       <main>
         <Routes>

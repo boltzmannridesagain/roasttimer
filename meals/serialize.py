@@ -1,4 +1,6 @@
 """Meals as plain dicts for the API and the chat."""
+from datetime import timedelta
+
 from django.utils import timezone
 
 
@@ -26,9 +28,16 @@ def meal_dish_dict(md):
 
 
 def meal_summary(meal):
+    plan = meal.plan or {}
+    start = None
+    if plan.get('start') is not None and plan.get('tasks'):
+        start = timezone.localtime(meal.serve_at + timedelta(minutes=plan['start'])).isoformat()
     return {
         'id': meal.id, 'name': meal.name, 'serve_at': timezone.localtime(meal.serve_at).isoformat(), 'guests': meal.guests,
         'updated_at': meal.updated_at.isoformat(),
+        # For the meal cards on the home page.
+        'status': plan.get('status') if plan and not meal.plan_stale else None, 'start_at': start,
+        'dish_names': [d.name for d in meal.dishes.all()],
     }
 
 

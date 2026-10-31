@@ -1,8 +1,6 @@
-import Gantt from './Gantt.jsx'
-import Timeline from './Timeline.jsx'
-import ChefLists from './ChefLists.jsx'
 import { clockAt, duration } from '../lib/time.js'
 
+// The plan's status, problems and explanations in full, for the timeline and cooking pages.
 const HEADLINE = {
   impossible: "This plan can't be done as it stands.",
   late: "This plan can't be ready on time. Here's the nearest one.",
@@ -29,28 +27,6 @@ export function PlanSummary({ plan }) {
       {plan.explanation && plan.explanation.length > 0 && (
         <ul className="explanation">{plan.explanation.map((e, i) => <li key={i}>{e.text || e}</li>)}</ul>
       )}
-    </div>
-  )
-}
-
-export default function PlanView({ meal, actions }) {
-  const plan = meal.plan
-  if (!meal.dishes.length) return <p className="muted">Add some dishes to see a plan.</p>
-  if (!plan) return <p className="muted">Working out the plan…</p>
-  return (
-    <div className="plan">
-      <PlanSummary plan={plan} />
-      <div className="gantt-wrap"><Gantt meal={meal} plan={plan} /></div>
-      <div className="plan-columns">
-        <div>
-          <h3>Step by step</h3>
-          <Timeline plan={plan} actions={actions} />
-        </div>
-        <div>
-          <h3>Who does what</h3>
-          <ChefLists plan={plan} />
-        </div>
-      </div>
     </div>
   )
 }

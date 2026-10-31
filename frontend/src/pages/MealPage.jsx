@@ -3,7 +3,8 @@ import { NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'rea
 import { del, get, patch, post } from '../lib/api.js'
 import { clock, day } from '../lib/time.js'
 import MealEditor from '../components/MealEditor.jsx'
-import PlanView from '../components/PlanView.jsx'
+import PlanOverview from '../components/PlanOverview.jsx'
+import TimelineView from '../components/TimelineView.jsx'
 import Shopping from '../components/Shopping.jsx'
 import ChatPanel from '../components/ChatPanel.jsx'
 import CookingDay from '../components/CookingDay.jsx'
@@ -76,10 +77,11 @@ export default function MealPage() {
       <div className="meal-head">
         <div>
           <h1>{meal.name}</h1>
-          <p className="muted">{day(meal.serve_at)} · serve at {clock(new Date(meal.serve_at))} · {meal.guests} people</p>
+          <p className="muted">{day(meal.serve_at)} · on the table at {clock(new Date(meal.serve_at))} · {meal.guests} people</p>
         </div>
-        <nav className="tabs">
+        <nav className="tabs" aria-label="This meal">
           <NavLink to="" end>Plan</NavLink>
+          <NavLink to="timeline">Timeline</NavLink>
           <NavLink to="edit">Edit meal</NavLink>
           <NavLink to="shopping">Shopping</NavLink>
           <NavLink to="cook">Cook</NavLink>
@@ -88,7 +90,8 @@ export default function MealPage() {
       {error && <p className="error" role="alert">{error}</p>}
       {busy && <p className="busy" aria-live="polite">Updating the plan…</p>}
       <Routes>
-        <Route index element={<PlanView meal={meal} actions={actions} />} />
+        <Route index element={<PlanOverview meal={meal} />} />
+        <Route path="timeline" element={<TimelineView meal={meal} actions={actions} />} />
         <Route path="edit" element={<MealEditor meal={meal} actions={actions} />} />
         <Route path="shopping" element={<Shopping meal={meal} />} />
         <Route path="cook" element={<CookingDay meal={meal} actions={actions} />} />
