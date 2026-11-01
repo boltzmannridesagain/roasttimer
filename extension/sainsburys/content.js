@@ -167,7 +167,7 @@ function panel(state) {
   }
   box.replaceChildren()
   const title = document.createElement('strong')
-  title.textContent = `Roast Timer · ${state.meal}`
+  title.textContent = `Roast Timer · ${state.meal} · v${chrome.runtime.getManifest().version}`
   const status = document.createElement('div')
   const current = state.items[state.i]
   status.textContent = state.message || (state.running && current
