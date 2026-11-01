@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react'
 import { get } from '../lib/api.js'
 
+// What to search for at a supermarket: the name without notes in brackets ("Baked beans (415 g tins)" -> "Baked beans").
+export function searchTerm(name) {
+  return name.replace(/\s*\([^)]*\)/g, '').trim()
+}
+
+// Sainsbury's search for the first item, carrying the whole list after "#roasttimer=" for the extension to work through.
+export function sainsburysLink(meal, items) {
+  const list = items.map((i) => ({ name: i.name, shown: i.shown, search: searchTerm(i.name) }))
+  const first = list.length ? list[0].search : ''
+  return `https://www.sainsburys.co.uk/groceries/search?searchTerm=${encodeURIComponent(first)}`
+    + `#roasttimer=${encodeURIComponent(JSON.stringify({ meal: meal.name, items: list }))}`
+}
+
 // The meal's shopping list, from each dish's ingredients at its quantity.
 export default function Shopping({ meal }) {
   const [items, setItems] = useState(null)
@@ -21,7 +34,14 @@ export default function Shopping({ meal }) {
           </li>
         ))}
       </ul>
-      <button type="button" onClick={() => window.print()} style={{ marginTop: 12 }}>Print</button>
+      <div className="row-buttons" style={{ marginTop: 12 }}>
+        <button type="button" onClick={() => window.print()}>Print</button>
+        <a className="button" href={sainsburysLink(meal, items)} target="_blank" rel="noreferrer"
+          title="Needs the Roast Timer extension for Sainsbury's; without it, this opens the first search">
+          Send to Sainsbury's
+        </a>
+      </div>
+      <p className="muted small">Send to Sainsbury's is a test: with the Roast Timer extension installed, it adds each item to your Sainsbury's basket (log in there first).</p>
     </div>
   )
 }

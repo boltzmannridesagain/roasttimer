@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Roast Timer: send to Sainsbury's",
+  "version": "0.1.0",
+  "description": "Adds a Roast Timer shopping list to your Sainsbury's basket, one item at a time, in your own logged-in session.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.sainsburys.co.uk/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

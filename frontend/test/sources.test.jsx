@@ -16,3 +16,16 @@ describe("a recipe's safety check and sources", () => {
     expect(screen.getByText(/not from a published guide/)).toBeTruthy()
   })
 })
+
+describe('sending the shopping list to Sainsbury\'s', () => {
+  it('opens the first search and carries the whole list for the extension', async () => {
+    const { sainsburysLink, searchTerm } = await import('../src/components/Shopping.jsx')
+    expect(searchTerm('Baked beans (415 g tins)')).toBe('Baked beans')
+    const link = sainsburysLink({ name: 'Sunday lunch' }, [
+      { name: 'Carrots', shown: '500 g' }, { name: 'Kidney beans (tins)', shown: '2' }])
+    const [page, hash] = link.split('#roasttimer=')
+    expect(page).toBe('https://www.sainsburys.co.uk/groceries/search?searchTerm=Carrots')
+    expect(JSON.parse(decodeURIComponent(hash))).toEqual({ meal: 'Sunday lunch', items: [
+      { name: 'Carrots', shown: '500 g', search: 'Carrots' }, { name: 'Kidney beans (tins)', shown: '2', search: 'Kidney beans' }] })
+  })
+})
