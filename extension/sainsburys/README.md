@@ -49,3 +49,25 @@ Roast Timer's **Shop this list at Sainsbury's** now links there. It needs no ext
 taps Add on each tab. If this extension is installed, it takes over from the same link and adds everything itself.
 Sainsbury's also launched SmartLists (October 2026), an AI list tool in its app that maps a typed or photographed list
 to products. It's app-only as reported, so there's nothing to link to from the web.
+
+## Spike: calling Sainsbury's own services directly (1 November 2026)
+
+Looked at the requests Sainsbury's own page makes, to see whether the extension could fill a basket in seconds.
+- **Product search:** `GET /groceries-api/gol-services/product/v1/product?filter[keyword]=…&page_size=…`
+  - Works from the shopper's tab and returns plain JSON (`product_uid`, `sainId`, `name`, prices) in about 0.5 s.
+- **Adding to the basket:** the new site uses a Next.js server action: a POST to the search page with a `next-action`
+  header (a 42-character ID that changes with every Sainsbury's release), `next-router-state-tree`, and a body of
+  `[{sku, sainId, quantity, uom, selectedCatchweight, pickTime, storeNumber, slotBooked, isBasketCreated, telemetryJourney}]`.
+  Replaying a captured Add for another product (with its `product_uid` and `sainId` from the search) was accepted
+  (200, 0.5 s). Whether it reached the basket wasn't confirmed: see the next point.
+- **The old basket service** (`/groceries-api/gol-services/basket/v2/basket`) shows an empty guest basket, and refuses
+  the shopper's sign-in token (401). Baskets have moved to the server actions.
+- **Bot protection:** the page sends usage telemetry to a scrambled address, and straight afterwards the session was
+  signed out (sent to the login page). It may have been a timeout, but it's more likely Sainsbury's security reacting
+  to the direct requests.
+
+**Verdict:** possible in principle (search the products, then replay the site's own Add with each product's IDs, a few
+seconds for ten items). But it's the most fragile route, it seems to trip Sainsbury's security, and it could get a
+shopper's account flagged. Not recommended. The list search link is the safe route, and the button-pressing extension
+(about a minute for ten items, or about 20 s if reworked to use the list search tabs) is the most automation worth
+having.
