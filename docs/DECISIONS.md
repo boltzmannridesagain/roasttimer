@@ -218,3 +218,9 @@ Choices made while building, with the reason for each. Chris made the ones marke
 123. **The old times were too short for beef, lamb and pork** (by roughly 25–40 minutes for a 1.5 kg joint), and longer for chicken. They had been written from memory.
 124. **Dishes without a source say so** on their recipe page (typical home-cooking or packet times). The chat tells people how to check meat is cooked from each dish's check, never from the clock alone.
 125. **Not yet:** rare or well done as a choice (it's medium by default, with the other times in the tips), and the missing joints (whole turkey, duck, pork belly, lamb shoulder, rib of beef).
+
+## The chat's thinking scenes
+
+126. **While the chat works, its bubble plays little kitchen scenes** instead of "Working it out…": timer, pot, oven, chopping, peas, barbecue, cake mixer, air fryer, microwave and slow cooker. Each has a line of text and shows for 3 seconds. It always ends on a notebook with the plan being written and ticked off, which Chris preferred to a bar-chart sketch because it feels homelier.
+127. **The scenes are picked in the browser, not by the model.** They have to start the moment you press Send, so asking the model would add a wait and a cost just to choose a picture. In order, it uses words in the message, where the meal's steps cook, then dish and step names, then prep at the counter. It plays up to three scenes, then the plan (frontend/src/lib/thinking.js). The model still shapes it, because it chose the dishes. Grill, deep fryer, pressure cooker and rice cooker borrow the barbecue or the pot.
+128. **The captions are friendly hints, not a live report**, because the chat answers in one go. Screen readers hear just "Working it out…". With reduced motion the scenes stand still.

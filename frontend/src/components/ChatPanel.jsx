@@ -5,6 +5,7 @@ import { useHousehold } from '../lib/household.jsx'
 import { copyBugDetails, detailsText } from '../lib/bugReport.js'
 import Question, { answerText } from './Question.jsx'
 import MicButton from './MicButton.jsx'
+import Thinking from './Thinking.jsx'
 import { useDictation } from '../lib/dictation.js'
 import { Undo } from './Icons.jsx'
 
@@ -123,7 +124,7 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
         {pending && (
           <>
             <div className="bubble user">{pending}</div>
-            <div className="bubble assistant thinking">Working it out…</div>
+            <Thinking message={pending} meal={meal} />
           </>
         )}
         <div ref={bottom} />

@@ -9,7 +9,7 @@
   --sage-soft: #E3EEE5; --sage-ink: #2F5A3C; --teal-soft: #DDEFF1; --teal-ink: #24555B;
   --error: #B3261E; --error-soft: #FBE6E3;
   --oven: #E07A5F; --oven-hot: #C24A2F; --hob: #5BA4AD; --counter: #F2C14E; --microwave: #9B86C9; --other: #8FAE7F; --heat: #A8442C;
-  --rest-a: #E6E9E3; --rest-b: #F6F7F4; --hands: #263229;
+  --rest-a: #E6E9E3; --rest-b: #F6F7F4; --hands: #263229; --steel: #9AA59C; --blade: #E4E9E2;
   --display: 'Fredoka', 'Segoe UI', system-ui, sans-serif;
   --body: 'Nunito Sans', 'Segoe UI', system-ui, sans-serif;
   --radius: 18px; --radius-sm: 12px;
@@ -25,7 +25,7 @@
     --sage-soft: #22332A; --sage-ink: #A8D3B4; --teal-soft: #1E3437; --teal-ink: #A5D8DE;
     --error: #FF8A80; --error-soft: #3A201D;
     --oven: #D9714F; --oven-hot: #E8896B; --hob: #4F9AA3; --counter: #D9AE46; --microwave: #8A76B8; --other: #7C9A6D; --heat: #C9603F;
-    --rest-a: #2C342D; --rest-b: #222923; --hands: #E9EEE7;
+    --rest-a: #2C342D; --rest-b: #222923; --hands: #E9EEE7; --steel: #6E7A70; --blade: #3A443B;
     --shadow: none;
   }
 }
@@ -37,7 +37,7 @@
   --sage-soft: #22332A; --sage-ink: #A8D3B4; --teal-soft: #1E3437; --teal-ink: #A5D8DE;
   --error: #FF8A80; --error-soft: #3A201D;
   --oven: #D9714F; --oven-hot: #E8896B; --hob: #4F9AA3; --counter: #D9AE46; --microwave: #8A76B8; --other: #7C9A6D; --heat: #C9603F;
-  --rest-a: #2C342D; --rest-b: #222923; --hands: #E9EEE7;
+  --rest-a: #2C342D; --rest-b: #222923; --hands: #E9EEE7; --steel: #6E7A70; --blade: #3A443B;
   --shadow: none;
 }
 
@@ -325,7 +325,6 @@ button.big, a.button.big { font-size: 18px; padding: 13px 24px; min-height: 52px
 .bubble p { margin: 4px 0; } .bubble ul { margin: 4px 0; padding-left: 18px; }
 .bubble.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); white-space: pre-wrap; border-radius: 16px 16px 4px 16px; }
 .bubble.assistant { align-self: flex-start; background: var(--soft); border-radius: 16px 16px 16px 4px; }
-.bubble.thinking { color: var(--muted); font-style: italic; }
 .chat-notes { list-style: none; margin: 0; padding: 0 4px; font-size: 14px; color: var(--muted); }
 .chat-notes li::before { content: '✓ '; color: var(--sage-ink); font-weight: 700; }
 .chat-input { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--soft); align-items: stretch; }
@@ -339,6 +338,124 @@ button.big, a.button.big { font-size: 18px; padding: 13px 24px; min-height: 52px
 @media (max-width: 1000px) {
   .meal-layout { grid-template-columns: 1fr; }
   .chat { position: static; height: 72vh; }
+}
+
+/* The chat's thinking scenes (components/Thinking.jsx): a little kitchen scene and a line of text while it works.
+   Each SVG part moves around its own box, so origins read as "the middle of the lid" or "the bottom of the pea". */
+.bubble.thinking { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 10px; min-width: 0; }
+.bubble.thinking .scene { display: flex; flex: none; animation: scene-in 0.25s ease-out; }
+.bubble.thinking .scene-caption { font-size: 15px; font-weight: 600; color: var(--ink-2); animation: scene-in 0.25s ease-out; }
+.scene-art { width: 80px; height: 56px; overflow: visible; }
+.scene-art [class] { transform-box: fill-box; }
+@keyframes scene-in { from { opacity: 0; } }
+@keyframes scene-rise { 0% { opacity: 0; transform: translateY(4px); } 30% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-9px); } }
+@keyframes scene-flicker { from { transform: scaleY(1); } to { transform: scaleY(0.6); } }
+@keyframes scene-glow { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.8; } }
+@keyframes scene-blink { 0% { opacity: 1; } 50% { opacity: 0.25; } }
+.scene-art .d1 { animation-delay: 0.7s !important; } .scene-art .d2 { animation-delay: 1.4s !important; }
+.scene-art .d1s { animation-delay: 0.15s !important; } .scene-art .d2s { animation-delay: 0.3s !important; }
+
+/* Kitchen timer (the logo) */
+.scene-art .t-hand { transform-origin: 50% 100%; animation: scene-tick 2.4s steps(12) infinite; }
+.scene-art .t-button { animation: scene-press 2.4s ease-out infinite; }
+.scene-art .t-face { transform-origin: 50% 50%; animation: scene-ring 2.4s ease-out infinite; }
+@keyframes scene-tick { to { transform: rotate(360deg); } }
+@keyframes scene-press { 0%, 10%, 100% { transform: translateY(0); } 4% { transform: translateY(2.5px); } }
+@keyframes scene-ring { 0%, 14%, 100% { transform: rotate(0); } 3% { transform: rotate(-6deg); } 7% { transform: rotate(5deg); } 11% { transform: rotate(-2deg); } }
+
+/* Pot with a rattling lid */
+.scene-art .p-lid { transform-origin: 50% 100%; animation: scene-rattle 1.6s ease-in-out infinite; }
+.scene-art .p-steam { opacity: 0; animation: scene-rise 2.1s ease-out infinite; }
+.scene-art .p-flame { transform-origin: 50% 100%; animation: scene-flicker 0.45s ease-in-out infinite alternate; }
+@keyframes scene-rattle { 0%, 45%, 100% { transform: none; } 8% { transform: translateY(-3px) rotate(-5deg); } 16% { transform: translateY(-1px) rotate(4deg); } 24% { transform: translateY(-2.5px) rotate(-3deg); } 34% { transform: none; } }
+
+/* Oven with a roast browning */
+.scene-art .o-glow { animation: scene-glow 1.8s ease-in-out infinite; }
+.scene-art .o-roast { animation: scene-brown 3.6s ease-in-out infinite; }
+.scene-art .o-light { animation: scene-blink 1.2s steps(2) infinite; }
+.scene-art .o-knob { transform-origin: 50% 50%; animation: scene-twist 3.6s ease-in-out infinite; }
+.scene-art .o-heat { opacity: 0; animation: scene-rise 1.8s ease-out infinite; }
+@keyframes scene-brown { 0%, 100% { fill: var(--counter); } 50% { fill: var(--oven-hot); } }
+@keyframes scene-twist { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(120deg); } }
+
+/* Chopping a carrot */
+.scene-art .c-knife { animation: scene-chop 0.6s ease-in infinite; }
+.scene-art .c-coin { opacity: 0; animation: scene-slide 1.8s ease-out infinite; }
+.scene-art .c-coin.d1 { animation-delay: 0.6s !important; } .scene-art .c-coin.d2 { animation-delay: 1.2s !important; }
+@keyframes scene-chop { 0%, 100% { transform: translateY(-10px); } 45%, 55% { transform: translateY(0); } }
+@keyframes scene-slide { 0% { opacity: 0; transform: translate(0, 0); } 12% { opacity: 1; } 30% { transform: translate(7px, -4px); } 45% { transform: translate(12px, 0); } 80% { opacity: 1; transform: translate(20px, 0); } 100% { opacity: 0; transform: translate(24px, 0); } }
+
+/* Writing the plan: a to-do list in a notebook, ticked off line by line, beside a cup of tea */
+.scene-art .n-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.scene-art .n-line.r0 { animation: scene-n-w0 4.4s linear infinite; } .scene-art .n-line.r1 { animation: scene-n-w1 4.4s linear infinite; }
+.scene-art .n-line.r2 { animation: scene-n-w2 4.4s linear infinite; } .scene-art .n-line.r3 { animation: scene-n-w3 4.4s linear infinite; }
+.scene-art .n-tick { transform-origin: 50% 50%; opacity: 0; }
+.scene-art .n-tick.r0 { animation: scene-n-t0 4.4s ease-out infinite; } .scene-art .n-tick.r1 { animation: scene-n-t1 4.4s ease-out infinite; }
+.scene-art .n-tick.r2 { animation: scene-n-t2 4.4s ease-out infinite; } .scene-art .n-tick.r3 { animation: scene-n-t3 4.4s ease-out infinite; }
+.scene-art .n-pencil { animation: scene-n-pencil 4.4s linear infinite; }
+@keyframes scene-n-w0 { 0% { stroke-dashoffset: 1; opacity: 1; } 18%, 92% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes scene-n-w1 { 0%, 22% { stroke-dashoffset: 1; opacity: 1; } 40%, 92% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes scene-n-w2 { 0%, 44% { stroke-dashoffset: 1; opacity: 1; } 62%, 92% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes scene-n-w3 { 0%, 66% { stroke-dashoffset: 1; opacity: 1; } 84%, 92% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes scene-n-t0 { 0%, 18% { opacity: 0; transform: scale(0.4); } 21% { opacity: 1; transform: scale(1.25); } 24%, 92% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes scene-n-t1 { 0%, 40% { opacity: 0; transform: scale(0.4); } 43% { opacity: 1; transform: scale(1.25); } 46%, 92% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes scene-n-t2 { 0%, 62% { opacity: 0; transform: scale(0.4); } 65% { opacity: 1; transform: scale(1.25); } 68%, 92% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes scene-n-t3 { 0%, 84% { opacity: 0; transform: scale(0.4); } 87% { opacity: 1; transform: scale(1.25); } 90%, 92% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes scene-n-pencil {
+  0% { transform: translate(0, 0); } 9% { transform: translate(12px, -1px); } 18% { transform: translate(24px, 0); }
+  22% { transform: translate(0, 8px); } 31% { transform: translate(12px, 7px); } 40% { transform: translate(24px, 8px); }
+  44% { transform: translate(0, 16px); } 53% { transform: translate(12px, 15px); } 62% { transform: translate(24px, 16px); }
+  66% { transform: translate(0, 24px); } 75% { transform: translate(12px, 23px); } 84% { transform: translate(24px, 24px); }
+  92% { transform: translate(28px, 10px); } 100% { transform: translate(0, 0); }
+}
+
+/* Peas hopping in a pan */
+.scene-art .f-pea { transform-origin: 50% 100%; animation: scene-hop 1.2s ease-in-out infinite; }
+.scene-art .f-pan { transform-origin: 100% 50%; animation: scene-toss 1.2s ease-in-out infinite; }
+@keyframes scene-hop { 0%, 60%, 100% { transform: translateY(0) scale(1, 1); } 25% { transform: translateY(-13px) scale(0.94, 1.06); } 50% { transform: translateY(0) scale(1.15, 0.85); } }
+@keyframes scene-toss { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-4deg); } 30% { transform: rotate(1deg); } }
+
+/* Barbecue: sausages turning over the coals */
+.scene-art .b-sausage { transform-origin: 50% 50%; animation: scene-turn 1.8s ease-in-out infinite; }
+.scene-art .b-sausage.d1 { animation-delay: 0.9s !important; }
+.scene-art .b-smoke { opacity: 0; animation: scene-rise 2.4s ease-out infinite; }
+@keyframes scene-turn { 0%, 55% { transform: none; } 65% { transform: translateY(-8px) rotate(90deg); } 75%, 100% { transform: translateY(0) rotate(180deg); } }
+
+/* Stand mixer whisking */
+.scene-art .m-whisk { transform-origin: 50% 50%; animation: scene-whisk 0.32s linear infinite; }
+.scene-art .m-body { animation: scene-jitter 0.18s linear infinite; }
+.scene-art .m-splat { opacity: 0; animation: scene-splat-l 1.4s ease-out infinite; }
+.scene-art .m-splat.r { animation-name: scene-splat-r; animation-delay: 0.7s; }
+@keyframes scene-whisk { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.25); } }
+@keyframes scene-jitter { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(0.6px, -0.4px); } 75% { transform: translate(-0.6px, 0.3px); } }
+@keyframes scene-splat-l { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-7px, -11px); } }
+@keyframes scene-splat-r { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -12px); } }
+
+/* Air fryer: the drawer slides out for a shake */
+.scene-art .a-drawer { animation: scene-drawer 2.8s ease-in-out infinite; }
+.scene-art .a-chips { animation: scene-shake-chips 2.8s ease-in-out infinite; }
+@keyframes scene-drawer { 0%, 15% { transform: translateX(0); } 30% { transform: translateX(-18px); } 38% { transform: translateX(-15px); } 44% { transform: translateX(-18px); } 50% { transform: translateX(-15px); } 56% { transform: translateX(-18px); } 75%, 100% { transform: translateX(0); } }
+@keyframes scene-shake-chips { 0%, 36% { transform: translateY(0); } 41% { transform: translateY(-4px); } 47% { transform: translateY(0); } 53% { transform: translateY(-4px); } 59%, 100% { transform: translateY(0); } }
+
+/* Microwave: the bowl turns, then a ding */
+.scene-art .w-stripe { animation: scene-spin-stripe 1.6s linear infinite; }
+.scene-art .w-ding { opacity: 0; animation: scene-ding 3.2s ease-out infinite; }
+.scene-art .w-steam { opacity: 0; animation: scene-rise 1.8s ease-out infinite; }
+@keyframes scene-spin-stripe { 0% { opacity: 0; transform: translateX(0); } 15%, 75% { opacity: 0.8; } 100% { opacity: 0; transform: translateX(11px); } }
+@keyframes scene-ding { 0%, 84% { opacity: 0; transform: scale(0.6); } 88% { opacity: 1; transform: scale(1.1); } 96% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+
+/* Slow cooker: low and slow */
+.scene-art .s-lid { animation: scene-puff 4s ease-in-out infinite; }
+.scene-art .s-z { opacity: 0; animation: scene-snooze 3.6s ease-out infinite; }
+.scene-art .s-z.d1 { animation-delay: 1.2s !important; } .scene-art .s-z.d2 { animation-delay: 2.4s !important; }
+.scene-art .s-bubble { transform-origin: 50% 50%; opacity: 0; animation: scene-bloop 3s ease-in-out infinite; }
+.scene-art .s-bubble.d1 { animation-delay: 1.5s !important; }
+@keyframes scene-puff { 0%, 70%, 100% { transform: none; } 78% { transform: translateY(-2.5px); } 86% { transform: none; } }
+@keyframes scene-snooze { 0% { opacity: 0; transform: translate(0, 0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(7px, -11px); } }
+@keyframes scene-bloop { 0% { opacity: 0; transform: scale(0.3); } 50% { opacity: 1; transform: scale(1); } 65% { opacity: 0; transform: scale(1.5); } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .scene-art *, .bubble.thinking .scene, .bubble.thinking .scene-caption { animation: none !important; }
+  .scene-art .n-line { stroke-dashoffset: 0; } .scene-art .n-tick { opacity: 1; }
 }
 
 /* Question cards in the chat */
