@@ -46,4 +46,7 @@ assert.equal(sandbox.packsNeeded("Sainsbury's Mixed Leaf Salad 180g", { amount: 
 assert.equal(sandbox.packsNeeded("Sainsbury's Celery Sticks 250g", { amount: 3, unit: '' }), 1)
 assert.equal(sandbox.packsNeeded("Sainsbury's Onions Loose", { amount: 3, unit: '' }), 3)
 assert.equal(sandbox.packsNeeded("Sainsbury's Onions 1kg", { amount: 3, unit: '' }), 1)
+assert.equal(pick(["Add Sainsbury's Chopped Tomatoes 227g to basket", "Add Sainsbury's Italian Chopped Tomatoes 400g to basket",
+  "Add Sainsbury's Italian Chopped Tomatoes 4×400g to basket"], { search: 'Chopped tomatoes', amount: 800, unit: 'g' }),
+  "Sainsbury's Italian Chopped Tomatoes 400g")
 console.log('extension picks the right products and pack counts')

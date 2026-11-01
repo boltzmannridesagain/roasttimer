@@ -156,13 +156,16 @@ function choose(buttons, item) {
   const best = Math.max(...pool.map((p) => p.matched))
   let group = pool.filter((p) => p.matched === best)
   const fewest = Math.min(...group.map((p) => p.extra))
-  group = group.filter((p) => p.extra <= fewest)
-  if (item.unit === 'g' || item.unit === 'ml') {
-    const waste = (p) => {
-      const size = packSize(p.name)
-      return size ? packsFor(item.amount, size) * size - item.amount : Infinity
-    }
-    group.sort((a, b) => waste(a) - waste(b) || a.i - b.i)
+  const weighed = item.unit === 'g' || item.unit === 'ml'
+  // By weight, one extra word ("Italian Chopped Tomatoes 400g") is fine if it wastes less than four small tins.
+  group = group.filter((p) => p.extra <= fewest + (weighed ? 1 : 0))
+  if (weighed) {
+    const size = (p) => packSize(p.name)
+    const packs = (p) => (size(p) ? packsFor(item.amount, size(p)) : Infinity)
+    const waste = (p) => (size(p) ? packs(p) * size(p) - item.amount : Infinity)
+    group.sort((a, b) => waste(a) - waste(b) || packs(a) - packs(b) || a.extra - b.extra || a.i - b.i)
+  } else {
+    group.sort((a, b) => a.extra - b.extra || a.i - b.i)
   }
   return group[0].b
 }
