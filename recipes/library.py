@@ -401,7 +401,7 @@ DISHES += [
          [step('Bring a big pan of water to the boil', 10, None, 'hob', ends=(1, 1), per=2, hold=15),
           step('Cook the pasta', 11, 'hob', 'hob', ends=(2, 3), mid=1, hold=5,
                instructions='Well salted water; check the packet time. Save a mug of the water.')],
-         [('Dried pasta', 1, 'g', 500)]),
+         [('Spaghetti', 1, 'g', 500)]),
     dish('lasagne', 'Lasagne', 'main', 'g', 350, 250,
          'Beef ragu and white sauce layered with pasta sheets and baked.',
          [step('Make the meat sauce', 45, 'hob', 'hob', ends=(15, 2), mid=2, hold=60,

@@ -72,7 +72,7 @@ async function run(state) {
     const buttons = visible()
     const inBasket = () => document.querySelectorAll(IN_BASKET).length
     let outcome
-    if (inBasket() > 0) {
+    if (alreadyInBasket(item)) {
       // Something from this search is already in the basket (added before, or by the shopper): don't add another.
       outcome = { ...item, status: 'already in basket' }
     } else if (!buttons.length) {
@@ -80,8 +80,9 @@ async function run(state) {
     } else {
       const button = choose(buttons, item)
       const product = productName(button)
+      const before = inBasket()
       button.click()
-      const added = (await waitFor(() => (inBasket() > 0 ? [true] : []), 6000)).length > 0
+      const added = (await waitFor(() => (inBasket() > before ? [true] : []), 6000)).length > 0
       const packs = added ? packsNeeded(product, item) : 1
       const got = packs > 1 ? await topUp(product, packs) : 1
       if (!added && /login|logon|signin/i.test(location.href)) {
@@ -129,21 +130,58 @@ function packSize(name) {
   return n
 }
 
-// Which result to add: never a paid placement; one whose name has every word searched for; then the smallest pack
-// that covers the amount needed (or the biggest if none does). Falls back to the first unpaid result.
+// Words, compared loosely: "Leaves" ~ "Leaf", "Onions" ~ "Onion", "Worcester" ~ "Worcestershire".
+const IGNORED = new Set(['sainsbury', 'the', 'and', 'or', 'of', 'with', 'in', 'a', 'so', 'by', 'british', 'irish'])
+const stem = (w) => w.toLowerCase().replace(/[^a-z]/g, '').replace(/ves$/, 'f').replace(/(es|s)$/, '')
+const stems = (text) => text.split(/[\s,&×/()-]+/).filter((w) => w && !/\d/.test(w)).map(stem).filter((w) => w.length > 1 && !IGNORED.has(w))
+const alike = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)))
+
+// How well a product's name fits what was searched for: how many of the searched words it has, and how many words
+// it has that weren't asked for ("Spring Onions Bunch" has two more than "Onions 1kg").
+function fit(name, search) {
+  const want = stems(search)
+  const have = stems(name)
+  return {
+    matched: want.filter((w) => have.some((h) => alike(w, h))).length,
+    extra: have.filter((h) => !want.some((w) => alike(w, h))).length,
+    all: want.length,
+  }
+}
+
+// Which result to add: never a paid placement; the best fit to the words searched for (most of them, fewest extra
+// words); then, for a weight or volume, the one that wastes least once enough packs are counted.
 function choose(buttons, item) {
-  const unpaid = buttons.filter((b) => !paid(b)).slice(0, 12)
-  const pool = unpaid.length ? unpaid : buttons
-  const words = item.search.toLowerCase().split(/\s+/).filter((w) => w.length > 2)
-  const named = pool.filter((b) => words.every((w) => productName(b).toLowerCase().includes(w)))
-  const candidates = named.length ? named : pool
-  const want = item.unit === 'g' || item.unit === 'ml' ? item.amount : null
-  if (!want) return candidates[0]
-  const sized = candidates.map((b) => ({ b, size: packSize(productName(b)) })).filter((c) => c.size)
-  const covering = sized.filter((c) => c.size >= want).sort((a, b) => a.size - b.size)
-  if (covering.length) return covering[0].b
-  if (sized.length) return sized.sort((a, b) => b.size - a.size)[0].b
-  return candidates[0]
+  const unpaid = buttons.filter((b) => !paid(b)).slice(0, 15)
+  const pool = (unpaid.length ? unpaid : buttons).map((b, i) => ({ b, i, name: productName(b), ...fit(productName(b), item.search) }))
+  const best = Math.max(...pool.map((p) => p.matched))
+  let group = pool.filter((p) => p.matched === best)
+  const fewest = Math.min(...group.map((p) => p.extra))
+  group = group.filter((p) => p.extra <= fewest)
+  if (item.unit === 'g' || item.unit === 'ml') {
+    const waste = (p) => {
+      const size = packSize(p.name)
+      return size ? packsFor(item.amount, size) * size - item.amount : Infinity
+    }
+    group.sort((a, b) => waste(a) - waste(b) || a.i - b.i)
+  }
+  return group[0].b
+}
+
+// Packs to cover an amount, rounding up only when what's left over is more than about a sixth of a pack:
+// 200 g of leaves is one 180 g bag; 800 g of tomatoes is two 400 g tins; 1 kg in 400 g packs is three.
+function packsFor(amount, size) {
+  const whole = Math.floor(amount / size)
+  return Math.max(1, whole + (amount - whole * size > size * 0.15 ? 1 : 0))
+}
+
+// Is something matching this search already in the basket? (Not just anything on the page: the garlic baguette
+// added a moment ago also shows up when searching for garlic.)
+function alreadyInBasket(item) {
+  return [...document.querySelectorAll(IN_BASKET)].some((q) => {
+    const name = q.textContent.split(/Decrease Value|Update Value|Increase Value/)[0].trim()
+    const f = fit(name, item.search)
+    return f.all > 0 && f.matched === f.all
+  })
 }
 
 // How many packs cover the amount needed, from the pack size in the name: 1 kg of mince in 500g packs is 2, 6 eggs
@@ -152,11 +190,12 @@ const MAX_PACKS = 6
 function packsNeeded(product, item) {
   if (item.unit === 'g' || item.unit === 'ml') {
     const size = packSize(product)
-    return size ? Math.min(MAX_PACKS, Math.max(1, Math.ceil(item.amount / size))) : 1
+    return size ? Math.min(MAX_PACKS, packsFor(item.amount, size)) : 1
   }
   const m = product.match(/\bx\s?(\d+)\b|(\d+)\s*(?:pack|pk)\b/i)
-  const each = m ? parseInt(m[1] || m[2], 10) : 1
-  return Math.min(MAX_PACKS, Math.max(1, Math.ceil((item.amount || 1) / each)))
+  if (m) return Math.min(MAX_PACKS, Math.max(1, Math.ceil((item.amount || 1) / parseInt(m[1] || m[2], 10))))
+  if (packSize(product)) return 1 // "Celery Sticks 250g": one bag, however many sticks were wanted.
+  return Math.min(MAX_PACKS, Math.max(1, Math.round(item.amount || 1))) // Loose or single items: one each.
 }
 
 // Presses + on the product's quantity control until it shows `packs`. Returns the quantity reached.
