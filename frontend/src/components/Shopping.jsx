@@ -6,11 +6,13 @@ export function searchTerm(name) {
   return name.replace(/\s*\([^)]*\)/g, '').trim()
 }
 
-// Sainsbury's search for the first item, carrying the whole list after "#roasttimer=" for the extension to work through.
+// Sainsbury's own list search: one results page with a tab for each item, where the shopper taps Add. The same
+// list rides along after "#roasttimer=", so the Roast Timer extension (a test), if installed, adds them by itself.
 export function sainsburysLink(meal, items) {
   const list = items.map((i) => ({ name: i.name, shown: i.shown, search: searchTerm(i.name), amount: i.amount, unit: i.unit }))
   const first = list.length ? list[0].search : ''
-  return `https://www.sainsburys.co.uk/groceries/search?searchTerm=${encodeURIComponent(first)}`
+  const all = list.map((i) => i.search.replace(/,/g, ' ')).join(',')
+  return `https://www.sainsburys.co.uk/groceries/search?searchTerm=${encodeURIComponent(first)}&searchList=${encodeURIComponent(all)}`
     + `#roasttimer=${encodeURIComponent(JSON.stringify({ meal: meal.name, items: list }))}`
 }
 
@@ -36,12 +38,11 @@ export default function Shopping({ meal }) {
       </ul>
       <div className="row-buttons" style={{ marginTop: 12 }}>
         <button type="button" onClick={() => window.print()}>Print</button>
-        <a className="button" href={sainsburysLink(meal, items)} target="_blank" rel="noreferrer"
-          title="Needs the Roast Timer extension for Sainsbury's; without it, this opens the first search">
-          Send to Sainsbury's
+        <a className="button" href={sainsburysLink(meal, items)} target="_blank" rel="noreferrer">
+          Shop this list at Sainsbury's
         </a>
       </div>
-      <p className="muted small">Send to Sainsbury's is a test: with the Roast Timer extension installed, it adds each item to your Sainsbury's basket (log in there first).</p>
+      <p className="muted small">Opens Sainsbury's with a tab for each item on this list, ready to add to your basket.</p>
     </div>
   )
 }

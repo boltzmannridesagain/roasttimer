@@ -24,7 +24,7 @@ describe('sending the shopping list to Sainsbury\'s', () => {
     const link = sainsburysLink({ name: 'Sunday lunch' }, [
       { name: 'Carrots', shown: '500 g', amount: 500, unit: 'g' }, { name: 'Kidney beans (tins)', shown: '2', amount: 2, unit: '' }])
     const [page, hash] = link.split('#roasttimer=')
-    expect(page).toBe('https://www.sainsburys.co.uk/groceries/search?searchTerm=Carrots')
+    expect(page).toBe('https://www.sainsburys.co.uk/groceries/search?searchTerm=Carrots&searchList=Carrots%2CKidney%20beans')
     expect(JSON.parse(decodeURIComponent(hash))).toEqual({ meal: 'Sunday lunch', items: [
       { name: 'Carrots', shown: '500 g', search: 'Carrots', amount: 500, unit: 'g' },
       { name: 'Kidney beans (tins)', shown: '2', search: 'Kidney beans', amount: 2, unit: '' }] })

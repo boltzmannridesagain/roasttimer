@@ -21,4 +21,7 @@ const flour = ["Add Featured, Sainsbury's Plain Flour 1.5kg to basket", 'Add Nec
 assert.equal(sandbox.productName(sandbox.choose(flour, { search: 'Plain flour', amount: 500, unit: 'g' })), "Sainsbury's Plain Flour 500g")
 assert.equal(sandbox.productName(sandbox.choose(flour, { search: 'Plain flour', amount: 1000, unit: 'g' })), 'McDougalls 1.1kg Pre-Sifted Plain Flour')
 assert.equal(sandbox.packSize('Milk 4 pints'), 2272)
+const tomatoes = ["Add Sainsbury's Italian Chopped Tomatoes 4×400g to basket", "Add Sainsbury's Chopped Tomatoes 400g to basket"].map(button)
+assert.equal(sandbox.productName(sandbox.choose(tomatoes, { search: 'Chopped tomatoes', amount: 400, unit: 'g' })), "Sainsbury's Chopped Tomatoes 400g")
+assert.equal(sandbox.packSize('Tomatoes 4×400g'), 1600)
 console.log('extension picks the right products')

@@ -107,12 +107,13 @@ function productName(button) {
 
 const paid = (button) => /^Add (Featured|Sponsored)\b/i.test(button.getAttribute('aria-label') || '')
 
-// A pack size from a product name, in grams or millilitres: "1.5kg" -> 1500, "4 pints" -> 2272, "500g" -> 500.
+// A pack size from a product name, in grams or millilitres: "1.5kg" -> 1500, "4 pints" -> 2272, "500g" -> 500,
+// and multipacks in all: "4x400g" -> 1600.
 function packSize(name) {
-  const m = name.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l|litres?|ltr|pints?)\b/i)
+  const m = name.match(/(?:(\d+)\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*(kg|g|ml|l|litres?|ltr|pints?)\b/i)
   if (!m) return null
-  const n = parseFloat(m[1])
-  const unit = m[2].toLowerCase()
+  const n = parseFloat(m[2]) * (m[1] ? parseInt(m[1], 10) : 1)
+  const unit = m[3].toLowerCase()
   if (unit === 'kg' || unit.startsWith('l')) return n * 1000
   if (unit.startsWith('pint')) return n * 568
   return n

@@ -34,3 +34,18 @@ Three items: carrots, milk, plain flour.
   changes when reloaded in `chrome://extensions`), so it chose sponsored products again: premium eggs, a butter-style
   spread instead of butter, and Tilda basmati. To try: reload the extension first, every time `content.js` changes.
 - **Amounts:** one of each. It doesn't yet add several packs when one isn't enough.
+- **Third run (cheddar, spaghetti, chopped tomatoes), with the new version loaded:**
+  - No sponsored picks. Extra mature cheddar 400 g and spaghetti 500 g were right.
+  - The tomatoes were a 4×400 g pack, because "4×" wasn't read. Fixed: multipacks count in full.
+
+## The simpler route: Sainsbury's own list search
+
+Sainsbury's website has **Search by list** (`/groceries/search-a-list-of-items`): paste items separated by commas and get
+one results page with a tab for each item. The page's address carries the whole list, so a link opens it directly:
+
+    https://www.sainsburys.co.uk/groceries/search?searchTerm=<first item>&searchList=<item>,<item>,...
+
+Roast Timer's **Shop this list at Sainsbury's** now links there. It needs no extension and works on phones. The shopper
+taps Add on each tab. If this extension is installed, it takes over from the same link and adds everything itself.
+Sainsbury's also launched SmartLists (October 2026), an AI list tool in its app that maps a typed or photographed list
+to products. It's app-only as reported, so there's nothing to link to from the web.
