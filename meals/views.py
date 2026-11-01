@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from core.api import HouseholdView, NotFound, ok
 
 from . import actions
-from .models import Course, Meal
+from .models import Course, Meal, MealIngredient
 from .planning import build_plan
 from .serialize import meal_dict, meal_summary
 from .shopping import shopping_list
@@ -175,4 +175,21 @@ class CourseDetail(HouseholdView):
         course = self.course(course_id)
         meal = course.meal
         actions.remove_course(course)
+        return ok(meal_dict(meal))
+
+
+class MealDishExtras(HouseholdView):
+    def post(self, request, meal_dish_id):
+        md = actions.get_meal_dish(self.household, meal_dish_id)
+        actions.set_extra(md, request.data)
+        return ok(meal_dict(md.meal), 201)
+
+
+class ExtraDetail(HouseholdView):
+    def delete(self, request, extra_id):
+        extra = MealIngredient.objects.filter(meal_dish__meal__household=self.household, id=extra_id).select_related('meal_dish__meal').first()
+        if extra is None:
+            raise NotFound('Ingredient')
+        meal = extra.meal_dish.meal
+        actions.remove_extra(extra)
         return ok(meal_dict(meal))

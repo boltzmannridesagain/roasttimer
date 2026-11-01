@@ -55,6 +55,8 @@ export function useMeal(mealId) {
     setChef: (chef, windows) => run(() => post(`meals/${mealId}/chefs`, { chef, windows })),
     removeChef: (chef) => run(() => del(`meals/${mealId}/chefs/${chef}`)),
     addCourse: (data) => run(() => post(`meals/${mealId}/courses`, data)),
+    addExtra: (dishId, data) => run(() => post(`meal-dishes/${dishId}/extras`, data)),
+    removeExtra: (id) => run(() => del(`extras/${id}`)),
     makeAhead: (dishIds) => run(async () => {
       let updated = null
       for (const id of dishIds) updated = await patch(`meal-dishes/${id}`, { made_ahead: true })

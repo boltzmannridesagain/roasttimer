@@ -63,6 +63,12 @@ How you work:
   that. It doesn't undo changes to the kitchen, the household's chefs or their recipes; say so if that matters.
 - Only say you've changed, added, removed or put something back when one of your tools did it in this reply. If you
   can't do what they ask, say so plainly and offer the nearest thing you can do.
+- Ingredients and the shopping list: when someone says what they like to put in a dish ("I add dark chocolate and
+  Lea & Perrins"), add each with add_ingredient to that dish, with a sensible amount for the meal and their brand
+  names kept. Then check every dish's ingredients below against its step names: anything a step uses that isn't in
+  the ingredients (a step that chops garlic and celery when neither is listed) gets added with add_ingredient, with a
+  usual amount for the meal; mention it in one line. Don't add salt, pepper or water. A dish you create gets its full
+  ingredient list.
 - Courses and waves: when food is eaten in stages (a starter, then the main, then dessert; or a buffet topped up
   with a second lot later), make a course for each serving time with set_course and put each dish in its course.
   The meal's serve time is when the first lot is served. A typical sit-down dinner: main about 30-45 minutes after
@@ -147,7 +153,7 @@ def meal_text(meal):
     if courses:
         lines.append('Courses (course id, name, serve time): ' + '; '.join(
             f'[{c.id}] {c.name} at {timezone.localtime(c.serve_at):%H:%M}' for c in courses))
-    dishes = list(meal.dishes.select_related('course', 'dish').prefetch_related('steps__skill', 'steps__pinned_chef'))
+    dishes = list(meal.dishes.select_related('course', 'dish').prefetch_related('steps__skill', 'steps__pinned_chef', 'extras', 'dish__ingredients'))
     if dishes:
         lines.append('Dishes (meal_dish id, name, quantity; then step id, name, minutes):')
         for md in dishes:
@@ -160,6 +166,10 @@ def meal_text(meal):
             lines.append(f'- [{md.id}] {md.name}: {_qty(md.quantity, md.unit)}{pieces}' + (f' ({"; ".join(extra)})' if extra else ''))
             if md.dish and md.dish.safety:
                 lines.append(f'    is it cooked? {md.dish.safety}')
+            recipe = [i.name for i in md.dish.ingredients.all()] if md.dish else []
+            extras = [f'{e.name} ({_qty(e.amount, e.unit)})' for e in md.extras.all()]
+            lines.append('    ingredients: ' + (', '.join(recipe) or 'none listed')
+                         + (f'; added for this meal: {", ".join(extras)}' if extras else ''))
             for s in md.steps.all():
                 extra = []
                 if s.appliance_kind:

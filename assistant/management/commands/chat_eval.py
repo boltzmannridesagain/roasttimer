@@ -12,6 +12,11 @@ from core.households import create_household
 from meals import actions
 
 CONVERSATIONS = {
+    # The private demo: a dish in the library plus what the person likes to put in it, ending on the shopping list.
+    'demo': [
+        "I want to do a spaghetti bolognese for four people on Tuesday at 8pm. I like to put dark chocolate and "
+        "Lea & Perrins Worcestershire sauce in mine, and a splash of red wine.",
+    ],
     'roast': [
         "I'm doing a roast dinner for 8 o'clock for 6 people.",
         'Actually make it beef. And my partner Sam can help from 6pm, but he only peels and chops.',
@@ -86,6 +91,11 @@ class Command(BaseCommand):
                     meal.refresh_from_db()
                     plan = meal.plan or {}
                     self.stdout.write(f'    (plan: {plan.get("status")}, {len(plan.get("tasks", []))} steps)')
+                from meals.shopping import shopping_list
+
+                self.stdout.write('    Shopping list: ' + '; '.join(
+                    f'{i["shown"]} {i["name"]}' + (' (extra)' if i['extra'] else '') + (' (staple)' if i['staple'] else '')
+                    for i in shopping_list(meal)))
             finally:
                 household.delete()
         calls = ModelCall.objects.filter(created_at__gte=started)

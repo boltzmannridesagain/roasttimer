@@ -676,7 +676,9 @@ def explain(result, data: PlanInput):
         if step.final and delay + step.serve - t['end'] >= 10 and not t.get('over'):
             out.append({'kind': 'early', 'dish_name': t['dish_name'], 'step_name': t['name'],
                         'minutes': delay + step.serve - t['end'], 'hold': step.hold_after,
-                        'kept_hot': t.get('kept_hot', False)})
+                        'kept_hot': t.get('kept_hot', False),
+                        # Cooked food is kept warm; food nothing heats (a salad, a cold dessert) just waits covered.
+                        'hot': any(s.appliance_kind for s in data.steps if s.dish == step.dish)})
     return out
 
 

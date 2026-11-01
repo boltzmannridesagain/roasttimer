@@ -83,6 +83,25 @@ class MealDish(models.Model):
         return self.name
 
 
+class MealIngredient(models.Model):
+    """Something added to one dish in this meal on top of its recipe: what the person likes to put in ("dark
+    chocolate", "Lea & Perrins"), or what the recipe was missing. The amount is for the whole meal, as bought."""
+
+    UNITS = [('g', 'grams'), ('ml', 'ml'), ('', 'items')]
+
+    meal_dish = models.ForeignKey(MealDish, on_delete=models.CASCADE, related_name='extras')
+    name = models.CharField(max_length=80)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, default=1)
+    unit = models.CharField(max_length=4, choices=UNITS, blank=True)
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order', 'id']
+
+    def __str__(self):
+        return f'{self.meal_dish}: {self.name}'
+
+
 class MealStep(models.Model):
     meal_dish = models.ForeignKey(MealDish, on_delete=models.CASCADE, related_name='steps')
     source = models.ForeignKey(DishStep, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')

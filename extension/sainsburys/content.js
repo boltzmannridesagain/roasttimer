@@ -82,6 +82,8 @@ async function run(state) {
       const product = productName(button)
       button.click()
       const added = (await waitFor(() => (inBasket() > 0 ? [true] : []), 6000)).length > 0
+      const packs = added ? packsNeeded(product, item) : 1
+      const got = packs > 1 ? await topUp(product, packs) : 1
       if (!added && /login|logon|signin/i.test(location.href)) {
         state.running = false
         state.message = 'Log in to Sainsbury\'s in this tab, then press Resume.'
@@ -89,7 +91,7 @@ async function run(state) {
         panel(state)
         return
       }
-      outcome = added ? { ...item, status: 'added', product } : { ...item, status: 'not added', product }
+      outcome = added ? { ...item, status: 'added', product, packs: got } : { ...item, status: 'not added', product }
     }
     state.done.push(outcome)
     state.i += 1
@@ -144,6 +146,36 @@ function choose(buttons, item) {
   return candidates[0]
 }
 
+// How many packs cover the amount needed, from the pack size in the name: 1 kg of mince in 500g packs is 2, 6 eggs
+// in a box of 6 is 1. At most 6, so a misread can't fill the basket.
+const MAX_PACKS = 6
+function packsNeeded(product, item) {
+  if (item.unit === 'g' || item.unit === 'ml') {
+    const size = packSize(product)
+    return size ? Math.min(MAX_PACKS, Math.max(1, Math.ceil(item.amount / size))) : 1
+  }
+  const m = product.match(/\bx\s?(\d+)\b|(\d+)\s*(?:pack|pk)\b/i)
+  const each = m ? parseInt(m[1] || m[2], 10) : 1
+  return Math.min(MAX_PACKS, Math.max(1, Math.ceil((item.amount || 1) / each)))
+}
+
+// Presses + on the product's quantity control until it shows `packs`. Returns the quantity reached.
+async function topUp(product, packs) {
+  const control = () => [...document.querySelectorAll(IN_BASKET)].find((q) => q.textContent.startsWith(product))
+  const quantity = () => {
+    const m = (control()?.textContent || '').match(/Update Value, (\d+)/)
+    return m ? parseInt(m[1], 10) : 1
+  }
+  for (let tries = 0; quantity() < packs && tries < packs * 2; tries++) {
+    const plus = [...(control()?.querySelectorAll('button') || [])].find((b) => /^Increase/i.test(b.textContent.trim()))
+    if (!plus) break
+    const before = quantity()
+    plus.click()
+    await waitFor(() => (quantity() > before ? [true] : []), 4000)
+  }
+  return quantity()
+}
+
 async function waitFor(find, ms) {
   const until = Date.now() + ms
   while (Date.now() < until) {
@@ -179,7 +211,7 @@ function panel(state) {
   for (const d of state.done) {
     const li = document.createElement('li')
     li.textContent = {
-      added: `${d.shown} ${d.name} → ${d.product}`,
+      added: `${d.shown} ${d.name} → ${d.packs > 1 ? `${d.packs} × ` : ''}${d.product}`,
       'already in basket': `${d.shown} ${d.name}: already in your basket`,
       'not added': `${d.shown} ${d.name}: couldn't add ${d.product || 'it'} (log in, or add it yourself)`,
     }[d.status] || `${d.shown} ${d.name}: not found`

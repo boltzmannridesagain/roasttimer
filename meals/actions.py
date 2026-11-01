@@ -10,7 +10,7 @@ from core.api import ActionError, NotFound, as_datetime, as_decimal, as_int, as_
 from core.models import Appliance, Chef, Skill
 from recipes.models import Dish
 
-from .models import DEFAULT_MEAL_NAME, Course, Meal, MealChef, MealDish, MealStep
+from .models import DEFAULT_MEAL_NAME, Course, Meal, MealChef, MealDish, MealIngredient, MealStep
 from .scaling import step_fields
 
 MEAL_FIELDS = ('name', 'serve_at', 'guests', 'notes')
@@ -450,3 +450,33 @@ def set_step_progress(step, state):
     step.save(update_fields=['started_at', 'done_at'])
     touch(step.meal_dish.meal)
     return step
+
+
+@transaction.atomic
+def set_extra(md, data):
+    """Adds an ingredient to a dish in this meal, or changes the amount of one already added (by name). An amount of
+    0 takes it off. Returns the extra, or None when taken off."""
+    name = as_text(data.get('name'), 'name', 80)
+    unit = data.get('unit') or ''
+    if unit not in ('g', 'ml', ''):
+        raise ActionError('Unit must be g, ml or blank (a number of items)', 'unit')
+    amount = as_decimal(data.get('amount', 1), 'amount', Decimal('0'))
+    extra = md.extras.filter(name__iexact=name).first()
+    if amount == 0:
+        if extra:
+            extra.delete()
+        touch(md.meal)
+        return None
+    if extra is None:
+        order = (md.extras.aggregate(m=Max('order'))['m'] or 0) + 1
+        extra = MealIngredient(meal_dish=md, order=order, name=name)
+    extra.amount, extra.unit = amount, unit
+    extra.save()
+    touch(md.meal)
+    return extra
+
+
+def remove_extra(extra):
+    meal = extra.meal_dish.meal
+    extra.delete()
+    touch(meal)

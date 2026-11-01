@@ -4,6 +4,19 @@ from collections import OrderedDict
 from decimal import Decimal
 
 
+# Things most kitchens already have. They're on the list (ticked off) but left out of a supermarket basket unless
+# the shopper ticks them back in.
+STAPLES = ['salt', 'black pepper', 'pepper', 'olive oil', 'sunflower oil', 'vegetable oil', 'rapeseed oil', 'oil',
+           'dried herbs', 'dried oregano', 'dried basil', 'dried thyme', 'mixed herbs', 'sugar', 'caster sugar',
+           'plain flour', 'stock cubes', 'stock cube', 'garlic granules', 'paprika', 'ground cumin', 'chilli powder',
+           'curry powder', 'bicarbonate of soda', 'baking powder', 'vinegar', 'water']
+
+
+def is_staple(name):
+    n = name.lower().strip()
+    return n in STAPLES or n.endswith(' oil')
+
+
 def round_up(amount, step):
     step = step or Decimal(1)
     return Decimal(math.ceil(amount / step)) * step
@@ -20,7 +33,14 @@ def shown(amount, unit):
 
 def shopping_list(meal):
     items = OrderedDict()
-    for md in meal.dishes.select_related('dish').prefetch_related('dish__ingredients'):
+    for md in meal.dishes.select_related('dish').prefetch_related('dish__ingredients', 'extras'):
+        for extra in md.extras.all():  # On top of the recipe, for this meal: amounts are already for the meal.
+            key = (extra.name.lower(), extra.unit)
+            item = items.setdefault(key, {'name': extra.name, 'unit': extra.unit, 'raw': Decimal(0),
+                                          'round_to': Decimal(1), 'dishes': [], 'extra': True})
+            item['raw'] += extra.amount
+            if md.name not in item['dishes']:
+                item['dishes'].append(md.name)
         if md.dish is None:
             continue
         for ing in md.dish.ingredients.all():
@@ -37,5 +57,6 @@ def shopping_list(meal):
         if amount <= 0:
             continue
         out.append({'name': item['name'], 'amount': float(amount), 'unit': item['unit'],
-                    'shown': shown(amount, item['unit']), 'dishes': item['dishes']})
+                    'shown': shown(amount, item['unit']), 'dishes': item['dishes'], 'extra': item.get('extra', False),
+                    'staple': is_staple(item['name'])})
     return sorted(out, key=lambda i: i['name'].lower())

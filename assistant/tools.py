@@ -1,6 +1,8 @@
 """The chat's tools. Each one calls the same edit actions the screens use (ground rule 2), so the chat can't
 do anything a person couldn't, and the same checks and messages apply. A tool returns a small JSON result
 for the model and a short note for people ("Added Carrots, 500 g")."""
+from decimal import ROUND_DOWN, Decimal
+
 from core import actions as kitchen
 from core.api import ActionError
 from meals import actions as meals
@@ -38,6 +40,12 @@ SPECS = [
          '"can be made ahead"; false to make it as part of the plan).',
          inputSchema=_schema({'meal_dish_id': INT, 'course_id': {'type': ['integer', 'null']},
                               'made_ahead': {'type': 'boolean'}}, ['meal_dish_id'])),
+    dict(name='add_ingredient', description='Add an ingredient to one dish in this meal, on top of its recipe, for '
+         'the shopping list: what the person likes to put in (keep brand names they give, e.g. "Lea & Perrins '
+         'Worcestershire sauce"), or a main ingredient the recipe is missing. amount is for the whole meal as bought '
+         '(g, ml, or a number of items with unit ""). Use it again to change the amount; amount 0 takes it off.',
+         inputSchema=_schema({'meal_dish_id': INT, 'name': STR, 'amount': NUM,
+                              'unit': {'type': 'string', 'enum': ['g', 'ml', '']}}, ['meal_dish_id', 'name', 'amount'])),
     dict(name='set_course', description='Add a course (a serving time: starter, main, dessert; or a wave of food at a '
          'party or buffet), or change one (give course_id). Dishes in no course are served at the meal\'s own time.',
          inputSchema=_schema({'course_id': INT, 'name': STR, 'serve_at': TIME})),
@@ -95,6 +103,10 @@ SPECS = [
              'per_person': {'type': 'number', 'description': 'Usual amount per person, in the unit.'},
              'description': STR,
              'quantity': {'type': 'number', 'description': 'Amount for this meal, in the unit. Leave out for per_person x people.'},
+             'ingredients': {'type': 'array', 'description': 'What to buy, per person: every main ingredient (not water). '
+                             'Leave out what nobody buys specially only if it is salt or pepper.',
+                             'items': {'type': 'object', 'required': ['name', 'per_person', 'unit'], 'properties': {
+                                 'name': STR, 'per_person': NUM, 'unit': {'type': 'string', 'enum': ['g', 'ml', '']}}}},
              'steps': {'type': 'array', 'items': {'type': 'object', 'required': ['name', 'minutes'], 'properties': {
                  'name': STR, 'minutes': INT,
                  'appliance': {'type': 'string', 'enum': [''] + COOKING},
@@ -105,7 +117,7 @@ SPECS = [
                  'skill': STR, 'can_wait': {'type': 'integer', 'description': 'Minutes it stays good once done.'},
                  'per_tray': {'type': 'number', 'description': 'How much (in the unit) fits on one oven shelf, air fryer basket or barbecue grill space.'},
              }}},
-         }, ['name', 'category', 'unit', 'per_person', 'steps'])),
+         }, ['name', 'category', 'unit', 'per_person', 'ingredients', 'steps'])),
     dict(name='update_dish_step', description='Correct a step of one of the household\'s own dishes (e.g. the person '
          'gives the time on the packet). Changes it for future meals; use update_step for this meal\'s copy too.',
          inputSchema=_schema({'dish_step_id': INT, 'name': STR, 'duration': INT, 'temp_min': INT, 'temp_max': INT,
@@ -137,7 +149,7 @@ def _qty(quantity, unit):
         return f'{q / 1000:g} kg'
     if unit == 'ml' and q >= 1000:
         return f'{q / 1000:g} litres'
-    return f'{q:g}' if unit == 'each' else f'{q:g} {unit}'
+    return f'{q:g}' if unit == 'each' else f'{q:g} {unit}'.strip()
 
 
 def plan_summary(meal, plan):
@@ -225,6 +237,14 @@ def run(meal, name, args):
         if 'made_ahead' in args:
             notes.append(f'{md.name}: made ahead' if md.made_ahead else f'{md.name}: made as part of the plan')
         return {'ok': True}, '; '.join(notes) or None
+    if name == 'add_ingredient':
+        md = meals.get_meal_dish(household, args.get('meal_dish_id'))
+        if md.meal_id != meal.id:
+            raise ActionError('That dish is in a different meal')
+        extra = meals.set_extra(md, args)
+        if extra is None:
+            return {'ok': True}, f'{md.name}: took off {args.get("name")}'
+        return {'ok': True}, f'{md.name}: added {extra.name} ({_qty(extra.amount, extra.unit)})'
     if name == 'set_course':
         course = meals.get_course(meal, args.pop('course_id')) if args.get('course_id') else None
         course = meals.save_course(meal, args, course)
@@ -335,6 +355,13 @@ def create_dish(meal, args):
             if 'skill' not in data:
                 data['skill'] = {'oven': 'oven', 'hob': 'hob'}.get(data['appliance_kind'], 'mix')
             recipes.add_dish_step(dish, data)
+        per = Decimal(str(dish.per_person)) or Decimal(1)
+        # Per unit of the dish, rounded down so a meal's total doesn't tip over into an extra pack when rounded up.
+        recipes.set_ingredients(dish, [
+            {'name': i.get('name'), 'amount': float((Decimal(str(i.get('per_person') or 0)) / per).quantize(Decimal('0.0001'), ROUND_DOWN)),
+             'unit': i.get('unit') or '',
+             'round_to': 25 if (i.get('unit') or '') in ('g', 'ml') else 1}
+            for i in (args.get('ingredients') or []) if i.get('name') and float(i.get('per_person') or 0) > 0])
         md = meals.add_dish(meal, dish.id, args.get('quantity'))
     return ({'dish_id': dish.id, 'meal_dish_id': md.id, 'quantity': float(md.quantity), 'unit': md.unit,
              'steps': [{'dish_step_id': st.id, 'name': st.name, 'minutes': st.duration} for st in dish.steps.all()]},

@@ -10,7 +10,7 @@ from django.utils.dateparse import parse_datetime
 from core.models import Appliance, Chef, Skill
 from recipes.models import Dish, DishStep
 
-from .models import Course, MealChef, MealDish, MealSnapshot, MealStep
+from .models import Course, MealChef, MealDish, MealIngredient, MealSnapshot, MealStep
 
 KEEP = 20  # Snapshots kept per meal; older ones can't be undone.
 STEP_FIELDS = ['order', 'name', 'instructions', 'appliance_kind', 'duration', 'hands_on', 'attend_start', 'attend_end',
@@ -28,7 +28,7 @@ def capture(meal):
     """The meal as plain data. Two captures are equal when nothing undoable has changed."""
     meal.refresh_from_db()
     dishes = []
-    for md in meal.dishes.prefetch_related('steps'):
+    for md in meal.dishes.prefetch_related('steps', 'extras'):
         steps = []
         for s in md.steps.all():
             step = {f: getattr(s, f) for f in STEP_FIELDS + STEP_LINKS}
@@ -37,7 +37,9 @@ def capture(meal):
         dishes.append({'id': md.id, 'dish_id': md.dish_id, 'name': md.name, 'category': md.category,
                        'quantity': str(md.quantity), 'unit': md.unit,
                        'max_piece': str(md.max_piece) if md.max_piece is not None else None,
-                       'order': md.order, 'course_id': md.course_id, 'made_ahead': md.made_ahead, 'steps': steps})
+                       'order': md.order, 'course_id': md.course_id, 'made_ahead': md.made_ahead, 'steps': steps,
+                       'extras': [{'name': e.name, 'amount': str(e.amount), 'unit': e.unit, 'order': e.order}
+                                  for e in md.extras.all()]})
     return {
         'name': meal.name, 'serve_at': _iso(meal.serve_at), 'guests': meal.guests, 'notes': meal.notes,
         'dishes': dishes,
@@ -100,6 +102,8 @@ def restore(meal, data):
             course_id=d.get('course_id'), made_ahead=d.get('made_ahead', False),
             id=d['id'], meal=meal, dish_id=d['dish_id'] if d['dish_id'] in dishes_ok else None, name=d['name'],
             category=d['category'], quantity=d['quantity'], unit=d['unit'], max_piece=d['max_piece'], order=d['order'])
+        for e in d.get('extras', []):
+            MealIngredient.objects.create(meal_dish=md, **e)
         for s in d['steps']:
             kept = progress.get(s['id'], {})
             MealStep.objects.create(

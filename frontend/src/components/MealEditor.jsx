@@ -82,6 +82,51 @@ function FineTune({ step, edit, remove, skills, appliances, chefs, onClose }) {
   )
 }
 
+// Ingredients added to this dish for this meal (by the chat or by hand), on top of its recipe.
+function Extras({ dish, actions }) {
+  const [adding, setAdding] = useState(false)
+  const [name, setName] = useState('')
+  const [amount, setAmount] = useState('')
+  const [unit, setUnit] = useState('g')
+  const extras = dish.extras || []
+  if (!extras.length && !adding) {
+    return <button type="button" className="link small extras-add" onClick={() => setAdding(true)}>+ Add an ingredient for this meal</button>
+  }
+  function submit(e) {
+    e.preventDefault()
+    if (!name.trim() || !(Number(amount) > 0)) return
+    actions.addExtra(dish.id, { name: name.trim(), amount: Number(amount), unit: unit === 'items' ? '' : unit })
+    setName(''); setAmount(''); setAdding(false)
+  }
+  return (
+    <div className="extras">
+      {extras.length > 0 && (
+        <ul>
+          {extras.map((x) => (
+            <li key={x.id}>
+              <span className="tag extra">added</span> {x.name} <span className="muted small">{x.amount} {x.unit}</span>
+              <button type="button" className="icon" aria-label={`Remove ${x.name}`} onClick={() => actions.removeExtra(x.id)}>×</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {adding ? (
+        <form className="extras-form" onSubmit={submit}>
+          <input aria-label="Ingredient" placeholder="e.g. Lea & Perrins" value={name} onChange={(e) => setName(e.target.value)} />
+          <input aria-label="Amount" type="number" min="0" step="any" placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <select aria-label="Unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
+            <option value="g">g</option><option value="ml">ml</option><option value="items">items</option>
+          </select>
+          <button type="submit" className="primary">Add</button>
+          <button type="button" className="link" onClick={() => setAdding(false)}>Cancel</button>
+        </form>
+      ) : (
+        <button type="button" className="link small extras-add" onClick={() => setAdding(true)}>+ Add an ingredient</button>
+      )}
+    </div>
+  )
+}
+
 function DishCard({ dish, actions, skills, appliances, chefs, courses }) {
   const [open, setOpen] = useState(false)
   const [openStep, setOpenStep] = useState(null)
@@ -122,6 +167,7 @@ function DishCard({ dish, actions, skills, appliances, chefs, courses }) {
           )}
         </div>
       )}
+      <Extras dish={dish} actions={actions} />
       {open && (
         <>
           <ol className="step-list">

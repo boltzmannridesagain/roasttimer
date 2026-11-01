@@ -181,9 +181,12 @@ def describe(meal: Meal, result):
             if fact.get('kept_hot'):
                 fact['text'] = (f'{fact["dish_name"]} will be ready {fact["minutes"]} minutes before serving: '
                                 f'it\'s kept warm until then.')
-            else:
+            elif fact.get('hot', True):
                 fact['text'] = (f'{fact["dish_name"]} will be ready {fact["minutes"]} minutes before serving: '
                                 f'keep it warm (it can wait {fact["hold"]}).')
+            else:
+                fact['text'] = (f'{fact["dish_name"]} will be ready {fact["minutes"]} minutes before serving: '
+                                f'keep it covered until then.')
     if result.get('delay'):
         result['ready_at'] = clock(meal, result['delay'])
         for problem in result['problems']:
