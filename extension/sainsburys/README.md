@@ -71,3 +71,17 @@ seconds for ten items). But it's the most fragile route, it seems to trip Sainsb
 shopper's account flagged. Not recommended. The list search link is the safe route, and the button-pressing extension
 (about a minute for ten items, or about 20 s if reworked to use the list search tabs) is the most automation worth
 having.
+
+## Timed run (version 0.3.0, 1 November 2026)
+
+**5 items added in 31 seconds**, about 6 seconds each, so roughly a minute for ten. All five were the right product and
+size: Greek yoghurt 500 g, orange juice 1 L, frozen peas 1.2 kg (the smallest bag covering 1 kg), stock cubes, and sliced
+mushrooms 250 g.
+
+Where the time goes, per item: about 2.5 s for Sainsbury's to serve the page (each list tab is a full page load), about
+1–2 s for an Add to be confirmed, and about 1 s of settling and pause. The page load is the floor without the hidden
+requests (ruled out above). Opening two or three tabs at once could roughly halve the total, but it's less like a
+person shopping, so it would be more likely to trip Sainsbury's bot protection.
+
+**Loading tip:** Chrome kept running an old copy until the extension was removed and loaded unpacked again from the WSL
+folder. The panel title now shows the version, to make that obvious.
