@@ -60,8 +60,10 @@ For a close, private demo only (it uses Sainsbury's logo and an unofficial brows
 4. **Third rehearsal (0.6.0, live):** 15 items in 60 s, then the check ran and found nothing wrong. Basket: 17
    items, £28.60. Every pick was sensible (spaghetti for dried pasta, Lea & Perrins, mixed leaf salad, brown onions
    1 kg, two 400 g tins). The chat didn't swap the pasta for spaghetti itself; the search happened to pick spaghetti.
-   Swapping in the browser is still untried live, because nothing needed swapping.
+   Swapping in the browser is still untried live, because nothing needed swapping. Both fixed since (see 6).
 5. **Swap test (0.6.0, live):** a hand-made two-item link asked for smoked paprika and unsalted butter but searched
    only "paprika" and "butter", so the extension added plain paprika and salted butter. The check caught both and
    the extension swapped them (19 s in all). The basket then held only the smoked paprika and unsalted butter, the
    wrong ones taken out. These two are still in the basket (£31.60 total): empty it before the demo.
+6. **Fixes after the third rehearsal:** the list says "1 Garlic bulb" and "1 Garlic baguette", and the chat now puts
+   spaghetti on the list in place of dried pasta (checked with the real model, not yet in a browser rehearsal).

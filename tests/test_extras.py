@@ -70,3 +70,21 @@ def test_a_dish_the_chat_creates_comes_with_its_ingredients(client, meal, script
     items = shopping(client, meal)
     assert items['Long grain rice']['shown'] == '300 g'  # 75 g a person, for 4.
     assert items['Scotch bonnet']['shown'] == '1'
+
+
+def test_one_counted_thing_reads_as_one():
+    from meals.shopping import named
+
+    assert named('Garlic bulbs', 1, '') == 'Garlic bulb'
+    assert named('Baking potatoes', 1, '') == 'Baking potato'
+    assert named('Baked beans (415 g tins)', 1, '') == 'Baked beans (415 g tin)'
+    assert named('Chicken thighs (skin on)', 1, '') == 'Chicken thigh (skin on)'
+    assert named('Onions', 3, '') == 'Onions' and named('Carrots', 1, 'g') == 'Carrots'
+    assert named('Cucumber', 1, '') == 'Cucumber' and named('Asparagus', 1, '') == 'Asparagus'
+
+
+def test_a_dish_the_chat_adds_comes_back_with_its_ingredients(client, meal, script):
+    s = script(reply(use('add_dish', dish_id=dish_id(client, 'bolognese'))), say('Added.'))
+    chat(client, meal, 'Rigatoni bolognese please')
+    result = s.requests[1]['messages'][-1]['content'][0]['toolResult']['content'][0]['json']
+    assert 'Beef mince' in result['ingredients'] and 'instead_of' in result['check']

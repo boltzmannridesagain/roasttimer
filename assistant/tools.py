@@ -147,6 +147,15 @@ SPECS = [
 ]
 
 
+def _added(md):
+    """A dish just added, with its recipe's ingredients by name, so the same reply can add to them or name the kind
+    (instead_of) without waiting for the next message's meal summary."""
+    return {'meal_dish_id': md.id, 'name': md.name, 'quantity': float(md.quantity), 'unit': md.unit,
+            'ingredients': [i.name for i in md.dish.ingredients.all()] if md.dish else [],
+            'check': 'If their message names a kind of any of these ingredients (a pasta shape, a cut of meat), use '
+                     'add_ingredient with instead_of now.'}
+
+
 def _qty(quantity, unit):
     q = float(quantity)
     if unit == 'g' and q >= 1000:
@@ -217,13 +226,11 @@ def run(meal, name, args):
     if name == 'apply_template':
         added = meals.apply_template(meal, args.get('template_id'))
         names = [f'{md.name} ({_qty(md.quantity, md.unit)})' for md in added]
-        return {'added': [{'meal_dish_id': md.id, 'name': md.name, 'quantity': float(md.quantity), 'unit': md.unit}
-                          for md in added]}, ('Added ' + ', '.join(names)) if names else None
+        return {'added': [_added(md) for md in added]}, ('Added ' + ', '.join(names)) if names else None
     if name == 'add_dish':
         md = meals.add_dish(meal, args.get('dish_id'), args.get('quantity'), args.get('course_id'))
         where = f' for {md.course.name.lower()}' if md.course else ''
-        return ({'meal_dish_id': md.id, 'name': md.name, 'quantity': float(md.quantity), 'unit': md.unit},
-                f'Added {md.name} ({_qty(md.quantity, md.unit)}){where}')
+        return _added(md), f'Added {md.name} ({_qty(md.quantity, md.unit)}){where}'
     if name == 'update_dish':
         md = meals.get_meal_dish(household, args.get('meal_dish_id'))
         if md.meal_id != meal.id:

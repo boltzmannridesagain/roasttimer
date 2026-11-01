@@ -242,3 +242,9 @@ Choices made while building, with the reason for each. Chris made the ones marke
   by side, with the other options from each search, and the extension swaps the wrong ones. It can only choose from
   what Sainsbury's showed, never invent a product. It uses the meal's share token, is limited like the chat, and
   runs once per basket.
+132. **A single counted item reads as one on the shopping list** ("1 Garlic bulb", "1 Baked beans (415 g tin)"), worked
+  out from the name when it's displayed, so recipes keep plural names.
+133. **When the chat adds a dish it's told that dish's ingredients straight away**, with a reminder to swap in any kind
+  the person named (a pasta shape, a cut of meat). Before, a dish added in a reply had no ingredients the model could
+  see until the next message, so "spaghetti bolognese" left "Dried pasta" on the list. Checked with the real model:
+  spaghetti swapped in when asked, and nothing swapped when no shape was named.

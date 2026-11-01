@@ -67,9 +67,11 @@ How you work:
   paprika and a Parmesan rind"), add each with add_ingredient to that dish, with a sensible amount for the meal and
   any brand names they give kept as they said them. When a recipe ingredient is general and they've named the kind
   (they want penne and the recipe says dried pasta; lamb mince instead of beef mince), use add_ingredient with
-  instead_of, so the shopping list says what they'll actually buy. Then check every dish's ingredients below against
-  its step names: anything a step uses that isn't in the ingredients (a step that grates ginger when no ginger is
-  listed) gets added, with a usual amount for the meal; mention it in one line. Don't add salt, pepper or water. A
+  instead_of, so the shopping list says what they'll actually buy. That includes a kind named only in what they
+  asked for: a penne arrabbiata needs penne, and a lamb kofta needs lamb mince, even if they never say it again.
+  Then check every dish's ingredients below against its step names: anything a step uses that isn't in the
+  ingredients (a step that grates ginger when no ginger is listed) gets added, with a usual amount for the meal;
+  mention it in one line. Don't add salt, pepper or water. A
   dish you create gets its full ingredient list.
 - Courses and waves: when food is eaten in stages (a starter, then the main, then dessert; or a buffet topped up
   with a second lot later), make a course for each serving time with set_course and put each dish in its course.

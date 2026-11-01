@@ -31,6 +31,32 @@ def shown(amount, unit):
     return f'{number} {unit}'.strip()
 
 
+def singular(word):
+    if word.lower().endswith(('ss', 'us', 'is')) or not word.lower().endswith('s'):
+        return word
+    if word.lower().endswith('oes'):
+        return word[:-2]  # potatoes -> potato
+    if word.lower().endswith('ies'):
+        return word[:-3] + 'y'
+    return word[:-1]
+
+
+def named(name, amount, unit):
+    """"1 Garlic bulb", not "1 Garlic bulbs": a single counted thing reads as one. In "Baked beans (415 g tins)"
+    it's the tin that's one; in "Chicken thighs (skin on)" it's the thigh."""
+    if unit or amount != 1:
+        return name
+    head, bracket, note = name.partition(' (')
+    if bracket:
+        words = note.rstrip(')').split(' ')
+        if words[-1].lower().endswith('s') and singular(words[-1]) != words[-1]:
+            return f"{head} ({' '.join(words[:-1] + [singular(words[-1])])})"
+        words = head.split(' ')
+        return f"{' '.join(words[:-1] + [singular(words[-1])])} ({note}"
+    words = name.split(' ')
+    return ' '.join(words[:-1] + [singular(words[-1])])
+
+
 def shopping_list(meal):
     items = OrderedDict()
     for md in meal.dishes.select_related('dish').prefetch_related('dish__ingredients', 'extras'):
@@ -67,7 +93,7 @@ def shopping_list(meal):
         amount = round_up(item['raw'], item['round_to'])
         if amount <= 0:
             continue
-        out.append({'name': item['name'], 'amount': float(amount), 'unit': item['unit'],
+        out.append({'name': named(item['name'], amount, item['unit']), 'amount': float(amount), 'unit': item['unit'],
                     'shown': shown(amount, item['unit']), 'dishes': item['dishes'], 'extra': item.get('extra', False),
                     'staple': is_staple(item['name'])})
     return sorted(out, key=lambda i: i['name'].lower())
