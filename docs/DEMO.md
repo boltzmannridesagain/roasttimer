@@ -8,11 +8,14 @@ For a close, private demo only (it uses Sainsbury's logo and an unofficial brows
 2. **Log in at sainsburys.co.uk** in Chrome.
 3. **Load the extension:**
    - `chrome://extensions` → **Load unpacked** → `\\wsl$\Ubuntu\home\chris\wentworth\roasttimer\extension\sainsburys`.
-   - The card should say **0.4.0**, and the panel on Sainsbury's shows the version in its title. If it's older,
+   - The card should say **0.5.1**, and the panel on Sainsbury's shows the version in its title. If it's older,
      remove it and load it again.
 4. **Start Roast Timer:** `docker compose up -d`, then http://localhost:8100. Use a fresh guest window, or delete old
    meals first.
-5. **Do one full rehearsal,** then empty the basket again.
+5. **Check the chat allowance:** guests get 300,000 tokens a day, and cached prompt tokens count in full, so that's
+   only about five or six chats. For demos, the local `.env` has `CHAT_GUEST_DAILY_TOKENS=2000000`. Restart with
+   `docker compose up -d web` after changing it.
+6. **Do one full rehearsal,** then empty the basket again.
 
 ## The script
 
@@ -36,3 +39,12 @@ For a close, private demo only (it uses Sainsbury's logo and an unofficial brows
   It isn't always the brand you'd choose.
 - **Fragile:** a Sainsbury's site change can break the extension.
 - **Your extras:** if the chat picks an odd amount, change it in **Edit meal** under the dish (added ingredients).
+
+## Rehearsals (1 November 2026)
+
+1. **First rehearsal:** everything ran (15 items in 59 s), but six picks were wrong: crisps for Lea & Perrins,
+   spring onions, spinach for salad leaves, three packs of celery, a four-pack of tomatoes, and garlic skipped.
+   Fixed in 0.5.0.
+2. **Second rehearsal (0.5.0):** 15 items in 61 s, every pick right except four small tins of tomatoes instead of two
+   400 g ones, which 0.5.1 fixes (tested on the real labels, not yet live). Basket: 18 items, £27.90. Before this run
+   the guest chat allowance had run out, hence the raised limit above.
