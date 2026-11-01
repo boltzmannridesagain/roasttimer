@@ -6,6 +6,7 @@
 
 const KEY = 'roasttimer'
 const ADD = 'button[data-testid="gw-add-to-basket"]'
+const IN_BASKET = '[data-testid="gw-product-card-item-quantity"]' // A product's quantity counter: it's in the basket.
 const SEARCH = (term) => `https://www.sainsburys.co.uk/groceries/search?searchTerm=${encodeURIComponent(term)}`
 const TROLLEY = 'https://www.sainsburys.co.uk/gol-ui/trolley'
 const WAIT_FOR_RESULTS = 15000
@@ -62,22 +63,26 @@ async function run(state) {
     }
     state.tries = 0
     const buttons = await waitFor(() => [...document.querySelectorAll(ADD)].filter((b) => b.offsetParent !== null), WAIT_FOR_RESULTS)
+    const inBasket = () => document.querySelectorAll(IN_BASKET).length
     let outcome
-    if (!buttons.length) {
+    if (inBasket() > 0) {
+      // Something from this search is already in the basket (added before, or by the shopper): don't add another.
+      outcome = { ...item, status: 'already in basket' }
+    } else if (!buttons.length) {
       outcome = { ...item, status: 'not found' }
     } else {
-      const button = buttons.find((b) => !/^Add Featured/i.test(b.getAttribute('aria-label') || '')) || buttons[0]
-      const product = (button.getAttribute('aria-label') || '').replace(/^Add (Featured, )?(Nectar Price, )?/i, '').replace(/ to basket$/i, '')
+      const button = choose(buttons, item)
+      const product = productName(button)
       button.click()
-      await sleep(2500)
-      if (needsLogin()) {
+      const added = (await waitFor(() => (inBasket() > 0 ? [true] : []), 6000)).length > 0
+      if (!added && /login|logon|signin/i.test(location.href)) {
         state.running = false
         state.message = 'Log in to Sainsbury\'s in this tab, then press Resume.'
         await save(state)
         panel(state)
         return
       }
-      outcome = { ...item, status: 'added', product }
+      outcome = added ? { ...item, status: 'added', product } : { ...item, status: 'not added', product }
     }
     state.done.push(outcome)
     state.i += 1
@@ -93,10 +98,41 @@ async function run(state) {
   }
 }
 
-function needsLogin() {
-  if (/login|logon|signin/i.test(location.href)) return true
-  const dialog = document.querySelector('[role="dialog"]')
-  return !!(dialog && /log ?in|sign ?in/i.test(dialog.textContent || ''))
+// "Add Featured, Nectar Price, Sainsbury's Plain Flour 1.5kg to basket" -> "Sainsbury's Plain Flour 1.5kg".
+function productName(button) {
+  return (button.getAttribute('aria-label') || '')
+    .replace(/^Add /i, '').replace(/ to basket$/i, '')
+    .replace(/^((Featured|Sponsored|Nectar Price|New|Offer)\s*,\s*)+/i, '')
+}
+
+const paid = (button) => /^Add (Featured|Sponsored)\b/i.test(button.getAttribute('aria-label') || '')
+
+// A pack size from a product name, in grams or millilitres: "1.5kg" -> 1500, "4 pints" -> 2272, "500g" -> 500.
+function packSize(name) {
+  const m = name.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l|litres?|ltr|pints?)\b/i)
+  if (!m) return null
+  const n = parseFloat(m[1])
+  const unit = m[2].toLowerCase()
+  if (unit === 'kg' || unit.startsWith('l')) return n * 1000
+  if (unit.startsWith('pint')) return n * 568
+  return n
+}
+
+// Which result to add: never a paid placement; one whose name has every word searched for; then the smallest pack
+// that covers the amount needed (or the biggest if none does). Falls back to the first unpaid result.
+function choose(buttons, item) {
+  const unpaid = buttons.filter((b) => !paid(b)).slice(0, 12)
+  const pool = unpaid.length ? unpaid : buttons
+  const words = item.search.toLowerCase().split(/\s+/).filter((w) => w.length > 2)
+  const named = pool.filter((b) => words.every((w) => productName(b).toLowerCase().includes(w)))
+  const candidates = named.length ? named : pool
+  const want = item.unit === 'g' || item.unit === 'ml' ? item.amount : null
+  if (!want) return candidates[0]
+  const sized = candidates.map((b) => ({ b, size: packSize(productName(b)) })).filter((c) => c.size)
+  const covering = sized.filter((c) => c.size >= want).sort((a, b) => a.size - b.size)
+  if (covering.length) return covering[0].b
+  if (sized.length) return sized.sort((a, b) => b.size - a.size)[0].b
+  return candidates[0]
 }
 
 async function waitFor(find, ms) {
@@ -133,8 +169,12 @@ function panel(state) {
   list.style.cssText = 'margin:6px 0;padding-left:18px'
   for (const d of state.done) {
     const li = document.createElement('li')
-    li.textContent = d.status === 'added' ? `${d.shown} ${d.name} → ${d.product}` : `${d.shown} ${d.name}: not found`
-    if (d.status !== 'added') li.style.color = '#B3261E'
+    li.textContent = {
+      added: `${d.shown} ${d.name} → ${d.product}`,
+      'already in basket': `${d.shown} ${d.name}: already in your basket`,
+      'not added': `${d.shown} ${d.name}: couldn't add ${d.product || 'it'} (log in, or add it yourself)`,
+    }[d.status] || `${d.shown} ${d.name}: not found`
+    if (d.status === 'not added' || d.status === 'not found') li.style.color = '#B3261E'
     list.appendChild(li)
   }
   const buttons = document.createElement('div')

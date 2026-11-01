@@ -1,0 +1,24 @@
+// Run: node extension/sainsburys/choose.test.mjs. Checks how the extension picks a product, on real Sainsbury's labels.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
+
+const code = readFileSync(new URL('./content.js', import.meta.url), 'utf8').replace(/\nstart\(\)\s*$/, '\n')
+const sandbox = { chrome: {}, location: { hash: '' }, history: {}, document: {}, setTimeout, console }
+vm.createContext(sandbox)
+vm.runInContext(code + '\nthis.choose = choose; this.productName = productName; this.packSize = packSize', sandbox)
+const button = (label) => ({ getAttribute: () => label })
+
+const milk = ['Add Sponsored, Nectar Price, Yazoo Chocolate Milk Drink 1L to basket',
+  "Add Sainsbury's British Semi Skimmed Milk 2.27L (4 pints) to basket",
+  "Add Sainsbury's British Semi Skimmed Milk 1.13L (2 pints) to basket",
+  'Add Cravendale Filtered Semi Skimmed Milk 2L to basket'].map(button)
+assert.equal(sandbox.productName(sandbox.choose(milk, { search: 'Milk', amount: 1000, unit: 'ml' })),
+  "Sainsbury's British Semi Skimmed Milk 1.13L (2 pints)")
+
+const flour = ["Add Featured, Sainsbury's Plain Flour 1.5kg to basket", 'Add Nectar Price, McDougalls 1.1kg Pre-Sifted Plain Flour to basket',
+  "Add Sainsbury's Plain Flour 500g to basket", 'Add Carrs Breadmaker Strong White Flour 1.5kg to basket'].map(button)
+assert.equal(sandbox.productName(sandbox.choose(flour, { search: 'Plain flour', amount: 500, unit: 'g' })), "Sainsbury's Plain Flour 500g")
+assert.equal(sandbox.productName(sandbox.choose(flour, { search: 'Plain flour', amount: 1000, unit: 'g' })), 'McDougalls 1.1kg Pre-Sifted Plain Flour')
+assert.equal(sandbox.packSize('Milk 4 pints'), 2272)
+console.log('extension picks the right products')

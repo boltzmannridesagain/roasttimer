@@ -8,7 +8,7 @@ export function searchTerm(name) {
 
 // Sainsbury's search for the first item, carrying the whole list after "#roasttimer=" for the extension to work through.
 export function sainsburysLink(meal, items) {
-  const list = items.map((i) => ({ name: i.name, shown: i.shown, search: searchTerm(i.name) }))
+  const list = items.map((i) => ({ name: i.name, shown: i.shown, search: searchTerm(i.name), amount: i.amount, unit: i.unit }))
   const first = list.length ? list[0].search : ''
   return `https://www.sainsburys.co.uk/groceries/search?searchTerm=${encodeURIComponent(first)}`
     + `#roasttimer=${encodeURIComponent(JSON.stringify({ meal: meal.name, items: list }))}`
