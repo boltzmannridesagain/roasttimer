@@ -86,6 +86,33 @@ function Ingredients({ dish, save }) {
   )
 }
 
+// How to tell it's safely cooked, and where the times come from. Dishes without sources say so plainly.
+export function SafetyAndSources({ dish }) {
+  const sources = dish.sources || []
+  return (
+    <section className="dish-sources">
+      {dish.safety && (
+        <p className="safety"><strong>Is it cooked?</strong> {dish.safety}</p>
+      )}
+      <h3>Where the times come from</h3>
+      {sources.length ? (
+        <ul>
+          {sources.map((s) => (
+            <li key={s.url}>
+              <a href={s.url} target="_blank" rel="noreferrer">{s.name}</a>
+              {s.note && <span className="muted small"> · {s.note}</span>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted small">{dish.added_by_chat
+          ? 'Estimated by the chat from typical cooking times: check the packet or recipe.'
+          : 'Typical home-cooking or packet times, not from a published guide. Check the packet where there is one.'}</p>
+      )}
+    </section>
+  )
+}
+
 export default function DishPage() {
   const { dishId } = useParams()
   const { skills, categories } = useHousehold()
@@ -139,6 +166,7 @@ export default function DishPage() {
           <ol className="dish-steps">{dish.steps.map((s) => <ReadOnlyStep key={s.id} step={s} />)}</ol>
           <h3>For the shopping list</h3>
           <ul>{dish.ingredients.map((i) => <li key={i.id}>{i.name}</li>)}</ul>
+          <SafetyAndSources dish={dish} />
         </>
       ) : (
         <>
@@ -175,6 +203,7 @@ export default function DishPage() {
           <Ingredients dish={dish} save={(ingredients) => saveDish({ ingredients })} />
         </>
       )}
+      {!dish.standard && <SafetyAndSources dish={dish} />}
     </div>
   )
 }

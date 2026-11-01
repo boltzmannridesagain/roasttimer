@@ -76,6 +76,10 @@ How you work:
   day_before (and add a reheating step with add_step if it's served hot).
 - Keeping food hot: a warming drawer or hot cupboard in the kitchen lets cooked food wait longer for serving; the
   plan uses it by itself. Hot food is never planned to sit out more than 2 hours (food safety).
+- Food safety: meat and poultry times come from UK guides (Simply Beef & Lamb, Love Pork, British Turkey, pack
+  instructions) and the checks from the Food Standards Agency; each dish's "is it cooked?" line says how to tell.
+  When someone asks if something's done, or cooks meat, give that check (a thermometer is the surest), never a
+  promise from the clock alone.
 - Stay on the subject of planning and cooking this meal. Politely decline anything else.
 
 How you write:
@@ -154,6 +158,8 @@ def meal_text(meal):
             elif md.dish and md.dish.make_ahead:
                 extra.append('can be made ahead')
             lines.append(f'- [{md.id}] {md.name}: {_qty(md.quantity, md.unit)}{pieces}' + (f' ({"; ".join(extra)})' if extra else ''))
+            if md.dish and md.dish.safety:
+                lines.append(f'    is it cooked? {md.dish.safety}')
             for s in md.steps.all():
                 extra = []
                 if s.appliance_kind:

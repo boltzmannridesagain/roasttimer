@@ -51,6 +51,38 @@ SKILLS = [
 
 CARVE = dict(skill='carve', duration=8, per=4, hold=30, instructions='Cover with foil to keep warm.')
 
+# Where cooking times and safety checks come from. Meat and poultry times follow these published UK guides; the
+# safety checks follow the Food Standards Agency. Dishes without sources use typical home-cooking or packet times.
+FSA = dict(name='Food Standards Agency: Cooking your food', url='https://www.gov.uk/government/publications/cooking-your-food/cooking-your-food',
+           note='Poultry, pork, burgers, sausages, kebabs, rolled joints and anything minced must be cooked through: '
+                'steaming hot, no pink meat, juices clear. Whole cuts of beef and lamb can be pink inside once the outside '
+                'is browned. The middle should reach 70°C for 2 minutes (or 75°C for 30 seconds). Reheat once only, '
+                'until steaming hot.')
+FSA_HOT = dict(name='Food hygiene for businesses: cooking and hot holding (GOV.UK)', url='https://www.gov.uk/food-hygiene-businesses/cooking',
+               note='Hot food is kept at 63°C or above, or below 63°C for up to 2 hours.')
+SBL_BEEF = dict(name='Simply Beef & Lamb (AHDB): How to roast beef', url='https://www.simplybeefandlamb.co.uk/how-to-guides/cooking/beef/roast/',
+                note='160–170°C fan. Rare: 20 min per 450 g + 20 (about 60°C inside). Medium: 25 min per 450 g + 25 (70°C). '
+                     'Well done: 30 min per 450 g + 30 (80°C). Rest at least 20 minutes.')
+SBL_LAMB = dict(name='Simply Beef & Lamb (AHDB): How to roast lamb', url='https://www.simplybeefandlamb.co.uk/how-to-guides/cooking/lamb/roast/',
+                note='160–170°C fan. Medium: 25 min per 450 g + 25 (70–75°C inside). Well done: 30 min per 450 g + 30 '
+                     '(75–80°C). Rest 15–20 minutes.')
+LOVE_PORK = dict(name='Love Pork (AHDB): Perfect pork crackling', url='https://www.lovepork.co.uk/discover-pork/how-to-guides/how-to-guide-perfect-pork-crackling/',
+                 note='20 minutes at 210°C fan for the crackling, then 160–170°C fan. Medium: 30 min per 450 g + 30 '
+                      '(75–80°C inside). Well done: 35 min per 450 g + 35 (80–85°C). Juices clear; rest 10–15 minutes.')
+LOVE_PORK_GAMMON = dict(name='Love Pork (AHDB): How to cook gammon', url='https://www.lovepork.co.uk/discover-pork/how-to-guides/gammon-ham/how-to-cook-gammon/',
+                        note='Boil 20 min per 450 g + 20. Roast at 160°C fan 30 min per 450 g + 30. Glaze about 20 minutes before the end.')
+BRITISH_TURKEY = dict(name='British Turkey Information Service, as given by Which?', url='https://www.which.co.uk/reviews/food-and-drink/article/complete-christmas-dinner-menu/how-to-cook-a-turkey-crown-aTuzi7S468QX',
+                      note='Turkey crown at 180°C fan: 20 min per kg + 70 (under 4 kg) or + 90 (over 4 kg). Rest 15–20 minutes; '
+                           'juices clear when the thickest part is pierced.')
+TESCO_CHICKEN = dict(name='Tesco whole chicken pack instructions', url='https://www.tesco.com/groceries/en-GB/products/321046461',
+                     note='200°C, fan 180°C, gas 6: 40 min per kg + 20. Rest 15–20 minutes. Cooked when the juices run clear '
+                          'from the deepest part.')
+
+POULTRY_CHECK = 'Cooked through with no pink meat and clear juices: 70°C for 2 minutes in the thickest part (or 75°C for 30 seconds).'
+COOK_THROUGH = 'Cook until steaming hot all the way through, with no pink meat and clear juices (FSA).'
+REHEAT = 'Reheat once only, until steaming hot all the way through (FSA).'
+
+
 DISHES = [
     # Roasts
     dict(key='roast-chicken', name='Roast chicken', category='main', unit='g', per_person=375, round_to=250,
@@ -60,56 +92,64 @@ DISHES = [
          steps=[
              dict(name='Prepare the chicken', skill='mix', duration=10, hold=60,
                   instructions='Butter the skin, season, and put lemon and garlic inside.'),
-             dict(name='Roast the chicken', skill='oven', appliance='oven', duration=20, per=44, scale='piece_kg',
+             dict(name='Roast the chicken', skill='oven', appliance='oven', duration=20, per=40, scale='piece_kg',
                   ends=(5, 5), mid=3, per_tray=3000, temp=(170, 190),
-                  instructions='Juices run clear when done. Baste halfway.'),
+                  instructions='40 min per kg + 20 at 180°C fan. Baste halfway. ' + POULTRY_CHECK),
              dict(name='Rest the chicken', skill=None, duration=15, ends=(0, 0), hold=30,
                   instructions='Cover loosely with foil.'),
              dict(name='Carve the chicken', **CARVE),
          ],
          ingredients=[('Whole chicken', 1, 'g', 250), ('Butter', 0.02, 'g', 25), ('Lemons', 0.0007, '', 1),
-                      ('Garlic bulbs', 0.0005, '', 1)]),
+                      ('Garlic bulbs', 0.0005, '', 1)],
+         safety=POULTRY_CHECK, sources=[TESCO_CHICKEN, FSA]),
     dict(key='roast-beef', name='Roast beef', category='main', unit='g', per_person=225, round_to=250,
          min_quantity=1000, max_piece=3000,
-         description='Topside or sirloin joint, seared hot then roasted to medium.',
-         tips='For rare take 5 minutes per 450 g off the roasting time; for well done add 5.',
+         description='Topside or sirloin joint, roasted to medium.',
+         tips='Times are for medium (Simply Beef & Lamb). Rare: 20 min per 450 g + 20; well done: 30 min per 450 g + 30.',
          steps=[
              dict(name='Season the beef', skill='mix', duration=5, hold=60,
                   instructions='Rub with oil, salt and pepper. Take it out of the fridge an hour before.'),
-             dict(name='Sear the beef', skill='oven', appliance='oven', duration=20, ends=(3, 0),
-                  per_tray=3000, temp=(210, 230), hold=0),
-             dict(name='Roast the beef', skill='oven', appliance='oven', duration=0, per=33, scale='piece_kg',
-                  ends=(1, 5), per_tray=3000, temp=(160, 180), instructions='Turn the oven down; no need to open it.'),
+             dict(name='Roast the beef', skill='oven', appliance='oven', duration=25, per=55, scale='piece_kg',
+                  ends=(3, 5), per_tray=3000, temp=(160, 170),
+                  instructions='25 min per 450 g + 25 at 160–170°C fan for medium (70°C inside).'),
              dict(name='Rest the beef', skill=None, duration=20, ends=(0, 0), hold=30),
              dict(name='Carve the beef', **CARVE),
          ],
-         ingredients=[('Beef joint (topside or sirloin)', 1, 'g', 250), ('Olive oil', 0.01, 'ml', 15)]),
+         ingredients=[('Beef joint (topside or sirloin)', 1, 'g', 250), ('Olive oil', 0.01, 'ml', 15)],
+         safety='A whole joint can be pink inside once the outside is browned. Inside: rare about 60°C, medium 70°C, '
+                'well done 80°C.', sources=[SBL_BEEF, FSA]),
     dict(key='roast-lamb', name='Roast lamb', category='main', unit='g', per_person=350, round_to=250,
          min_quantity=1250, max_piece=3000,
          description='Leg of lamb with garlic and rosemary, roasted to medium.',
          steps=[
              dict(name='Prepare the lamb', skill='slice', duration=10, hold=60,
                   instructions='Make small cuts all over and push in garlic slivers and rosemary.'),
-             dict(name='Roast the lamb', skill='oven', appliance='oven', duration=20, per=40, scale='piece_kg',
-                  ends=(5, 5), mid=3, per_tray=3000, temp=(170, 190)),
-             dict(name='Rest the lamb', skill=None, duration=20, ends=(0, 0), hold=30),
+             dict(name='Roast the lamb', skill='oven', appliance='oven', duration=25, per=55, scale='piece_kg',
+                  ends=(5, 5), mid=3, per_tray=3000, temp=(160, 170),
+                  instructions='25 min per 450 g + 25 at 160–170°C fan for medium (70–75°C inside).'),
+             dict(name='Rest the lamb', skill=None, duration=15, ends=(0, 0), hold=30),
              dict(name='Carve the lamb', **CARVE),
          ],
-         ingredients=[('Leg of lamb', 1, 'g', 250), ('Garlic cloves', 0.004, '', 1), ('Rosemary sprigs', 0.003, '', 1)]),
+         ingredients=[('Leg of lamb', 1, 'g', 250), ('Garlic cloves', 0.004, '', 1), ('Rosemary sprigs', 0.003, '', 1)],
+         tips='Times are for medium (Simply Beef & Lamb). Well done: 30 min per 450 g + 30.',
+         safety='A whole joint can be pink inside once the outside is browned. Inside: medium 70–75°C, well done 75–80°C.',
+         sources=[SBL_LAMB, FSA]),
     dict(key='roast-pork', name='Roast pork', category='main', unit='g', per_person=275, round_to=250,
          min_quantity=1000, max_piece=3000,
          description='Pork loin with crackling: a hot blast for the crackling, then roasted slowly.',
          steps=[
              dict(name='Score and salt the skin', skill='slice', duration=10, hold=240,
                   instructions='Pat the skin dry, score it and rub in salt.'),
-             dict(name='Crisp the crackling', skill='oven', appliance='oven', duration=25, ends=(3, 0),
-                  per_tray=3000, temp=(210, 230), hold=0),
-             dict(name='Roast the pork', skill='oven', appliance='oven', duration=0, per=50, scale='piece_kg',
-                  ends=(1, 5), per_tray=3000, temp=(160, 180)),
-             dict(name='Rest the pork', skill=None, duration=20, ends=(0, 0), hold=30),
+             dict(name='Crisp the crackling', skill='oven', appliance='oven', duration=20, ends=(3, 0),
+                  per_tray=3000, temp=(200, 210), hold=0, instructions='Top shelf, 210°C fan. Don\'t baste.'),
+             dict(name='Roast the pork', skill='oven', appliance='oven', duration=30, per=66, scale='piece_kg',
+                  ends=(1, 5), per_tray=3000, temp=(160, 170),
+                  instructions='30 min per 450 g + 30 at 160–170°C fan for medium (75–80°C inside, juices clear).'),
+             dict(name='Rest the pork', skill=None, duration=10, ends=(0, 0), hold=30),
              dict(name='Carve the pork', **CARVE),
          ],
-         ingredients=[('Pork loin joint, skin on', 1, 'g', 250), ('Sea salt', 0.01, 'g', 5)]),
+         ingredients=[('Pork loin joint, skin on', 1, 'g', 250), ('Sea salt', 0.01, 'g', 5)],
+         safety='Pork must be cooked through: juices clear, no pink, 75–80°C inside for medium.', sources=[LOVE_PORK, FSA]),
 
     # Potatoes
     dict(key='roast-potatoes', name='Roast potatoes', category='side', unit='g', per_person=250, round_to=250,
@@ -452,19 +492,22 @@ DISHES += [
          ahead=dict(steps=2, note='Fine made the day before and served cold or warmed through.')),
     dish('turkey-crown', 'Roast turkey crown', 'main', 'g', 300, 250, 'A turkey crown (breast on the bone), roasted.',
          [step('Prepare the turkey', 10, 'mix', hold=60, instructions='Butter under the skin, season, cover with bacon or foil.'),
-          step('Roast the turkey', 20, 'oven', 'oven', per=40, ends=(5, 5), mid=3, per_tray=5000, temp=(170, 180),
-               instructions='About 40 minutes per kg. Juices must run clear.'),
-          step('Rest the turkey', 30, None, ends=(0, 0), hold=30, instructions='Cover with foil and a tea towel.'),
+          step('Roast the turkey', 70, 'oven', 'oven', per=20, scale='piece_kg', ends=(5, 5), mid=3, per_tray=5000,
+               temp=(175, 185), instructions='20 min per kg + 70 at 180°C fan. ' + POULTRY_CHECK),
+          step('Rest the turkey', 20, None, ends=(0, 0), hold=30, instructions='Cover with foil.'),
           dict(name='Carve the turkey', **CARVE)],
          [('Turkey crown', 1, 'g', 500), ('Butter', 0.02, 'g', 25), ('Streaky bacon rashers', 0.003, '', 1)],
-         min_quantity=1500),
+         min_quantity=1500, max_piece=4000, safety=POULTRY_CHECK, sources=[BRITISH_TURKEY, FSA],
+         tips='Over 4 kg of crown is roasted as two crowns side by side (one crown over 4 kg needs 90 minutes, not 70, on top).'),
     dish('glazed-ham', 'Glazed ham', 'main', 'g', 200, 250, 'A gammon joint simmered, then glazed and roasted.',
-         [step('Simmer the gammon', 30, None, 'hob', per=40, ends=(5, 2), hold=60),
+         [step('Simmer the gammon', 20, None, 'hob', per=44, ends=(5, 2), hold=60,
+               instructions='20 min per 450 g + 20, gently simmering.'),
           step('Glaze the ham', 10, 'mix', hold=30),
-          step('Roast the glazed ham', 25, 'oven', 'oven', ends=(2, 2), per_tray=4000, temp=(180, 200), hold=60),
+          step('Roast the glazed ham', 20, 'oven', 'oven', ends=(2, 2), per_tray=4000, temp=(160, 170), hold=60),
           dict(name='Carve the ham', **CARVE)],
          [('Gammon joint', 1, 'g', 500), ('Honey', 0.03, 'g', 50), ('Mustard', 0.02, 'g', 50)],
-         min_quantity=1000, tips='Lovely cold too.'),
+         min_quantity=1000, tips='Lovely cold too.', safety='Pork must be cooked through: 70°C for 2 minutes in the middle.',
+         sources=[LOVE_PORK_GAMMON, FSA]),
 
     # Mains: quick cooking
     dish('stir-fry', 'Chicken stir-fry', 'main', 'g', 250, 250, 'Chicken and vegetables stir-fried with a sauce.',
@@ -735,3 +778,16 @@ TEMPLATES = [
     dict(key='afternoon-tea', name='Afternoon tea', description='Sandwiches, scones and a Victoria sponge.',
          dishes=['sandwiches', 'scones', 'victoria-sponge']),
 ]
+
+
+# Dishes that must be cooked through (minced meat, poultry, pork, sausages) or are reheated get the FSA's check.
+_COOK_THROUGH = {'bolognese', 'chilli', 'lasagne', 'cottage-pie', 'chicken-curry', 'stir-fry', 'fajitas', 'sausages',
+                 'burgers', 'bbq-burgers', 'bbq-sausages', 'bbq-chicken', 'pulled-pork', 'pigs-in-blankets', 'bacon',
+                 'chicken-wings', 'cocktail-sausages', 'sausage-rolls', 'fish-pie', 'salmon', 'battered-fish'}
+for _d in DISHES:
+    if _d['key'] in _COOK_THROUGH:
+        _d.setdefault('safety', COOK_THROUGH)
+        _d.setdefault('sources', [FSA])
+    if _d.get('ahead') and _d['ahead'].get('reheat'):
+        _d['safety'] = (_d.get('safety', '') + ' ' + REHEAT).strip() if REHEAT not in _d.get('safety', '') else _d['safety']
+        _d.setdefault('sources', [FSA])

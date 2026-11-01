@@ -204,3 +204,17 @@ Choices made while building, with the reason for each. Chris made the ones marke
 119. **Waiting is weighted by how fast food spoils** (1 + 30 ÷ (minutes it can wait + 5), rounded: fried eggs about 5, sausages 3, a stew 1). Before, a minute's wait counted the same for everything, so a squeezed full English for one cook had the eggs ready 28 minutes early while the sausages came out last.
 120. **An oven turned down to 80°C fan is somewhere to keep food warm**, like a warming drawer, taking a shelf until it's served and never at the same time as anything cooking above 100°C in that oven. The oven settings and reminders include it. A warmer is preferred when there is one. It's the most common home trick and the chat couldn't offer it before.
 121. **A meal that's late or can't be done tries making dishes ahead** (those the library knows how to), quickly and within 8 seconds: first all of them, then the fewest, biggest-saving ones that make it fit. Only a fix that makes it fit on time is suggested. It's shown on the plan with a one-click button, and given to the chat to offer first.
+
+## Where meat times come from
+
+122. **Meat and poultry times now come from published UK guides, and every dish says where its times come from** **(Chris asked)**. Checked 1 November 2026:
+  - **Beef and lamb:** [Simply Beef & Lamb (AHDB)](https://www.simplybeefandlamb.co.uk/how-to-guides/cooking/beef/roast/). Medium is 25 min per 450 g + 25 at 160–170°C fan. Rare and well done are in the tips.
+  - **Pork with crackling:** [Love Pork (AHDB)](https://www.lovepork.co.uk/discover-pork/how-to-guides/how-to-guide-perfect-pork-crackling/). 20 minutes at 210°C fan, then 30 min per 450 g + 30.
+  - **Gammon:** [Love Pork](https://www.lovepork.co.uk/discover-pork/how-to-guides/gammon-ham/how-to-cook-gammon/). Simmer 20 min per 450 g + 20.
+  - **Turkey crown:** the British Turkey Information Service, as given by [Which?](https://www.which.co.uk/reviews/food-and-drink/article/complete-christmas-dinner-menu/how-to-cook-a-turkey-crown-aTuzi7S468QX). 20 min per kg + 70 at 180°C fan. Crowns over 4 kg are split, so the + 70 always applies.
+  - **Chicken:** Tesco's whole chicken pack instructions, 40 min per kg + 20 at 180°C fan. British Poultry sources weren't reachable; the figure was read from search excerpts of Tesco's pages, which block direct reading.
+  - **Safety checks:** the [Food Standards Agency](https://www.gov.uk/government/publications/cooking-your-food/cooking-your-food). Poultry, pork, mince and sausages are cooked through. Whole cuts of beef and lamb can be pink once browned outside. The middle reaches 70°C for 2 minutes. Reheat once.
+  - **Two-hour hot food limit:** the [hot holding rules](https://www.gov.uk/food-hygiene-businesses/cooking).
+123. **The old times were too short for beef, lamb and pork** (by roughly 25–40 minutes for a 1.5 kg joint), and longer for chicken. They had been written from memory.
+124. **Dishes without a source say so** on their recipe page (typical home-cooking or packet times). The chat tells people how to check meat is cooked from each dish's check, never from the clock alone.
+125. **Not yet:** rare or well done as a choice (it's medium by default, with the other times in the tips), and the missing joints (whole turkey, duck, pork belly, lamb shoulder, rib of beef).

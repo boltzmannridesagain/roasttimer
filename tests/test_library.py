@@ -29,17 +29,17 @@ def test_portions_are_per_person_and_rounded_up(library):
 
 def test_chicken_roasting_time_follows_its_weight(client, meal):
     data = add(client, meal, 'roast-chicken', 1500)
-    assert step(data, 'Roast chicken', 'Roast the chicken')['duration'] == 86  # 20 min per 450 g + 20.
+    assert step(data, 'Roast chicken', 'Roast the chicken')['duration'] == 80  # 40 min per kg + 20 (pack instructions).
     md = next(d for d in data['dishes'] if d['name'] == 'Roast chicken')
     data = client.patch(f"/api/meal-dishes/{md['id']}", {'quantity': 2250}, format='json').json()
-    assert step(data, 'Roast chicken', 'Roast the chicken')['duration'] == 119
+    assert step(data, 'Roast chicken', 'Roast the chicken')['duration'] == 110
 
 
 def test_big_orders_of_meat_are_cooked_as_pieces_side_by_side(client, meal):
     data = add(client, meal, 'roast-chicken', 3000)
     md = next(d for d in data['dishes'] if d['name'] == 'Roast chicken')
     assert md['pieces'] == 2
-    assert step(data, 'Roast chicken', 'Roast the chicken')['duration'] == 86  # Two 1.5 kg birds.
+    assert step(data, 'Roast chicken', 'Roast the chicken')['duration'] == 80  # Two 1.5 kg birds.
 
 
 def test_prep_time_grows_with_the_amount(client, meal):
@@ -49,13 +49,28 @@ def test_prep_time_grows_with_the_amount(client, meal):
     assert (small, big) == (17, 41)
 
 
-def test_beef_is_seared_then_roasted_in_the_same_oven_and_the_plan_turns_it_down(client, meal):
-    add(client, meal, 'roast-beef', 1500)
+def test_pork_crackling_then_roasting_in_the_same_oven_and_the_plan_turns_it_down(client, meal):
+    add(client, meal, 'roast-pork', 1500)
     plan = client.post(f"/api/meals/{meal['id']}/plan").json()['plan']
-    sear = next(t for t in plan['tasks'] if t['name'] == 'Sear the beef')
-    roast = next(t for t in plan['tasks'] if t['name'] == 'Roast the beef')
-    assert sear['end'] == roast['start'] and sear['unit'] == roast['unit']
+    blast = next(t for t in plan['tasks'] if t['name'] == 'Crisp the crackling')
+    roast = next(t for t in plan['tasks'] if t['name'] == 'Roast the pork')
+    assert blast['end'] == roast['start'] and blast['unit'] == roast['unit']
+    assert roast['duration'] == 129  # Love Pork, medium: 30 min per 450 g + 30.
     assert any(r['text'] == 'Turn the oven down to 160°C' for r in plan['reminders'])
+
+
+def test_roasts_follow_their_published_guides_and_say_where_from(client, meal):
+    data = add(client, meal, 'roast-beef', 1500)
+    assert step(data, 'Roast beef', 'Roast the beef')['duration'] == 108  # Simply Beef & Lamb, medium: 25 per 450 g + 25.
+    beef = next(d for d in client.get('/api/dishes').json() if d['key'] == 'roast-beef')
+    assert [s['name'] for s in beef['sources']] == ['Simply Beef & Lamb (AHDB): How to roast beef',
+                                                     'Food Standards Agency: Cooking your food']
+    assert '70°C' in beef['safety']
+    dishes = {d['key']: d for d in client.get('/api/dishes').json()}
+    for key in ('roast-chicken', 'roast-lamb', 'roast-pork', 'turkey-crown', 'glazed-ham', 'bolognese', 'burgers'):
+        assert dishes[key]['sources'] and dishes[key]['safety'], key
+        assert all(s['url'].startswith('https://') for s in dishes[key]['sources'])
+    assert dishes['oven-chips']['sources'] == []  # Packet times, and the recipe page says so.
 
 
 def test_templates_add_a_whole_meal(client, meal):

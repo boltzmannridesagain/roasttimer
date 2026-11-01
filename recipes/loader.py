@@ -50,6 +50,7 @@ def load_library():
                 per_person=Decimal(str(spec['per_person'])), round_to=Decimal(str(spec.get('round_to', 1))),
                 min_quantity=Decimal(str(spec.get('min_quantity', 0))),
                 max_piece=spec.get('max_piece'), make_ahead=ahead_spec(spec), order=order,
+                safety=spec.get('safety', ''), sources=spec.get('sources', []),
             ),
         )
         keep.append(dish.id)

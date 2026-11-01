@@ -268,3 +268,13 @@ If a meal can't be ready on time, Roast Timer tries making things ahead for you.
 ## Food safety
 
 Hot food is never planned to sit out for more than two hours before it's served, even in a plan that's stretched to fit. If something would have to, the plan says it can't be done that way instead.
+
+## Is it cooked? Where the times come from
+
+Each recipe's page ends with **Is it cooked?** (how to check, for meat and poultry) and **Where the times come from**:
+- **Roasts:** times follow published UK guides. Beef and lamb from Simply Beef & Lamb, pork and gammon from Love Pork, turkey from the British Turkey Information Service, and chicken from supermarket pack instructions. Safety checks follow the Food Standards Agency.
+- **Other dishes:** these use typical home-cooking or packet times, and the page says so.
+
+A meat thermometer is the surest check:
+- **Poultry and pork:** the middle should reach 70°C for 2 minutes. Pork for medium is 75–80°C.
+- **Beef:** rare about 60°C, medium 70°C, well done 80°C.

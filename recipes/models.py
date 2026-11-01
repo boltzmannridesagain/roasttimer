@@ -55,6 +55,9 @@ class Dish(models.Model):
     # Whether (and how) it can be made the day before: {"steps": N, "reheat": step or null, "extra": minutes,
     # "note": text}. See recipes/library.py and meals.actions.set_made_ahead.
     make_ahead = models.JSONField(null=True, blank=True)
+    # How to tell it's safely cooked, and where its times and checks come from: [{"name", "url", "note"}].
+    safety = models.CharField(max_length=300, blank=True)
+    sources = models.JSONField(default=list, blank=True)
     order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
