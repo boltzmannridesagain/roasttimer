@@ -30,6 +30,9 @@ For each one the extension goes back to that search, takes the wrong product out
 the better one and tops up the packs. Wrong items with no good option are flagged ⚠ in the panel. If Roast Timer
 can't be reached, nothing is changed.
 
+Tried live on 1 November 2026 with a two-item link that searched loosely on purpose (smoked paprika as "paprika",
+unsalted butter as "butter"): both wrong picks were caught, taken out and replaced, in 19 seconds.
+
 ## First live test (1 November 2026, Chris's account)
 
 Three items: carrots, milk, plain flour.

@@ -34,6 +34,7 @@ For a close, private demo only (it uses Sainsbury's logo and an unofficial brows
    - It buys enough packs (two 400 g tins of tomatoes for 800 g).
    - **At the end it checks the basket:** the model reads what was wanted beside what was added, and swaps anything
      wrong for a better option from the same search (shown in green, with the reason). Anything it can't fix gets a ⚠.
+     Tried live: it swapped plain paprika for smoked and salted butter for unsalted.
 6. **Go to basket:** everything's there.
 
 ## Known limits
@@ -60,3 +61,7 @@ For a close, private demo only (it uses Sainsbury's logo and an unofficial brows
    items, £28.60. Every pick was sensible (spaghetti for dried pasta, Lea & Perrins, mixed leaf salad, brown onions
    1 kg, two 400 g tins). The chat didn't swap the pasta for spaghetti itself; the search happened to pick spaghetti.
    Swapping in the browser is still untried live, because nothing needed swapping.
+5. **Swap test (0.6.0, live):** a hand-made two-item link asked for smoked paprika and unsalted butter but searched
+   only "paprika" and "butter", so the extension added plain paprika and salted butter. The check caught both and
+   the extension swapped them (19 s in all). The basket then held only the smoked paprika and unsalted butter, the
+   wrong ones taken out. These two are still in the basket (£31.60 total): empty it before the demo.
