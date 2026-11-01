@@ -38,7 +38,8 @@ def capture(meal):
                        'quantity': str(md.quantity), 'unit': md.unit,
                        'max_piece': str(md.max_piece) if md.max_piece is not None else None,
                        'order': md.order, 'course_id': md.course_id, 'made_ahead': md.made_ahead, 'steps': steps,
-                       'extras': [{'name': e.name, 'amount': str(e.amount), 'unit': e.unit, 'order': e.order}
+                       'extras': [{'name': e.name, 'amount': str(e.amount), 'unit': e.unit, 'order': e.order,
+                                   'replaces': e.replaces}
                                   for e in md.extras.all()]})
     return {
         'name': meal.name, 'serve_at': _iso(meal.serve_at), 'guests': meal.guests, 'notes': meal.notes,

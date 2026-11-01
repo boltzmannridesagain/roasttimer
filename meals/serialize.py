@@ -27,7 +27,8 @@ def meal_dish_dict(md):
         'id': md.id, 'dish': md.dish_id, 'name': md.name, 'category': md.category,
         'quantity': float(md.quantity), 'unit': md.unit, 'pieces': md.pieces,
         'course': md.course_id, 'made_ahead': md.made_ahead,
-        'extras': [{'id': e.id, 'name': e.name, 'amount': float(e.amount), 'unit': e.unit} for e in md.extras.all()],
+        'extras': [{'id': e.id, 'name': e.name, 'amount': float(e.amount), 'unit': e.unit, 'replaces': e.replaces or None}
+                   for e in md.extras.all()],
         # Whether it can be made the day before, and how (from its library dish).
         'make_ahead': ({'note': md.dish.make_ahead.get('note', '')} if md.dish and md.dish.make_ahead else None),
         'steps': [step_dict(s) for s in md.steps.all()],

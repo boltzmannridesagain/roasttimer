@@ -41,11 +41,15 @@ SPECS = [
          inputSchema=_schema({'meal_dish_id': INT, 'course_id': {'type': ['integer', 'null']},
                               'made_ahead': {'type': 'boolean'}}, ['meal_dish_id'])),
     dict(name='add_ingredient', description='Add an ingredient to one dish in this meal, on top of its recipe, for '
-         'the shopping list: what the person likes to put in (keep brand names they give, e.g. "Lea & Perrins '
-         'Worcestershire sauce"), or a main ingredient the recipe is missing. amount is for the whole meal as bought '
-         '(g, ml, or a number of items with unit ""). Use it again to change the amount; amount 0 takes it off.',
+         'the shopping list: what the person likes to put in (keep any brand names they give), a main ingredient the '
+         'recipe is missing, or (with instead_of) the kind they want in place of a general recipe ingredient, e.g. '
+         '"Penne" instead_of "Dried pasta". amount is for the whole meal as bought (g, ml, or a number of items with '
+         'unit ""); with instead_of it can be left out to keep the recipe\'s amount. Use it again to change the amount; '
+         'amount 0 takes it off.',
          inputSchema=_schema({'meal_dish_id': INT, 'name': STR, 'amount': NUM,
-                              'unit': {'type': 'string', 'enum': ['g', 'ml', '']}}, ['meal_dish_id', 'name', 'amount'])),
+                              'unit': {'type': 'string', 'enum': ['g', 'ml', '']},
+                              'instead_of': {'type': 'string', 'description': 'A recipe ingredient this replaces, by its name.'}},
+                             ['meal_dish_id', 'name'])),
     dict(name='set_course', description='Add a course (a serving time: starter, main, dessert; or a wave of food at a '
          'party or buffet), or change one (give course_id). Dishes in no course are served at the meal\'s own time.',
          inputSchema=_schema({'course_id': INT, 'name': STR, 'serve_at': TIME})),
@@ -244,6 +248,8 @@ def run(meal, name, args):
         extra = meals.set_extra(md, args)
         if extra is None:
             return {'ok': True}, f'{md.name}: took off {args.get("name")}'
+        if extra.replaces:
+            return {'ok': True}, f'{md.name}: {extra.name} instead of {extra.replaces.lower()}'
         return {'ok': True}, f'{md.name}: added {extra.name} ({_qty(extra.amount, extra.unit)})'
     if name == 'set_course':
         course = meals.get_course(meal, args.pop('course_id')) if args.get('course_id') else None

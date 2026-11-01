@@ -34,16 +34,27 @@ def shown(amount, unit):
 def shopping_list(meal):
     items = OrderedDict()
     for md in meal.dishes.select_related('dish').prefetch_related('dish__ingredients', 'extras'):
+        recipe = {ing.name.lower(): ing for ing in md.dish.ingredients.all()} if md.dish else {}
+        replaced = set()
         for extra in md.extras.all():  # On top of the recipe, for this meal: amounts are already for the meal.
-            key = (extra.name.lower(), extra.unit)
-            item = items.setdefault(key, {'name': extra.name, 'unit': extra.unit, 'raw': Decimal(0),
-                                          'round_to': Decimal(1), 'dishes': [], 'extra': True})
-            item['raw'] += extra.amount
+            amount, unit, round_to = extra.amount, extra.unit, Decimal(1)
+            original = recipe.get(extra.replaces.lower()) if extra.replaces else None
+            if original is not None:
+                replaced.add(original.name.lower())
+                if not amount:  # In place of the recipe's ingredient, at its amount.
+                    amount, unit, round_to = original.amount * md.quantity, original.unit, original.round_to
+            key = (extra.name.lower(), unit)
+            item = items.setdefault(key, {'name': extra.name, 'unit': unit, 'raw': Decimal(0),
+                                          'round_to': round_to, 'dishes': [], 'extra': True})
+            item['raw'] += amount
+            item['round_to'] = max(item['round_to'], round_to)
             if md.name not in item['dishes']:
                 item['dishes'].append(md.name)
         if md.dish is None:
             continue
         for ing in md.dish.ingredients.all():
+            if ing.name.lower() in replaced:
+                continue
             key = (ing.name.lower(), ing.unit)
             item = items.setdefault(key, {'name': ing.name, 'unit': ing.unit, 'raw': Decimal(0),
                                           'round_to': ing.round_to, 'dishes': []})

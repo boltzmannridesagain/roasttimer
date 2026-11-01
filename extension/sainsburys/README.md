@@ -21,6 +21,15 @@ pack that covers the amount needed (the pack size is read from the name: 500g, 1
 the search is in your basket yet, it adds one; if something is, it leaves that item alone. Check the picking with
 `node extension/sainsburys/choose.test.mjs`.
 
+## The check at the end (0.6.0)
+
+When everything is added, the extension sends Roast Timer what was wanted, what it added and up to eight other
+products from each search (`POST /api/basket-check`, using the meal's share link token, through `background.js`
+because Sainsbury's pages can't call localhost). The model says which are wrong and which option to use instead.
+For each one the extension goes back to that search, takes the wrong product out (Decrease, then Remove Item), adds
+the better one and tops up the packs. Wrong items with no good option are flagged ⚠ in the panel. If Roast Timer
+can't be reached, nothing is changed.
+
 ## First live test (1 November 2026, Chris's account)
 
 Three items: carrots, milk, plain flour.

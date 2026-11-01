@@ -33,7 +33,8 @@ const incoming = (() => {
 async function start() {
   if (incoming && Array.isArray(incoming.items)) {
     history.replaceState(null, '', location.pathname + location.search)
-    await save({ meal: incoming.meal || 'Roast Timer', items: incoming.items, i: 0, done: [], running: true, began: Date.now() })
+    await save({ meal: incoming.meal || 'Roast Timer', items: incoming.items, i: 0, done: [], running: true, began: Date.now(),
+                 check: incoming.check || null, fixes: null, f: 0 })
   }
   const state = await load()
   if (!state) return
@@ -92,7 +93,8 @@ async function run(state) {
         panel(state)
         return
       }
-      outcome = added ? { ...item, status: 'added', product, packs: got } : { ...item, status: 'not added', product }
+      const options = buttons.filter((b) => !paid(b)).map(productName).filter((n) => n !== product).slice(0, 8)
+      outcome = added ? { ...item, status: 'added', product, packs: got, options } : { ...item, status: 'not added', product }
     }
     state.done.push(outcome)
     state.i += 1
@@ -100,7 +102,13 @@ async function run(state) {
     panel(state)
     await sleep(PAUSE())
   }
-  if (state.i >= state.items.length) {
+  if (state.running && state.i >= state.items.length && state.check && state.fixes === null) {
+    await askForCheck(state)
+  }
+  while (state.running && state.fixes && state.f < state.fixes.length) {
+    if (!(await swapNext(state))) return // Navigating to the next swap; carried on from the saved state.
+  }
+  if (state.i >= state.items.length && (!state.fixes || state.f >= state.fixes.length)) {
     state.running = false
     const seconds = state.began ? Math.round((Date.now() - state.began) / 1000) : null
     state.message = `All done${seconds ? ` in ${seconds} seconds` : ''}. Check the basket: amounts are one of each, so adjust anything you need more of.`
@@ -218,6 +226,83 @@ async function topUp(product, packs) {
   return quantity()
 }
 
+// Roast Timer's last look: what was wanted, what went in, and the alternatives. Wrong ones with a better option
+// become swaps; wrong ones without are flagged for the shopper.
+async function askForCheck(state) {
+  state.message = 'Checking the basket with Roast Timer…'
+  panel(state)
+  const added = state.done.map((d, k) => ({ d, k })).filter(({ d }) => d.status === 'added')
+  const body = { token: state.check.token, items: added.map(({ d }) => ({ wanted: d.name, amount: d.shown, added: d.product, options: d.options || [] })) }
+  const answer = await new Promise((r) => chrome.runtime.sendMessage({ type: 'check', url: state.check.url, body }, r))
+  state.fixes = []
+  if (!answer || !answer.ok) {
+    state.checkNote = `Couldn't check the basket (${(answer && answer.data && answer.data.error) || 'no answer'}).`
+  } else {
+    for (const v of answer.data.items || []) {
+      const { d, k } = added[v.n - 1] || {}
+      if (!d || v.ok) continue
+      if (v.use) state.fixes.push({ k, use: v.use, why: v.why })
+      else d.flag = v.why || 'Check this one'
+    }
+    state.checkNote = state.fixes.length ? `Checked: swapping ${state.fixes.length}.` : 'Checked: everything looks right.'
+  }
+  state.message = ''
+  await save(state)
+}
+
+// One swap: go to that item's search, take out what was added, add the better option in enough packs.
+// Returns false when it had to navigate (the page reloads and carries on).
+async function swapNext(state) {
+  const fix = state.fixes[state.f]
+  const d = state.done[fix.k]
+  const here = (new URLSearchParams(location.search).get('searchTerm') || '').toLowerCase()
+  if (!(location.pathname === '/groceries/search' && here === d.search.toLowerCase())) {
+    state.tries = (state.tries || 0) + 1
+    if (state.tries <= 2) {
+      await save(state)
+      location.href = SEARCH(d.search, state.items.map((x) => x.search.replace(/,/g, ' ')).join(','))
+      return false
+    }
+  }
+  state.tries = 0
+  await waitFor(() => [...document.querySelectorAll(ADD), ...document.querySelectorAll(IN_BASKET)], WAIT_FOR_RESULTS)
+  await sleep(300)
+  const removed = await takeOut(d.product)
+  const button = [...document.querySelectorAll(ADD)].find((b) => productName(b) === fix.use)
+  if (removed && button) {
+    const before = document.querySelectorAll(IN_BASKET).length
+    button.click()
+    const added = (await waitFor(() => (document.querySelectorAll(IN_BASKET).length > before ? [true] : []), 6000)).length > 0
+    const packs = added ? packsNeeded(fix.use, d) : 1
+    const got = packs > 1 ? await topUp(fix.use, packs) : 1
+    state.done[fix.k] = { ...d, status: added ? 'swapped' : 'not added', was: d.product, product: fix.use, packs: got, why: fix.why }
+  } else {
+    state.done[fix.k] = { ...d, flag: fix.why || 'Check this one' }
+  }
+  state.f += 1
+  await save(state)
+  panel(state)
+  await sleep(PAUSE())
+  return true
+}
+
+// Presses − on a product's quantity control until it's gone from the basket (confirming if asked).
+async function takeOut(product) {
+  const control = () => [...document.querySelectorAll(IN_BASKET)].find((q) => q.textContent.startsWith(product))
+  for (let tries = 0; control() && tries < MAX_PACKS + 2; tries++) {
+    const minus = [...control().querySelectorAll('button')].find((b) => /^Decrease/i.test(b.textContent.trim()))
+    if (!minus) break
+    minus.click()
+    await sleep(700)
+    const confirm = [...document.querySelectorAll('button')].find((b) => b.offsetParent !== null && /^Remove Item$/i.test(b.textContent.trim()))
+    if (confirm) {
+      confirm.click()
+      await sleep(700)
+    }
+  }
+  return !control()
+}
+
 async function waitFor(find, ms) {
   const until = Date.now() + ms
   while (Date.now() < until) {
@@ -253,11 +338,14 @@ function panel(state) {
   for (const d of state.done) {
     const li = document.createElement('li')
     li.textContent = {
+      swapped: `${d.shown} ${d.name} → ${d.packs > 1 ? `${d.packs} × ` : ''}${d.product} (swapped from ${d.was}: ${d.why})`,
       added: `${d.shown} ${d.name} → ${d.packs > 1 ? `${d.packs} × ` : ''}${d.product}`,
       'already in basket': `${d.shown} ${d.name}: already in your basket`,
       'not added': `${d.shown} ${d.name}: couldn't add ${d.product || 'it'} (log in, or add it yourself)`,
     }[d.status] || `${d.shown} ${d.name}: not found`
-    if (d.status === 'not added' || d.status === 'not found') li.style.color = '#B3261E'
+    if (d.flag) li.textContent += ` ⚠ ${d.flag}`
+    if (d.status === 'not added' || d.status === 'not found' || d.flag) li.style.color = '#B3261E'
+    if (d.status === 'swapped') li.style.color = '#2F5A3C'
     list.appendChild(li)
   }
   const buttons = document.createElement('div')
@@ -278,7 +366,14 @@ function panel(state) {
     button('Go to basket', () => { location.href = TROLLEY })
     button('Close', async () => { await new Promise((r) => chrome.storage.local.remove(KEY, r)); box.remove() })
   }
-  box.append(title, status, list, buttons)
+  if (state.checkNote) {
+    const note = document.createElement('div')
+    note.textContent = state.checkNote
+    note.style.cssText = 'margin:6px 0;font-weight:600'
+    box.append(title, status, note, list, buttons)
+  } else {
+    box.append(title, status, list, buttons)
+  }
 }
 
 start()

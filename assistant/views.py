@@ -1,13 +1,16 @@
 from rest_framework import status
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from core.api import ActionError, HouseholdView, ok
 from meals.actions import get_meal
 from meals.planning import build_plan
 from meals.serialize import meal_dict
 
+from .basket import BasketCheckRefused, check_basket
 from .chat import ChatRefused, run_turn, undo_by_button, visible
 from .limits import allowance
+from .llm import LLMError
 
 
 class MealChat(HouseholdView):
@@ -39,3 +42,24 @@ class MealChatUndo(HouseholdView):
             build_plan(meal)
             meal.refresh_from_db()
         return ok({'messages': visible([note]), 'meal': meal_dict(meal)})
+
+
+class BasketCheck(APIView):
+    """The Sainsbury's extension's last look at a basket. It has no Roast Timer login, so it brings the meal's share
+    token (from the link it was opened with), which is also what the cooks' pages use."""
+
+    authentication_classes = []
+    permission_classes = []
+
+    def post(self, request):
+        from meals.models import Meal
+
+        meal = Meal.objects.filter(share_token=str(request.data.get('token') or '')).select_related('household').first()
+        if meal is None:
+            return Response({'error': 'Meal not found'}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            return ok({'items': check_basket(meal, request.data.get('items'))})
+        except BasketCheckRefused as exc:
+            return Response({'error': str(exc)}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+        except LLMError as exc:
+            return Response({'error': str(exc)}, status=status.HTTP_502_BAD_GATEWAY)

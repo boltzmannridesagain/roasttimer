@@ -455,14 +455,24 @@ def set_step_progress(step, state):
 @transaction.atomic
 def set_extra(md, data):
     """Adds an ingredient to a dish in this meal, or changes the amount of one already added (by name). An amount of
-    0 takes it off. Returns the extra, or None when taken off."""
+    0 takes it off. With `instead_of`, it replaces a recipe ingredient for this meal ("Penne" instead of "Dried
+    pasta"), with the recipe's amount unless one is given. Returns the extra, or None when taken off."""
     name = as_text(data.get('name'), 'name', 80)
+    replaces = as_text(data.get('instead_of') or '', 'instead_of', 80, required=False)
+    if replaces:
+        recipe = md.dish.ingredients.filter(name__iexact=replaces).first() if md.dish else None
+        if recipe is None:
+            names = ', '.join(md.dish.ingredients.values_list('name', flat=True)) if md.dish else ''
+            raise ActionError(f'{md.name} has no ingredient called "{replaces}". It has: {names or "none"}', 'instead_of')
+        replaces = recipe.name
+        if data.get('amount') in (None, ''):
+            data = {**data, 'amount': 0, 'unit': recipe.unit}  # 0: the same as the recipe's, worked out on the list.
     unit = data.get('unit') or ''
     if unit not in ('g', 'ml', ''):
         raise ActionError('Unit must be g, ml or blank (a number of items)', 'unit')
     amount = as_decimal(data.get('amount', 1), 'amount', Decimal('0'))
     extra = md.extras.filter(name__iexact=name).first()
-    if amount == 0:
+    if amount == 0 and not replaces:
         if extra:
             extra.delete()
         touch(md.meal)
@@ -470,7 +480,7 @@ def set_extra(md, data):
     if extra is None:
         order = (md.extras.aggregate(m=Max('order'))['m'] or 0) + 1
         extra = MealIngredient(meal_dish=md, order=order, name=name)
-    extra.amount, extra.unit = amount, unit
+    extra.amount, extra.unit, extra.replaces = amount, unit, replaces
     extra.save()
     touch(md.meal)
     return extra

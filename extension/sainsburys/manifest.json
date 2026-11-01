@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Roast Timer: send to Sainsbury's",
-  "version": "0.5.1",
-  "description": "Adds a Roast Timer shopping list to your Sainsbury's basket, one item at a time, in your own logged-in session.",
+  "version": "0.6.0",
+  "description": "Adds a Roast Timer shopping list to your Sainsbury's basket in your own logged-in session, then has Roast Timer check the basket and swap anything that's wrong.",
   "permissions": [
     "storage"
   ],
@@ -16,5 +16,12 @@
       ],
       "run_at": "document_start"
     }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": [
+    "http://localhost:8100/*",
+    "http://127.0.0.1:8100/*"
   ]
 }

@@ -85,7 +85,9 @@ class MealDish(models.Model):
 
 class MealIngredient(models.Model):
     """Something added to one dish in this meal on top of its recipe: what the person likes to put in ("dark
-    chocolate", "Lea & Perrins"), or what the recipe was missing. The amount is for the whole meal, as bought."""
+    paprika", "a Parmesan rind"), what the recipe was missing, or the kind they want in place of a general recipe
+    ingredient ("Penne" instead of "Dried pasta", in `replaces`). The amount is for the whole meal, as bought; for a
+    replacement, 0 means the same amount as the ingredient it replaces."""
 
     UNITS = [('g', 'grams'), ('ml', 'ml'), ('', 'items')]
 
@@ -93,6 +95,7 @@ class MealIngredient(models.Model):
     name = models.CharField(max_length=80)
     amount = models.DecimalField(max_digits=10, decimal_places=2, default=1)
     unit = models.CharField(max_length=4, choices=UNITS, blank=True)
+    replaces = models.CharField(max_length=80, blank=True)  # A recipe ingredient's name, when this is in its place.
     order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:

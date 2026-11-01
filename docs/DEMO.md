@@ -8,8 +8,8 @@ For a close, private demo only (it uses Sainsbury's logo and an unofficial brows
 2. **Log in at sainsburys.co.uk** in Chrome.
 3. **Load the extension:**
    - `chrome://extensions` → **Load unpacked** → `\\wsl$\Ubuntu\home\chris\wentworth\roasttimer\extension\sainsburys`.
-   - The card should say **0.5.1**, and the panel on Sainsbury's shows the version in its title. If it's older,
-     remove it and load it again.
+   - The card should say **0.6.0**, and the panel on Sainsbury's shows the version in its title. If it's older,
+     remove it and load it again (0.6.0 asks for a new permission, to reach Roast Timer on localhost for the check).
 4. **Start Roast Timer:** `docker compose up -d`, then http://localhost:8100. Use a fresh guest window, or delete old
    meals first.
 5. **Check the chat allowance:** guests get 300,000 tokens a day, and cached prompt tokens count in full, so that's
@@ -22,7 +22,8 @@ For a close, private demo only (it uses Sainsbury's logo and an unofficial brows
 1. **Home page:** type *"I want to do a spaghetti bolognese for four people on Tuesday at 8pm. I like to put dark
    chocolate and Lea & Perrins Worcestershire sauce in mine, and a splash of red wine."* and press **Plan it**.
 2. **Chat:** it sets Tuesday 20:00 for 4 and adds the spaghetti bolognese meal (bolognese, pasta, garlic bread and a
-   salad). Your extras appear as ✓ notes: dark chocolate, Lea & Perrins, red wine. Then the plan: start about 18:45.
+   salad). Your extras appear as ✓ notes: dark chocolate, Lea & Perrins, red wine, and spaghetti instead of the
+   recipe's dried pasta. Then the plan: start about 18:45.
 3. **Plan:** the big moments and what happens when. **Timeline:** the chart.
 4. **Shopping:**
    - Your extras are tagged **your extra**.
@@ -31,6 +32,8 @@ For a close, private demo only (it uses Sainsbury's logo and an unofficial brows
    - Sainsbury's opens on its list search, with a tab per item, and the Roast Timer panel works through them.
    - It takes about 6 seconds an item, so roughly a minute for 12; speed this up in a recording.
    - It buys enough packs (two 400 g tins of tomatoes for 800 g).
+   - **At the end it checks the basket:** the model reads what was wanted beside what was added, and swaps anything
+     wrong for a better option from the same search (shown in green, with the reason). Anything it can't fix gets a ⚠.
 6. **Go to basket:** everything's there.
 
 ## Known limits
@@ -38,6 +41,8 @@ For a close, private demo only (it uses Sainsbury's logo and an unofficial brows
 - **Picks:** it takes the best search match (never a sponsored one) and the smallest pack that covers the amount.
   It isn't always the brand you'd choose.
 - **Fragile:** a Sainsbury's site change can break the extension.
+- **The check** costs one small model call per basket and needs Roast Timer running (localhost:8100). If it can't
+  reach it, the basket is left as picked and the panel says so.
 - **Your extras:** if the chat picks an odd amount, change it in **Edit meal** under the dish (added ingredients).
 
 ## Rehearsals (1 November 2026)
@@ -48,3 +53,6 @@ For a close, private demo only (it uses Sainsbury's logo and an unofficial brows
 2. **Second rehearsal (0.5.0):** 15 items in 61 s, every pick right except four small tins of tomatoes instead of two
    400 g ones, which 0.5.1 fixes (tested on the real labels, not yet live). Basket: 18 items, £27.90. Before this run
    the guest chat allowance had run out, hence the raised limit above.
+3. **Basket check, tried on the first rehearsal's mistakes (0.6.0, before going live):** the model flagged all four
+   wrong picks (Worcester sauce crisps, spring onions, spinach, chocolate milk), chose the right swap for each from
+   the search, and left the three right ones alone. The swaps in the browser are not yet tried live.

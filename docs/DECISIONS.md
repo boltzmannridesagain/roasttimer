@@ -231,3 +231,14 @@ Choices made while building, with the reason for each. Chris made the ones marke
 127. **Test: a Chrome extension for Sainsbury's** **(Chris chose it)**. It runs only on sainsburys.co.uk, in the shopper's own logged-in browser. It searches each item and presses Add on the best match. Roast Timer never sees the login. It's fragile (it relies on the site's buttons), desktop only, and in a grey area under supermarkets' terms, so it stays a test. See `extension/sainsburys/README.md` for what the live test showed.
 128. **The shopping list opens Sainsbury's own list search** (`/groceries/search?searchTerm=…&searchList=a,b,c`): a tab for each item, no extension, works on phones. The extension stays an optional extra that adds everything from the same link. Found after Chris asked about the list feature; it beats the extension for most people.
 129. **Not calling Sainsbury's hidden services directly.** It can be done: product search is a plain JSON service, and Add is a Next.js server action that can be replayed with other product IDs. But the action ID changes with every release, the old basket service refuses sign-ins, and the session was signed out straight after the test. It risks shoppers' accounts. Details in `extension/sainsburys/README.md`.
+130. **No fixes written for one demo.** Chris asked whether any were. The prompt and tool examples had used the
+  demo's own ingredients, and the library's pasta had been renamed spaghetti; both are now general (penne, smoked
+  paprika, lamb mince) and the pasta is "Dried pasta" again. Instead, the chat can swap a recipe ingredient for a
+  particular one ("Spaghetti" instead of "Dried pasta"): the shopping list then lists the swap at the recipe's
+  amount and drops the original. The extension's picking fixes (word stems, waste, bagged packs) are general rules,
+  tested on many labels.
+131. **The model checks the basket at the end** **(Chris asked)**. Word matching will always get some wrong (crisps
+  flavoured with Worcester sauce look like Worcester sauce), so one model call reads the wanted and added items side
+  by side, with the other options from each search, and the extension swaps the wrong ones. It can only choose from
+  what Sainsbury's showed, never invent a product. It uses the meal's share token, is limited like the chat, and
+  runs once per basket.

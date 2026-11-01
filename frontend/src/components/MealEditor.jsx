@@ -104,7 +104,8 @@ function Extras({ dish, actions }) {
         <ul>
           {extras.map((x) => (
             <li key={x.id}>
-              <span className="tag extra">added</span> {x.name} <span className="muted small">{x.amount} {x.unit}</span>
+              <span className="tag extra">{x.replaces ? 'instead of ' + x.replaces.toLowerCase() : 'added'}</span> {x.name}
+              {!x.replaces || x.amount ? <span className="muted small">{x.amount} {x.unit}</span> : null}
               <button type="button" className="icon" aria-label={`Remove ${x.name}`} onClick={() => actions.removeExtra(x.id)}>×</button>
             </li>
           ))}
@@ -112,7 +113,7 @@ function Extras({ dish, actions }) {
       )}
       {adding ? (
         <form className="extras-form" onSubmit={submit}>
-          <input aria-label="Ingredient" placeholder="e.g. Lea & Perrins" value={name} onChange={(e) => setName(e.target.value)} />
+          <input aria-label="Ingredient" placeholder="e.g. Smoked paprika" value={name} onChange={(e) => setName(e.target.value)} />
           <input aria-label="Amount" type="number" min="0" step="any" placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
           <select aria-label="Unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
             <option value="g">g</option><option value="ml">ml</option><option value="items">items</option>

@@ -13,7 +13,8 @@ export function sainsburysLink(meal, items) {
   const first = list.length ? list[0].search : ''
   const all = list.map((i) => i.search.replace(/,/g, ' ')).join(',')
   return `https://www.sainsburys.co.uk/groceries/search?searchTerm=${encodeURIComponent(first)}&searchList=${encodeURIComponent(all)}`
-    + `#roasttimer=${encodeURIComponent(JSON.stringify({ meal: meal.name, items: list }))}`
+    + `#roasttimer=${encodeURIComponent(JSON.stringify({ meal: meal.name, items: list,
+      check: meal.share_token ? { url: `${window.location.origin}/api/basket-check`, token: meal.share_token } : undefined }))}`
 }
 
 // The meal's shopping list, from each dish's ingredients at its quantity.
