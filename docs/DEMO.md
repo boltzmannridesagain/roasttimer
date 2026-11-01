@@ -56,3 +56,7 @@ For a close, private demo only (it uses Sainsbury's logo and an unofficial brows
 3. **Basket check, tried on the first rehearsal's mistakes (0.6.0, before going live):** the model flagged all four
    wrong picks (Worcester sauce crisps, spring onions, spinach, chocolate milk), chose the right swap for each from
    the search, and left the three right ones alone. The swaps in the browser are not yet tried live.
+4. **Third rehearsal (0.6.0, live):** 15 items in 60 s, then the check ran and found nothing wrong. Basket: 17
+   items, £28.60. Every pick was sensible (spaghetti for dried pasta, Lea & Perrins, mixed leaf salad, brown onions
+   1 kg, two 400 g tins). The chat didn't swap the pasta for spaghetti itself; the search happened to pick spaghetti.
+   Swapping in the browser is still untried live, because nothing needed swapping.
