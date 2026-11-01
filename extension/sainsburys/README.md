@@ -30,4 +30,7 @@ Three items: carrots, milk, plain flour.
 - **Login check:** wrongly stopped once, because Sainsbury's cookie box mentions signing in. Fixed: it now checks
   for the product's quantity counter.
 - **Reloading the extension** clears a list in progress, so start it again from Roast Timer.
+- **Second run (eggs, butter, rice):** Chrome was still running the old version (an unpacked extension only picks up
+  changes when reloaded in `chrome://extensions`), so it chose sponsored products again: premium eggs, a butter-style
+  spread instead of butter, and Tilda basmati. To try: reload the extension first, every time `content.js` changes.
 - **Amounts:** one of each. It doesn't yet add several packs when one isn't enough.
