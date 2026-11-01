@@ -7,10 +7,13 @@
 const KEY = 'roasttimer'
 const ADD = 'button[data-testid="gw-add-to-basket"]'
 const IN_BASKET = '[data-testid="gw-product-card-item-quantity"]' // A product's quantity counter: it's in the basket.
-const SEARCH = (term) => `https://www.sainsburys.co.uk/groceries/search?searchTerm=${encodeURIComponent(term)}`
+// Sainsbury's list search: the same results page with a tab for every item on the list, so the shopper can see the
+// whole list and where it's got to. Each tab is a full page load (about 2.5 s), the floor for each item.
+const SEARCH = (term, list) => `https://www.sainsburys.co.uk/groceries/search?searchTerm=${encodeURIComponent(term)}`
+  + (list ? `&searchList=${encodeURIComponent(list)}` : '')
 const TROLLEY = 'https://www.sainsburys.co.uk/gol-ui/trolley'
 const WAIT_FOR_RESULTS = 15000
-const PAUSE = () => 1500 + Math.random() * 1500 // Unhurried, like a person, and kind to their servers.
+const PAUSE = () => 500 + Math.random() * 500 // A short, human-sized gap between items.
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const load = () => new Promise((r) => chrome.storage.local.get(KEY, (v) => r(v[KEY] || null)))
@@ -30,7 +33,7 @@ const incoming = (() => {
 async function start() {
   if (incoming && Array.isArray(incoming.items)) {
     history.replaceState(null, '', location.pathname + location.search)
-    await save({ meal: incoming.meal || 'Roast Timer', items: incoming.items, i: 0, done: [], running: true })
+    await save({ meal: incoming.meal || 'Roast Timer', items: incoming.items, i: 0, done: [], running: true, began: Date.now() })
   }
   const state = await load()
   if (!state) return
@@ -46,8 +49,9 @@ function whenReady() {
 async function run(state) {
   while (state.running && state.i < state.items.length) {
     const item = state.items[state.i]
-    const want = SEARCH(item.search)
-    if (!(location.pathname === '/groceries/search' && new URLSearchParams(location.search).get('searchTerm') === item.search)) {
+    const want = SEARCH(item.search, state.items.map((x) => x.search.replace(/,/g, ' ')).join(','))
+    const here = (new URLSearchParams(location.search).get('searchTerm') || '').toLowerCase()
+    if (!(location.pathname === '/groceries/search' && here === item.search.toLowerCase())) {
       state.tries = (state.tries || 0) + 1
       if (state.tries <= 2) {
         await save(state)
@@ -62,7 +66,10 @@ async function run(state) {
       continue
     }
     state.tries = 0
-    const buttons = await waitFor(() => [...document.querySelectorAll(ADD)].filter((b) => b.offsetParent !== null), WAIT_FOR_RESULTS)
+    const visible = () => [...document.querySelectorAll(ADD)].filter((b) => b.offsetParent !== null)
+    await waitFor(visible, WAIT_FOR_RESULTS)
+    await sleep(300) // Let the page settle so the list of results is complete.
+    const buttons = visible()
     const inBasket = () => document.querySelectorAll(IN_BASKET).length
     let outcome
     if (inBasket() > 0) {
@@ -92,7 +99,8 @@ async function run(state) {
   }
   if (state.i >= state.items.length) {
     state.running = false
-    state.message = 'All done. Check the basket: amounts are one of each, so adjust anything you need more of.'
+    const seconds = state.began ? Math.round((Date.now() - state.began) / 1000) : null
+    state.message = `All done${seconds ? ` in ${seconds} seconds` : ''}. Check the basket: amounts are one of each, so adjust anything you need more of.`
     await save(state)
     panel(state)
   }
