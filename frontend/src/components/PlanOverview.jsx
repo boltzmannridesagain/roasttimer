@@ -112,7 +112,6 @@ function Phase({ phase, plan, youName }) {
           <time key={`t${i}`}>{clockAt(plan.serve_at, item.at)}</time>,
           <span key={`n${i}`} className={item.reminder ? 'reminder' : ''}>
             {item.name}{PART[item.part] && <span className="part"> ({PART[item.part]})</span>}
-            {item.unskilled && <span className="tag warn">not ticked for this</span>}
           </span>,
           item.chef
             ? <span key={`c${i}`} className={`chip ${item.chef === youName ? 'you' : 'other'}`}>{item.chef}</span>

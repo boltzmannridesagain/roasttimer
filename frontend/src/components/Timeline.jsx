@@ -52,7 +52,6 @@ export default function Timeline({ plan, actions }) {
               <span className="tag chef">{[...new Set(item.task.segments.map((s) => s.chef_name).filter(Boolean))].join(', ')}</span>
             )}
             {item.task.pinned && <span className="tag pin">fixed time</span>}
-            {item.task.segments.some((s) => s.unskilled) && <span className="tag warn" title="Nobody cooking is ticked for this job">not ticked for this</span>}
             {item.task.over > 0 && <span className="tag warn">waits {item.task.over} min too long</span>}
             {' '}<MoveStep plan={plan} task={item.task} actions={actions} />
           </div>

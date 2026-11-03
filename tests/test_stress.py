@@ -35,7 +35,14 @@ def test_broken_rules_are_caught():
     b['segments'][0].update(start=a['start'], end=a['start'] + 5)
     broken = check_plan(data, bad)
     assert any('holds 4' in x for x in broken) or any('two temperatures' in x for x in broken)
-    assert any('two things at once' in x for x in broken)
+
+    # Two jobs away from an appliance at once (peeling while chopping) is never allowed.
+    prep = PlanInput(steps=[step('peel', 10, hold=60), step('chop', 10, hold=60)], chefs=[Chef(id='1', name='You')])
+    bad = copy.deepcopy(solve(prep))
+    a, b = bad['tasks']
+    b['start'], b['end'] = a['start'], a['end']
+    b['segments'][0].update(start=a['start'], end=a['end'])
+    assert any('two hands-on jobs away from an appliance' in x for x in check_plan(prep, bad))
 
     bad = copy.deepcopy(result)
     for t in bad['tasks']:

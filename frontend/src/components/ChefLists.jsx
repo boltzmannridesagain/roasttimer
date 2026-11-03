@@ -17,8 +17,7 @@ export default function ChefLists({ plan, only = null, nowMin = null, title = nu
                 <li key={i} className={nowMin !== null && item.end <= nowMin ? 'past' : undefined}>
                   <time>{clockAt(plan.serve_at, item.start)}</time>
                   <div>{item.name}{PART[item.part] ? <span className="muted"> ({PART[item.part]})</span> : null}
-                    <span className="muted small"> · {item.dish_name}</span>
-                    {item.unskilled && <span className="tag warn">not ticked for this</span>}</div>
+                    <span className="muted small"> · {item.dish_name}</span></div>
                 </li>
               ))}
             </ol>

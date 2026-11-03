@@ -55,24 +55,13 @@ def test_skills_decide_who_does_what():
     assert tasks['carve']['segments'][0]['chef_name'] == 'Bo'
 
 
-def test_when_nobody_has_the_skill_someone_still_does_it_and_the_plan_says_so():
+def test_when_nobody_has_the_skill_the_plan_says_it_cant_be_done():
     result = solve(PlanInput(steps=[step('carve', 10, 'carve')], chefs=[Chef(id='a', name='Alex', skills={'peel'})]))
-    assert result['status'] == 'planned'
-    segment = result['tasks'][0]['segments'][0]
-    assert segment['chef_name'] == 'Alex' and segment['unskilled'] is True
-    note = result['problems'][0]
-    assert note['kind'] == 'skill'
-    assert note['message'] == 'Nobody cooking is ticked for carve, so Alex has that job: Do carve.'
-    assert 'tick carve for someone' in note['suggestion']
-
-
-def test_one_note_per_person_for_jobs_the_plan_chose():
-    steps = [step('mix', 5, 'mix', hold=60), step('carve', 10, 'carve', hold=60), step('carve2', 10, 'carve', hold=60)]
-    result = solve(PlanInput(steps=steps, chefs=[Chef(id='y', name='You', skills={'peel'})]))
-    assert len(result['problems']) == 1  # One note for the person, in the order the jobs happen.
-    message = result['problems'][0]['message']
-    assert message.startswith('Nobody cooking is ticked for ') and ', so you have those jobs: ' in message
-    assert all(job in message for job in ('Do mix', 'Do carve', 'Do carve2')) and 'mix' in message.split(',')[0]
+    assert result['status'] == 'impossible'
+    problem = result['problems'][0]
+    assert problem['kind'] == 'skill'
+    assert problem['message'] == 'Nobody cooking is ticked for carve: "Do carve" needs it.'
+    assert 'Tick carve for someone' in problem['suggestion']
 
 
 def test_someone_ticked_for_it_is_still_preferred():
@@ -99,18 +88,47 @@ def test_a_step_can_be_given_to_one_chef():
     assert result['tasks'][0]['segments'][0]['chef'] == 'b'
 
 
-def test_a_job_given_to_someone_not_ticked_for_it_is_kept_and_flagged():
+def test_a_job_given_to_someone_not_ticked_for_it_cant_be_done():
     chefs = [Chef(id='a', name='Alex', skills=set()), Chef(id='b', name='Bo', skills={'carve'})]
     result = solve(PlanInput(steps=[step('carve', 10, 'carve', chef='a')], chefs=chefs))
-    assert result['status'] == 'planned'
-    assert result['tasks'][0]['segments'][0]['chef_name'] == 'Alex'
+    assert result['status'] == 'impossible'
     assert result['problems'][0]['message'] == 'Carve: "Do carve" is given to Alex, who isn\'t ticked for carve.'
+    assert 'Tick carve for Alex' in result['problems'][0]['suggestion']
 
 
 def test_a_job_given_to_someone_not_cooking_is_still_a_problem():
     result = solve(PlanInput(steps=[step('carve', 10, 'carve', chef='z')], chefs=[Chef(id='a', name='Alex')]))
     assert result['status'] == 'impossible'
     assert "isn't cooking this meal" in result['problems'][0]['message']
+
+
+def test_a_cook_can_watch_two_pans_at_once():
+    # Two 10-minute pans that need watching the whole time, both best at serving: one cook does them side by side
+    # rather than finishing one 10 minutes early.
+    from planner.types import ApplianceUnit
+    rings = [ApplianceUnit(id=f'h{i}', appliance='h', name=f'Ring {i}', kind='hob') for i in range(2)]
+    steps = [Step(id=n, dish=n, dish_name=n.title(), name=f'Fry {n}', duration=10, appliance_kind='hob', hold_after=3,
+                  final=True) for n in ('eggs', 'mushrooms')]
+    result = solve(PlanInput(steps=steps, units=rings, chefs=[Chef(id='a', name='Alex')]))
+    tasks = by_id(result)
+    assert tasks['eggs']['end'] >= -3 and tasks['mushrooms']['end'] >= -3
+    assert result['status'] == 'planned'
+
+
+def test_but_not_two_jobs_away_from_an_appliance():
+    result = solve(PlanInput(steps=[step('peel', 10, hold=3), step('chop', 10, hold=3)], chefs=[Chef(id='a', name='Alex')]))
+    assert no_overlaps(busy(result, 'a'))
+
+
+def test_a_long_spell_of_two_things_at_once_is_flagged():
+    from planner.types import ApplianceUnit
+    rings = [ApplianceUnit(id=f'h{i}', appliance='h', name=f'Ring {i}', kind='hob') for i in range(2)]
+    steps = [Step(id=n, dish=n, dish_name=n.title(), name=f'Fry {n}', duration=20, appliance_kind='hob', hold_after=0,
+                  final=True) for n in ('eggs', 'mushrooms')]
+    result = solve(PlanInput(steps=steps, units=rings, chefs=[Chef(id='a', name='Alex')]))
+    assert result['status'] == 'stretched'
+    assert any(p['kind'] == 'busy' and p['message'].startswith('Alex would be doing two things at once')
+               for p in result['problems'])
 
 
 def test_work_is_shared_out_evenly():

@@ -44,9 +44,9 @@ def test_plan_gives_each_hands_on_moment_to_a_chef(client, meal):
     result = plan(client, meal)
     assert result['status'] == 'planned'
     assert all(s['chef_name'] == 'You' for t in result['tasks'] for s in t['segments'])
-    me = result['chefs'][0]
-    spans = [(i['start'], i['end']) for i in me['items']]
-    assert all(a[1] <= b[0] for a, b in zip(spans, spans[1:]))
+    # Now and then two things at once at the oven and hob (a tray out while the carrots go on), but only briefly.
+    from planner.solver import MINOR_JUGGLE, juggling
+    assert juggling(result['chefs'][0]['items']) <= MINOR_JUGGLE
 
 
 def test_a_late_arrival_only_gets_late_jobs(client, meal, serve_at):
@@ -65,12 +65,10 @@ def test_skills_and_nobody_cooking_are_explained(client, meal):
     me = data['chefs'][0]['chef']
     client.patch(f'/api/chefs/{me}', {'skills': ['peel']}, format='json')
     result = plan(client, meal)
-    assert result['status'] == 'planned'  # Skills are soft: the only cook does it all, flagged.
-    flagged = [p['message'] for p in result['problems'] if p['kind'] == 'skill']
-    assert len(flagged) == 1
-    assert flagged[0].startswith('Nobody cooking is ticked for mixing and assembling, handling the oven and carving and portioning, so you have '
-                                 'those jobs: Season the beef, ')
-    assert 'Carve the beef' in flagged[0]
+    assert result['status'] == 'impossible'  # Nobody is given a job they aren't ticked for.
+    messages = [p['message'] for p in result['problems'] if p['kind'] == 'skill']
+    assert 'Nobody cooking is ticked for carving and portioning: "Carve the beef" needs it.' in messages
+    assert all(m.startswith('Nobody cooking is ticked for ') for m in messages)
     client.delete(f"/api/meals/{meal['id']}/chefs/{me}")
     assert plan(client, meal)['problems'][0]['message'] == 'Nobody is cooking this meal yet.'
 

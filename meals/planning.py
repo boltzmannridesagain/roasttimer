@@ -288,7 +288,7 @@ def warmer_reminders(result):
             where = names.get(t.get('kept_in'))
             text = (f'Put the {t["dish_name"].lower()} in the {where.lower()} to keep warm' if where
                     else f'Put the {t["dish_name"].lower()} in the warmer')
-            out.append({'at': t['end'], 'text': text, 'unit': t.get('kept_in') if where else None})
+            out.append({'at': t['warm_from'], 'text': text, 'unit': t.get('kept_in') if where else None})
     return out
 
 

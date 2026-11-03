@@ -145,7 +145,30 @@ def one_meal(rng, index, dishes, templates, limits=None):
         'kept_in_oven': sum(1 for t in result['tasks'] if t.get('kept_hot') and t.get('kept_in') != 'warmer'),
         'suggestion': suggestion and {'names': suggestion['names'], 'status': suggestion['status']},
         'over': sum(t.get('over', 0) for t in result['tasks']),
+        **shape(result),
         'timing': result.get('timing', {}),
+    }
+
+
+def shape(result):
+    """How a plan feels to cook, for comparing planners: minutes in the kitchen before serving, food waiting
+    before serving (in all, and the longest), minutes kept warm, and minutes a cook spends on two things at once."""
+    tasks = result['tasks']
+    if not tasks:
+        return {'in_kitchen': None, 'waiting': 0, 'longest_wait': 0, 'warm': 0, 'overlap': 0}
+    finals = [t for t in tasks if t.get('final')]
+    overlap = 0
+    for chef in result.get('chefs', []):
+        items = chef['items']
+        for i, a in enumerate(items):
+            for b in items[i + 1:]:
+                overlap += max(0, min(a['end'], b['end']) - max(a['start'], b['start']))
+    return {
+        'in_kitchen': result.get('delay', 0) - result['start'],
+        'waiting': sum(t['wait'] for t in finals),
+        'longest_wait': max((t['wait'] for t in finals), default=0),
+        'warm': sum(t['kept_until'] - (t.get('warm_from') or t['end']) for t in tasks if t.get('kept_hot')),
+        'overlap': overlap,
     }
 
 

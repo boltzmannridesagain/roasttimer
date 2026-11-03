@@ -25,15 +25,16 @@ def test_each_course_is_ready_for_its_own_time():
     assert tasks['pudding']['start'] > 0 and tasks['soup']['end'] >= -5
 
 
-def test_a_warmer_lets_food_wait_longer_than_it_otherwise_could():
+def test_a_warmer_keeps_food_that_has_to_wait_but_a_long_wait_is_still_a_long_wait():
     # Two dishes that need the one oven at different temperatures: one has to finish an hour early.
     steps = [step('beef', 60, 'oven', (170, 180), hold=20), step('potatoes', 60, 'oven', (200, 210), hold=20)]
     without = solve(PlanInput(steps=steps, units=oven()))
     assert without['status'] == 'stretched'
     result = solve(PlanInput(steps=steps, units=oven() + [unit('warmer', capacity=2)]))
-    assert result['status'] == 'planned'
     early = min(result['tasks'], key=lambda t: t['end'])
-    assert early['kept_hot'] and early['end'] == -60
+    assert early['kept_hot'] and early['kept_in'] == 'warmer' and early['end'] == -60
+    # Kept warm, but an hour is still 40 minutes longer than it should wait: food dries out in a warmer too.
+    assert result['status'] == 'stretched' and 'kept warm' in result['problems'][0]['message']
 
 
 def test_crisp_food_does_not_keep_any_better_in_a_warmer():
@@ -276,9 +277,9 @@ def test_food_is_kept_warm_in_a_low_oven():
     stew.pinned_start = -120  # Done an hour early: too long to sit, fine kept warm.
     data = PlanInput(steps=[stew], units=oven())
     result = solve(data)
-    assert result['status'] == 'planned' and check_plan(data, result) == []
+    assert result['status'] == 'stretched' and check_plan(data, result) == []  # An hour's still too long.
     t = result['tasks'][0]
-    assert t['kept_hot'] and t['kept_in'] == 'oven:0' and t['kept_until'] == 0
+    assert t['kept_hot'] and t['kept_in'] == 'oven:0' and t['warm_from'] == -60 and t['kept_until'] == 0
     assert [(s['start'], s['end'], s['temp']) for s in result['oven_settings']] == [(-120, -60, 160), (-60, 0, 80)]
 
 
@@ -291,7 +292,7 @@ def test_an_oven_cooking_hot_food_cant_keep_other_food_warm():
     assert not by_id(result)['stew']['kept_hot']
     # With a second oven, one keeps the stew warm.
     result = solve(PlanInput(steps=[stew, roast], units=oven(2)))
-    assert result['status'] == 'planned' and by_id(result)['stew']['kept_hot']
+    assert by_id(result)['stew']['kept_hot']
 
 
 def test_a_meal_that_doesnt_fit_suggests_what_to_make_ahead(client, meal):

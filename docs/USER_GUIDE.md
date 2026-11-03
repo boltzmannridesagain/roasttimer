@@ -49,7 +49,7 @@ Go to **Kitchen** (top of the page) to tell Roast Timer what you cook with. A ne
   - **Hobs**: how many rings.
 - **Add** another appliance with the buttons at the bottom: oven, hob, grill, microwave, air fryer, or **Something else** (slow cooker, pressure cooker, rice cooker, deep fat fryer, barbecue, warming drawer or hot cupboard, other).
 - Things that hold several at once say how many: oven shelves, air fryer baskets, barbecue grill spaces, dishes in a hot cupboard. Like an oven, an air fryer is one temperature at a time.
-- **Keeping food warm:** cooked food can wait longer before it's served in a warming drawer or hot cupboard, or in an oven turned down to 80°C fan. Plans do this by themselves when it helps and say when to put something in (and when to turn the oven down). An oven keeping food warm can't cook anything hotter at the same time, so plans only use one that's free. Crisp food (chips, Yorkshire puddings) doesn't keep any better warm, so it isn't kept.
+- **Keeping food warm:** food that has to wait can go in a warming drawer or hot cupboard, or in an oven turned down to 80°C fan. Plans do this by themselves when it helps and say when to put something in (and when to turn the oven down). It's a stopgap, not a way to cook things an hour early: food dries out kept warm too, so plans treat a long wait as a long wait wherever it is. An oven keeping food warm can't cook anything hotter at the same time. Crisp food (chips, Yorkshire puddings) doesn't keep any better warm, so it isn't kept.
 - **What waits:** when something has to be ready early, plans choose food that keeps (a stew, a joint) over food that spoils quickly (fried eggs, chips), which is cooked as close to serving as possible.
 - **Remove** an appliance with **×**.
 
@@ -84,7 +84,9 @@ To make one particular person do a step, open the dish and choose them in the st
 
 Each step says whether someone is needed the **whole time** (peeling) or just at the **start and end** (roasting, where someone puts it in and takes it out, and maybe turns it halfway). While something roasts, its cook is free for other jobs.
 
-Nobody is ever given two hands-on jobs at once, a job they can't do, or a job when they're not around. Work is shared as evenly as the skills allow.
+Nobody is ever given a job they aren't ticked for, or a job when they're not around. A cook can do two things at once when both are at an appliance, like watching two pans or taking a tray out while the eggs fry, but never two jobs away from one (peeling and chopping). The plan keeps that juggling to a minimum and says so if there's a lot of it. Work is shared as evenly as the skills allow.
+
+The plan works like a sensible cook: it bends lots of small things a little (a few minutes on the plate, a couple of minutes juggling two pans) rather than one thing a lot. It doesn't start cooking much earlier than it needs to just to avoid them.
 
 The plan page shows **Who does what**: each chef's own list in time order. "(start)", "(check)" and "(finish)" say which part of a longer step it is.
 
@@ -92,7 +94,7 @@ The plan page shows **Who does what**: each chef's own list in time order. "(sta
 
 Sometimes there's more cooking than the kitchen or the cooks can manage by the serve time. Roast Timer still gives you the nearest workable plan and says plainly what's wrong:
 
-- **"This plan works, but some food waits longer than it should."** Everything is ready on time, but some dishes are ready early and need keeping warm. Each one is listed, with how much longer than ideal it waits.
+- **"This plan works, but..."** Everything is ready on time, but with a compromise you'd notice: some food is ready well before it should be (each one is listed, with how much longer than ideal it waits), or someone is doing two things at once for a good while. Small compromises aren't listed; they're just part of cooking.
 - **"This plan can't be ready on time."** It says the earliest everything can be ready (e.g. 18:15, 15 minutes late). Usually this is because someone isn't free early enough.
 - **"This plan can't be done as it stands."** Something has to change first, like a missing appliance or a step fixed after the serve time.
 
@@ -222,9 +224,9 @@ Finger food is portioned as one of several things on the table (2–3 of each pe
 
 ### Jobs nobody is ticked for
 
-If a job needs a skill nobody cooking is ticked for (say, carving, and you're on your own), the plan still gives it to someone, whoever fits best. It doesn't refuse. It tells you so in a note ("Nobody cooking is ticked for carving, so you have that job: Carve the lamb"), and marks the job **not ticked for this** in the step list and in each cook's list. If that's fine, there's nothing to do. Otherwise tick the skill for someone in **Chefs**, or add a helper.
+Jobs only go to someone ticked for them. If a job needs a skill nobody cooking is ticked for (say, carving, and you're on your own), the plan can't be made and says so: "Nobody cooking is ticked for carving, which Lamb: "Carve the lamb" needs." Tick the skill for someone in **Chefs**, or add a helper who can.
 
-If you give a job to a particular person yourself, the plan keeps it with them even if they aren't ticked for it, and flags it the same way.
+If you give a job to a particular person yourself and they aren't ticked for it, the plan says that too, so you can tick it for them or choose someone else.
 
 ## Speaking instead of typing
 

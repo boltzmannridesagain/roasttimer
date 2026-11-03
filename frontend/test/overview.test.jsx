@@ -41,6 +41,11 @@ describe('meal summary', () => {
     expect(list[1].busy).toBe(false)
     expect(list[2].cooks).toEqual(['Sam'])
   })
+  it('labels plating up from when the first dish done in the last few minutes comes off', () => {
+    const list = phases({ ...plan, plating: [{ serve: 0, from: -8 }] })
+    const last = list[list.length - 1].items
+    expect(last.map((i) => [i.at, i.name])).toContainEqual([-8, 'Plate up as each thing is ready'])
+  })
   it('leads with when it is on the table, when to start, and that it fits', () => {
     render(<MemoryRouter><PlanOverview meal={{ ...meal, plan }} /></MemoryRouter>)
     expect(screen.getByText('On the table at 13:00')).toBeTruthy()

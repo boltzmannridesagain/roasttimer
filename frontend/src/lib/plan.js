@@ -87,10 +87,12 @@ export function phases(plan) {
   for (const t of plan.tasks) {
     for (const s of t.segments) {
       items.push({ at: s.start, end: s.end, name: t.name, dish: t.dish_name, part: s.part, chef: s.chef_name,
-        unskilled: !!s.unskilled, step: t.meal_step || t.step, done: t.done })
+        step: t.meal_step || t.step, done: t.done })
     }
   }
   for (const r of plan.reminders || []) items.push({ at: r.at, end: r.at, name: r.text, reminder: true })
+  // Plating up: from when the first dish done in the last few minutes comes off, it waits on the plate.
+  for (const p of plan.plating || []) items.push({ at: p.from, end: p.from, name: 'Plate up as each thing is ready', reminder: true })
   items.sort((a, b) => a.at - b.at || (a.reminder ? -1 : 1))
   const out = []
   let current = null

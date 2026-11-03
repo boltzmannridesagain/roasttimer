@@ -4,7 +4,7 @@ Used by the stress test (meals/stress.py) and its tests."""
 from collections import defaultdict
 
 from .kinds import HOLDS, TEMPS
-from .solver import MINOR_OVER, WARM_MAX, temps_clash, unavailable
+from .solver import MINOR_JUGGLE, MINOR_OVER, WARM_GAP, WARM_MAX, juggling, temps_clash, unavailable
 from .types import SAFE_HOT_HOLD, PlanInput
 
 
@@ -60,7 +60,7 @@ def check_plan(data: PlanInput, result) -> list[str]:
             wait = served - t['end']
             if wait < 0:
                 broken.append(f'{label} finishes {-wait} minutes after it is served')
-            limit = (step.keeps_hot if t.get('kept_hot') else step.hold_after) + over(step_id)
+            limit = step.hold_after + over(step_id)
             if wait > limit:
                 broken.append(f'{label} is ready {wait} minutes before serving; it can wait {limit}')
             if step.hold_after < SAFE_HOT_HOLD and wait > SAFE_HOT_HOLD:
@@ -84,6 +84,11 @@ def check_plan(data: PlanInput, result) -> list[str]:
                 broken.append(f'{label} has a hands-on moment with nobody doing it')
             if step.pinned_chef and seg.get('chef') and seg['chef'] != step.pinned_chef:
                 broken.append(f'{label} was given to {step.pinned_chef} but {seg["chef_name"]} does it')
+            chef = next((c for c in data.chefs if c.id == seg.get('chef')), None)
+            if chef and not chef.can(step.skill):
+                broken.append(f'{label} is done by {chef.name}, who isn\'t ticked for {step.skill}')
+        if t.get('kept_hot') and not t['end'] <= t['warm_from'] <= t['end'] + WARM_GAP:
+            broken.append(f'{label} goes in to keep warm at {t["warm_from"]}, not as it\'s finished at {t["end"]}')
 
     # Nothing in an appliance beyond its space; one temperature at a time in an oven or air fryer.
     by_unit = defaultdict(list)
@@ -93,7 +98,7 @@ def check_plan(data: PlanInput, result) -> list[str]:
     warm = defaultdict(list)  # oven unit id -> (start, end, name) of food kept warm in it
     for t in tasks.values():
         if t.get('kept_in') in units:
-            warm[t['kept_in']].append((t['end'], t['kept_until'], t['name']))
+            warm[t['kept_in']].append((t['warm_from'], t['kept_until'], t['name']))
     for unit_id in set(by_unit) | set(warm):
         items = by_unit.get(unit_id, [])
         unit = units[unit_id]
@@ -118,26 +123,36 @@ def check_plan(data: PlanInput, result) -> list[str]:
                             steps[a['step']], steps[b['step']], data.temp_tolerance):
                         broken.append(f'{unit.name} is needed at two temperatures at once: "{a["name"]}" and "{b["name"]}"')
 
-    # Each cook does one thing at a time, only when they're free.
+    # Each cook does one thing at a time, or two when both are at an appliance; only when they're free; and only a
+    # little of two at once in a plan that says it works.
     by_chef = defaultdict(list)
     for t in tasks.values():
+        at_appliance = bool(steps[t['step']].appliance or steps[t['step']].appliance_kind) if t['step'] in steps else True
         for seg in t['segments']:
             if seg.get('chef'):
-                by_chef[seg['chef']].append((seg['start'], seg['end'], t['name']))
+                by_chef[seg['chef']].append((seg['start'], seg['end'], t['name'], at_appliance))
     chefs = {c.id: c for c in data.chefs}
     for chef_id, items in by_chef.items():
-        items.sort()
-        for (a0, a1, an), (b0, b1, bn) in zip(items, items[1:]):
-            if b0 < a1:
-                broken.append(f'{chefs[chef_id].name} has two things at once: "{an}" and "{bn}"')
+        name = chefs[chef_id].name
+        for i, (a0, a1, an, aa) in enumerate(items):
+            for b0, b1, bn, ba in items[i + 1:]:
+                if _overlap(a0, a1, b0, b1) and not (aa or ba):
+                    broken.append(f'{name} has two hands-on jobs away from an appliance at once: "{an}" and "{bn}"')
+        for moment in sorted({a0 for a0, _, _, _ in items}):
+            inside = [n for a0, a1, n, _ in items if a0 <= moment < a1]
+            if len(inside) > 2:
+                broken.append(f'{name} has {len(inside)} things at once at {moment}: {inside}')
+                break
+        if not stretched and juggling([{'start': a0, 'end': a1} for a0, a1, _, _ in items]) > MINOR_JUGGLE:
+            broken.append(f'{name} does two things at once for too long in a plan that says it works')
         for a, b in unavailable(chefs[chef_id], data):
-            for s0, s1, name in items:
+            for s0, s1, job, _ in items:
                 if _overlap(s0, s1, a, b):
-                    broken.append(f'{chefs[chef_id].name} does "{name}" when they are not free')
+                    broken.append(f'{name} does "{job}" when they are not free')
 
     # Warmers: no more dishes kept hot at once than they hold.
     room = sum(u.capacity for u in data.units if u.kind == 'warmer')
-    hot = [(t['end'], delay + steps[t['step']].serve) for t in tasks.values() if t.get('kept_in') == 'warmer']
+    hot = [(t['warm_from'], delay + steps[t['step']].serve) for t in tasks.values() if t.get('kept_in') == 'warmer']
     for start, _ in hot:
         inside = sum(1 for a, b in hot if a <= start < b)
         if inside > room:

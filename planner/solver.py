@@ -4,9 +4,13 @@ It's a constraint model solved with Google OR-Tools (CP-SAT). Each step is an in
 (constraints) keep steps in order within a dish, make every dish ready by serving, stop appliances
 being overbooked (oven space, hob rings, the microwave), only let dishes share an oven when their
 temperatures agree, and give every hands-on moment to a chef who can do it, is free then, and isn't
-doing something else. Among the plans that follow every rule, it picks the one with the least food
-sitting around waiting, then the one that starts latest (so nobody starts cooking earlier than they
-need to), then the one that spreads the work most evenly between chefs.
+doing something else at the same time, or only one other thing when both are at an appliance (a cook can
+watch two pans; they can't peel two things at once).
+
+Those are the real limits. Everything a cook would bend is a cost instead (docs/FLUID_PLANNING.md): food
+waiting, food waiting past how long it should, keeping food warm, a cook doing two things at once, and time in
+the kitchen. Each costs more the more a plan leans on it, so several small compromises beat one big one, and
+the plan is the cheapest mix of them.
 """
 import time
 from collections import defaultdict
@@ -17,7 +21,6 @@ from . import kinds
 from .kinds import HOLDS, KINDS, TEMPS
 from .types import SAFE_HOT_HOLD, PlanInput, Step
 
-WAIT_WEIGHT = 10
 WARM_TEMP = 80  # Fan °C for keeping cooked food warm in an oven: hot enough to stay hot, too low to keep cooking.
 WARM_MAX = 100  # Anything cooking hotter than this can't share an oven that's keeping food warm.
 
@@ -60,6 +63,7 @@ def check_inputs(data: PlanInput):
     """Problems that make a plan impossible before solving anything."""
     problems = []
     ids = {s.id for s in data.steps}
+    unticked = {}  # skill -> names of the jobs nobody cooking is ticked for
     for step in data.steps:
         label = f'{step.dish_name}: "{step.name}"'
         if step.duration < 1:
@@ -71,23 +75,40 @@ def check_inputs(data: PlanInput):
             if not candidate_units(step, data):
                 problems.append(_no_appliance_problem(step, data))
         if data.chefs and step.attention_segments() and not candidate_chefs(step, data):
-            problems.append(_no_chef_problem(step, data))
+            if step.pinned_chef:
+                problems.append(_no_chef_problem(step, data))
+            else:
+                jobs = unticked.setdefault(step.skill_name or step.skill, {})
+                jobs.setdefault(step.name.split(' (batch')[0], []).append(step.id)
+    for skill, jobs in unticked.items():
+        names = [f'"{name}"' for name in jobs]
+        problems.append(Problem(
+            'skill', f'Nobody cooking is ticked for {skill}: {_listed(names)} {"needs" if len(names) == 1 else "need"} it.',
+            [i for ids in jobs.values() for i in ids], f'Tick {skill} for someone in Chefs, or add a helper who can.'))
     return problems
 
 
 def candidate_chefs(step: Step, data: PlanInput):
-    """Who may do a step's hands-on moments. Skills are soft, like holding times: the chef it's been given to
-    (whatever they're ticked for); otherwise everyone cooking who has the skill; and when nobody cooking has it,
-    everyone, so the meal still gets planned and the plan flags who's doing a job they aren't ticked for."""
+    """Who may do a step's hands-on moments: only someone cooking who's ticked for its skill (and, when it's been
+    given to someone, only them). Skills are a real limit, not a cost: nobody is given a job they can't do."""
+    chefs = [c for c in data.chefs if c.can(step.skill)]
     if step.pinned_chef:
-        return [c for c in data.chefs if c.id == step.pinned_chef]
-    return [c for c in data.chefs if c.can(step.skill)] or list(data.chefs)
+        return [c for c in chefs if c.id == step.pinned_chef]
+    return chefs
 
 
 def _no_chef_problem(step: Step, data: PlanInput):
-    """Only one way a step can have nobody: it's been given to someone who isn't cooking this meal."""
-    return Problem('chef', f'{step.dish_name}: "{step.name}" is given to someone who isn\'t cooking this meal.',
-                   [step.id], 'Choose someone else for this step, or add them to the meal.')
+    """Nobody can do a step given to someone: they aren't cooking, or aren't ticked for it."""
+    label = f'{step.dish_name}: "{step.name}"'
+    skill = step.skill_name or step.skill
+    given = next((c for c in data.chefs if c.id == step.pinned_chef), None)
+    if step.pinned_chef and given is None:
+        return Problem('chef', f'{label} is given to someone who isn\'t cooking this meal.',
+                       [step.id], 'Choose someone else for this step, or add them to the meal.')
+    who = _person([given.name])
+    isnt = "aren't" if given.name == 'You' else "isn't"
+    return Problem('skill', f'{label} is given to {who}, who {isnt} ticked for {skill}.', [step.id],
+                   f'Tick {skill} for {who} in Chefs, or choose someone else for this step.')
 
 
 def _listed(items):
@@ -98,55 +119,6 @@ def _person(names):
     """("You",) -> "you"; one name -> that name; several -> "Alex and Bo". The default cook is called "You"."""
     shown = ['you' if n == 'You' else n for n in names]
     return _listed(shown)
-
-
-def skill_notes(result, data: PlanInput):
-    """Flags jobs given to someone who isn't ticked for their skill, and marks those moments in the plan.
-    One note per person (or group) for jobs the plan chose, one per job for jobs given to someone by hand."""
-    steps = {s.id: s for s in data.steps}
-    chefs = {c.id: c for c in data.chefs}
-    chosen, given, seen = {}, [], set()
-    for t in result['tasks']:
-        step = steps[t['step']]
-        if not step.skill:
-            continue
-        names = []
-        for seg in t['segments']:
-            chef = chefs.get(seg.get('chef'))
-            if chef and not chef.can(step.skill):
-                seg['unskilled'] = True
-                if chef.name not in names:
-                    names.append(chef.name)
-        if not names or t['meal_step'] in seen:
-            continue
-        seen.add(t['meal_step'])
-        skill = step.skill_name or step.skill
-        name = t['name'].split(' (batch')[0]
-        if step.pinned_chef:
-            given.append((tuple(names), skill, name, t))
-        else:
-            group = chosen.setdefault(tuple(names), {'skills': [], 'jobs': [], 'steps': []})
-            if skill not in group['skills']:
-                group['skills'].append(skill)
-            group['jobs'].append(name)
-            group['steps'].append(t['step'])
-    notes = []
-    for names, group in chosen.items():
-        who = _person(names)
-        verb = 'have' if len(names) > 1 or names == ('You',) else 'has'
-        jobs = 'that job' if len(group['jobs']) == 1 else 'those jobs'
-        notes.append(Problem(
-            'skill', f'Nobody cooking is ticked for {_listed(group["skills"])}, so {who} {verb} {jobs}: '
-                     f'{_listed(group["jobs"])}.', group['steps'],
-            f'Fine if {who} can manage; otherwise tick {_listed(group["skills"])} for someone in Chefs, or add a helper who can.'))
-    for names, skill, name, t in given:
-        who = _person(names)
-        isnt = "aren't" if len(names) > 1 or names == ('You',) else "isn't"
-        notes.append(Problem(
-            'skill', f'{t["dish_name"]}: "{name}" is given to {who}, who {isnt} ticked for {skill}.', [t['step']],
-            f'Fine if {who} can manage; otherwise give it to someone else, or tick {skill} for {who} in Chefs.'))
-    result['chefs'] = chef_lists(result['tasks'], data.chefs)  # Again, now the moments are marked.
-    return notes
 
 
 def _no_appliance_problem(step: Step, data: PlanInput):
@@ -165,12 +137,22 @@ def _no_appliance_problem(step: Step, data: PlanInput):
                    f'Split the dish, reduce the quantity, or give it more {holds} in Kitchen.')
 
 
-# When a plan can't follow every rule, the nearest workable one lets food wait longer than it should
-# (as little as possible, and named) and, only if that isn't enough, serves later (up to 4 hours).
+# What a plan costs. Serving late is the worst thing, and only happens when nothing else fits (up to 4 hours).
 MAX_DELAY = 240
-DELAY_WEIGHT = 1000  # Per minute late. Serving late is worse than...
-OVER_WEIGHT = 100  # ...a minute of food waiting longer than it should (it can be kept warm).
-MINOR_OVER = 5  # Minutes over that are worth a mention but not a warning of their own.
+DELAY_WEIGHT = 1000  # Per minute late.
+WAIT_WEIGHT = 10  # Per minute food waits, times spoil_weight.
+OVER_WEIGHT = 100  # Per minute food waits past how long it should, times spoil_weight...
+OVER_STEEPER = [(5, 100), (15, 200)]  # ...and, for food waiting to be served, more per minute past 5 over, then 15.
+WARM_DISCOUNT = 50  # Off each of those minutes while the food's kept warm: softer than sitting out, never free.
+WARM_BOTHER = 150  # For putting something in to keep warm at all (and, in an oven, turning it down).
+WARM_GAP = 5  # Minutes after it's done that food can still go in to keep warm: after that, it's gone cold.
+JUGGLE_WEIGHT = 30  # Per minute a cook spends on two things at once...
+JUGGLE_STEEPER = [(5, 60), (15, 120)]  # ...and more per minute past 5 minutes of it, then past 15.
+KITCHEN_WEIGHT = 15  # Per minute between the first step and serving.
+# Compromises small enough to happen quietly. Past these, the plan says so (and isn't "planned").
+MINOR_OVER = 5  # Minutes over for any one step.
+MINOR_JUGGLE = 10  # Minutes of two things at once for any one cook.
+PLATE_MINUTES = 10  # Food done this close to serving waits on the plate while the rest is finished: "plate up".
 DIAGNOSE_TIME = 2.0  # Seconds for each try...
 DIAGNOSE_BUDGET = 6.0  # ...and for all of them: past this, the reasons found so far are given.
 
@@ -210,13 +192,14 @@ def solve(data: PlanInput):
         return {'status': 'planned', 'start': 0, 'delay': 0, 'tasks': [], 'problems': [], 'explanation': [],
                 'oven_settings': [], 'reminders': [], 'chefs': []}
 
+    # First, a plan whose compromises are all small enough to happen quietly; failing that, the cheapest one
+    # whatever its compromises, saying what they are and what's causing them.
     timing = {}
     began = time.perf_counter()
     built, solver = _run(data)
-    timing['strict'] = round(time.perf_counter() - began, 3)
+    timing['quiet'] = round(time.perf_counter() - began, 3)
     if built:
         result = built.result(solver)
-        result['problems'] = skill_notes(result, data)
         result['explanation'] = explain(result, data)
         timing['objective'] = solver.ObjectiveValue()
         timing['proved'] = abs(solver.ObjectiveValue() - solver.BestObjectiveBound()) < 0.5
@@ -237,42 +220,49 @@ def solve(data: PlanInput):
         result['timing'] = timing
         return result
     result = built.result(solver)
-    problems = []
+    problems = noticeable(result, data)
     if result['delay']:
         result['status'] = 'late'
-        problems.append(Problem(
+        problems.insert(0, Problem(
             'late', f'Everything can\'t be ready on time: the earliest it can all be ready is {result["delay"]} minutes late.',
             suggestion=f'Serve {result["delay"]} minutes later, or change what\'s causing it.'))
-    else:
+    elif problems:
         result['status'] = 'stretched'
-    minor = []
-    for t in result['tasks']:
-        if t['over'] > MINOR_OVER:
-            what = 'before serving' if t['final'] else 'before the next step'
-            problems.append(Problem(
-                'wait', f'{t["dish_name"]}: "{t["name"]}" would be ready {t["wait"]} minutes {what}, '
-                        f'{t["over"]} longer than it should wait.', [t['step']],
-                'Keep it warm, or change what\'s causing the squeeze.'))
-        elif t['over']:
-            minor.append(t)
-    if minor:
-        names = sorted({t['dish_name'].lower() for t in minor})
-        listed = ', '.join(names[:-1]) + f' and {names[-1]}' if len(names) > 1 else names[0]
-        problems.append(Problem(
-            'wait', f'A few things wait a little longer than ideal (up to {max(t["over"] for t in minor)} minutes '
-                    f'more): {listed}.', [t['step'] for t in minor], 'Keep them warm; it won\'t spoil anything.'))
-    if result['status'] == 'stretched' and all(p['kind'] == 'wait' for p in problems) and len(problems) == 1 and minor:
-        # Only a few minutes' extra keeping warm: that's a plan that works, with a note, not a warning.
-        result['status'] = 'planned'
-        result['problems'] = problems
-    else:
-        result['problems'] = problems + causes
-    result['problems'] += skill_notes(result, data)
+    result['problems'] = problems + causes if problems else []
     result['explanation'] = explain(result, data)
     timing['objective'] = solver.ObjectiveValue()
     timing['proved'] = abs(solver.ObjectiveValue() - solver.BestObjectiveBound()) < 0.5
     result['timing'] = timing
     return result
+
+
+def noticeable(result, data: PlanInput):
+    """The compromises in a plan big enough that a cook would notice: food waiting well past how long it should,
+    and a cook doing two things at once for a good while. Smaller ones happen quietly."""
+    problems = []
+    for t in result['tasks']:
+        if t['over'] > MINOR_OVER:
+            what = 'before serving' if t['final'] else 'before the next step'
+            kept = ', kept warm' if t.get('kept_hot') else ''
+            problems.append(Problem(
+                'wait', f'{t["dish_name"]}: "{t["name"]}" would be ready {t["wait"]} minutes {what}{kept}, '
+                        f'{t["over"]} longer than it should wait.', [t['step']],
+                'It may dry out or go cold. Change what\'s causing the squeeze, or serve a little later.'))
+    for chef in result['chefs']:
+        minutes = juggling(chef['items'])
+        if minutes > MINOR_JUGGLE:
+            who = _person([chef['name']])
+            problems.append(Problem(
+                'busy', f'{who[0].upper() + who[1:]} would be doing two things at once for about {minutes} minutes.',
+                sorted({i['step'] for i in chef['items']}),
+                'Add a helper, or let some dishes cook earlier and wait longer.'))
+    return problems
+
+
+def juggling(items):
+    """Minutes one cook spends on two things at once."""
+    return sum(max(0, min(a['end'], b['end']) - max(a['start'], b['start']))
+               for i, a in enumerate(items) for b in items[i + 1:])
 
 
 def _solver(time_limit):
@@ -287,8 +277,8 @@ def _solved(status):
     return status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
 
 
-def _run(data: PlanInput, relax=frozenset(), allow_delay=False, soft_holds=False, time_limit=None):
-    built = _Model(data, relax, allow_delay, soft_holds)
+def _run(data: PlanInput, relax=frozenset(), allow_delay=False, soft=False, time_limit=None):
+    built = _Model(data, relax, allow_delay, soft)
     solver = _solver(time_limit or data.time_limit)
     if _solved(solver.Solve(built.model)):
         return built, solver
@@ -303,8 +293,8 @@ def quick_status(data: PlanInput, limit=1.5):
     built, _ = _run(data, time_limit=limit)
     if built:
         return 'planned'
-    built = _Model(data, allow_delay=True, soft_holds=True)
-    built.model.Minimize(DELAY_WEIGHT * built.delay + OVER_WEIGHT * sum(built.overs))
+    built = _Model(data, allow_delay=True, soft=True)
+    built.model.Minimize(built.delay)
     solver = _solver(limit)
     if not _solved(solver.Solve(built.model)):
         return 'impossible'
@@ -312,16 +302,15 @@ def quick_status(data: PlanInput, limit=1.5):
 
 
 def _run_stretched(data: PlanInput):
-    """The nearest workable plan, in two stages: first the least lateness and over-long waiting; then,
-    keeping to that, the best plan by the usual measures. Much faster than doing both at once."""
-    built = _Model(data, allow_delay=True, soft_holds=True)
+    """The cheapest plan whatever its compromises, in two stages: first the least lateness; then, keeping to that,
+    the cheapest plan. Much faster than doing both at once."""
+    built = _Model(data, allow_delay=True, soft=True)
     model = built.model
-    compromise = DELAY_WEIGHT * built.delay + OVER_WEIGHT * sum(built.overs)
-    model.Minimize(compromise)
+    model.Minimize(built.delay)
     first = _solver(data.stretch_limit)
     if not _solved(first.Solve(model)):
         return None, None
-    model.Add(compromise <= int(round(first.ObjectiveValue())))
+    model.Add(built.delay <= first.Value(built.delay))
     for var in list(built.start.values()) + [built.delay]:
         model.AddHint(var, first.Value(var))
     model.Minimize(built.objective)
@@ -341,7 +330,8 @@ def _no_fit(data: PlanInput):
 
 
 def diagnose(data: PlanInput, stretched=False):
-    """Finds what's stopping a plan by relaxing one kind of rule at a time and seeing if it then fits."""
+    """Finds what's stopping a plan by relaxing one kind of rule at a time and seeing if it then fits: without
+    noticeable compromises, or (stretched) at all."""
     present = {
         'pins': any(s.pinned_start is not None and not s.done for s in data.steps),
         'windows': any(c.windows is not None for c in data.chefs),
@@ -363,7 +353,7 @@ def diagnose(data: PlanInput, stretched=False):
     for key, message, suggestion in candidates:
         if left() <= 0.05:
             return found
-        built, _ = _run(data, relax=frozenset({key}), allow_delay=stretched, soft_holds=stretched, time_limit=left())
+        built, _ = _run(data, relax=frozenset({key}), allow_delay=stretched, soft=stretched, time_limit=left())
         if built:
             found.append(Problem(key.split(':')[0], message, _steps_for(key, data), suggestion))
             if len(found) == 2:
@@ -375,7 +365,7 @@ def diagnose(data: PlanInput, stretched=False):
         for key_b, message_b, suggestion_b in candidates[i + 1:]:
             if left() <= 0.05:
                 return []
-            built, _ = _run(data, relax=frozenset({key_a, key_b}), allow_delay=stretched, soft_holds=stretched,
+            built, _ = _run(data, relax=frozenset({key_a, key_b}), allow_delay=stretched, soft=stretched,
                             time_limit=left())
             if built:
                 return [Problem(key_a.split(':')[0], message_a, _steps_for(key_a, data), suggestion_a),
@@ -394,11 +384,12 @@ def _steps_for(key, data):
 
 
 class _Model:
-    def __init__(self, data: PlanInput, relax=frozenset(), allow_delay=False, soft_holds=False):
+    def __init__(self, data: PlanInput, relax=frozenset(), allow_delay=False, soft=False):
+        """`soft`: compromises cost what they cost; otherwise only ones small enough to happen quietly are allowed."""
         self.data = data
         self.relax = relax
-        self.soft_holds = soft_holds
-        self.overs = []
+        self.soft = soft
+        self.costs = []  # The compromises, each priced (see the weights above).
         self.over_of = {}  # step id -> minutes over its waiting limit
         self.model = model = cp_model.CpModel()
         self.steps = {s.id: s for s in data.steps}
@@ -420,7 +411,7 @@ class _Model:
         self.load = []
         self.preferences = []
         self.kept_hot = {}  # step id -> literal: kept hot (in a warmer or a low oven) until served
-        self.warm_in, self.kept_where = defaultdict(list), {}
+        self.warm_in, self.kept_where, self.warm_from = defaultdict(list), {}, {}
         self._keeping_hot()
         self._timing()
         self._appliances()
@@ -428,7 +419,7 @@ class _Model:
             self._chefs()
         first = model.NewIntVar(data.earliest, latest + last_course, 'first_start')
         model.AddMinEquality(first, list(self.start.values()))
-        objective = (DELAY_WEIGHT * self.delay + OVER_WEIGHT * sum(self.overs) + WAIT_WEIGHT * sum(self.waits) - first
+        objective = (DELAY_WEIGHT * self.delay + sum(self.costs) + WAIT_WEIGHT * sum(self.waits) - KITCHEN_WEIGHT * first
                      + sum(self.preferences))
         if self.load:
             busiest = model.NewIntVar(0, 24 * 60, 'busiest_chef')
@@ -439,7 +430,6 @@ class _Model:
 
     def _timing(self):
         m, data = self.model, self.data
-        holds = 'holds' not in self.relax
         for step in data.steps:
             start, end = self.start[step.id], self.end[step.id]
             for other in step.starts_after:
@@ -451,7 +441,7 @@ class _Model:
             for link in step.after:
                 prev_end = self.end[link.step]
                 m.Add(start >= prev_end + link.min_gap)
-                if link.max_gap is not None and holds:
+                if link.max_gap is not None:
                     m.Add(start <= prev_end + link.max_gap + self._over(link.step))
                 gap = m.NewIntVar(0, 24 * 60, f'gap_{link.step}_{step.id}')
                 m.Add(gap == start - prev_end - link.min_gap)
@@ -460,10 +450,7 @@ class _Model:
             if step.final:
                 served = self.delay + step.serve
                 m.Add(end <= served)
-                hot = self.kept_hot.get(step.id)
-                longer = (step.keeps_hot - step.hold_after) * hot if hot is not None else 0
-                if holds:
-                    m.Add(end >= served - step.hold_after - longer - self._over(step.id))
+                m.Add(end >= served - step.hold_after - self._over(step.id))
                 if not step.done and step.hold_after < SAFE_HOT_HOLD and 'safety' not in self.relax:
                     # Food safety for food that doesn't keep: never longer, even in a stretched plan.
                     m.Add(end >= served - SAFE_HOT_HOLD)
@@ -473,9 +460,12 @@ class _Model:
                 self.wait_of.setdefault(step.id, []).append(wait)
 
     def _keeping_hot(self):
-        """A finished dish can be kept hot to wait longer for serving (up to Step.keeps_hot): in a warming drawer or
-        hot cupboard, or in an oven turned down to WARM_TEMP. It takes a space there from when it's done until it's
-        served; an oven keeping food warm can't cook anything hotter at the same time (see _appliances)."""
+        """A finished dish can be kept hot while it waits for serving: in a warming drawer or hot cupboard, or in an
+        oven turned down to WARM_TEMP. Waiting there past how long it should still costs, just less than sitting out
+        (food dries out kept warm too). It takes a space from when it goes in (when it's done, or later) until it's
+        served, and has to go in while it's still hot (within WARM_GAP); an oven keeping food warm can't cook anything
+        hotter at the same time (see _appliances).
+        Food that only lasts a few minutes (chips, Yorkshire puddings) isn't kept warm: it doesn't keep any better."""
         m, data = self.model, self.data
         warmers = [u for u in data.units if u.kind == 'warmer']
         ovens = [u for u in data.units if u.kind == 'oven' and u.max_temp >= WARM_TEMP]
@@ -489,36 +479,63 @@ class _Model:
                 continue
             served = m.NewIntVar(-24 * 60, 24 * 60, f'served_{step.id}')
             m.Add(served == self.delay + step.serve)
-            places = []
+            warm_from = m.NewIntVar(data.earliest, 24 * 60, f'warm_from_{step.id}')
+            m.Add(warm_from >= self.end[step.id])
+            m.Add(warm_from <= self.end[step.id] + WARM_GAP)
+            places, sizes = [], []
+
+            def place(lit, name):
+                size = m.NewIntVar(0, SAFE_HOT_HOLD, f'warm_for_{name}')
+                m.Add(size == 0).OnlyEnforceIf(lit.Not())
+                sizes.append(size)
+                return m.NewOptionalIntervalVar(warm_from, size, served, lit, f'warm_iv_{name}')
+
             if warmers:
                 lit = m.NewBoolVar(f'warmer_{step.id}')
-                size = m.NewIntVar(0, SAFE_HOT_HOLD, f'warmer_for_{step.id}')
-                warmer_intervals.append(m.NewOptionalIntervalVar(self.end[step.id], size, served, lit, f'warmer_iv_{step.id}'))
-                self.preferences.append(lit)  # Only when it helps...
+                warmer_intervals.append(place(lit, f'{step.id}_warmer'))
+                self.preferences.append(WARM_BOTHER * lit)  # Only when it helps...
                 places.append((lit, 'warmer'))
             for oven in ovens:
                 lit = m.NewBoolVar(f'warm_{step.id}_{oven.id}')
-                size = m.NewIntVar(0, SAFE_HOT_HOLD, f'warm_for_{step.id}_{oven.id}')
-                self.warm_in[oven.id].append((step, m.NewOptionalIntervalVar(self.end[step.id], size, served, lit,
-                                                                             f'warm_iv_{step.id}_{oven.id}')))
-                self.preferences.append(2 * lit)  # ...and a warmer before an oven someone may need.
+                self.warm_in[oven.id].append((step, place(lit, f'{step.id}_{oven.id}')))
+                self.preferences.append((WARM_BOTHER + 1) * lit)  # ...and a warmer before an oven someone may need.
                 places.append((lit, oven.id))
             hot = m.NewBoolVar(f'hot_{step.id}')
             m.Add(sum(lit for lit, _ in places) == hot)
+            m.Add(warm_from == self.end[step.id]).OnlyEnforceIf(hot.Not())
+            # The minutes over its limit spent kept warm: the last ones, as it's kept warm until it's served.
+            warm_over = m.NewIntVar(0, SAFE_HOT_HOLD, f'warm_over_{step.id}')
+            m.Add(warm_over <= sum(sizes))
+            m.Add(warm_over <= self._over(step.id))
+            self.costs.append(-WARM_DISCOUNT * spoil_weight(step.hold_after) * warm_over)
             self.kept_hot[step.id] = hot
             self.kept_where[step.id] = places
+            self.warm_from[step.id] = warm_from
         if warmer_intervals:
             m.AddCumulative(warmer_intervals, [1] * len(warmer_intervals), sum(u.capacity for u in warmers))
 
     def _over(self, step_id):
-        """How far past its waiting limit a step's result may sit: 0 normally; a penalised variable when stretched."""
-        if not self.soft_holds:
-            return 0
+        """How far past its waiting limit a step's result sits: a cost that climbs, and no more than a few minutes
+        unless the plan is soft."""
         if step_id not in self.over_of:
-            over = self.model.NewIntVar(0, 24 * 60, f'over_{step_id}')
+            over = self.model.NewIntVar(0, 24 * 60 if self.soft else MINOR_OVER, f'over_{step_id}')
             self.over_of[step_id] = over
-            self.overs.append(spoil_weight(self.steps[step_id].hold_after) * over)
+            step = self.steps[step_id]
+            # Cooked food gets worse the longer it sits; something prepared waiting for its next step (peeled
+            # potatoes in water) doesn't in the same way, so a long wait stays there rather than moving to the
+            # cooked food to split it up.
+            steeper = OVER_STEEPER if step.final else []
+            self.costs.append(spoil_weight(step.hold_after) * self._steeper(over, OVER_WEIGHT, steeper, f'over_{step_id}'))
         return self.over_of[step_id]
+
+    def _steeper(self, var, weight, steeper, name):
+        """A cost for `var` minutes that climbs: `weight` a minute, plus more a minute past each threshold."""
+        cost = weight * var
+        for threshold, more in steeper:
+            past = self.model.NewIntVar(0, 24 * 60, f'{name}_past_{threshold}')
+            self.model.Add(past >= var - threshold)
+            cost += more * past
+        return cost
 
     def _appliances(self):
         m, data = self.model, self.data
@@ -572,24 +589,36 @@ class _Model:
                             m.Add(present == prev_on[0])
 
     def _chefs(self):
-        """Every hands-on moment goes to exactly one chef who has the skill and is free; nobody does two at once."""
+        """Every hands-on moment goes to exactly one chef who has the skill and is free. A cook does one thing at a
+        time, or two when both are at an appliance (watching two pans, taking a tray out while the eggs fry; not
+        peeling two things), and doing two at once costs more the longer it goes on."""
         m, data = self.model, self.data
         if not data.chefs:
             return
-        busy = defaultdict(list)
+        main = defaultdict(list)  # chef id -> intervals: one thing at a time
+        alongside = defaultdict(list)  # chef id -> intervals done alongside those: one more thing at a time
         minutes = defaultdict(list)
+        extra = defaultdict(list)  # chef id -> minutes done alongside something else
         for step in data.steps:
             if step.done:
                 continue
             allowed = candidate_chefs(step, data)
+            at_appliance = bool(step.appliance or step.appliance_kind)
             for k, (off, mins) in enumerate(step.attention_segments()):
                 if data.now is not None and step.pinned_start is not None and step.pinned_start + off + mins <= data.now:
                     continue  # A moment that's already happened (the start of something under way).
                 literals = {}
+                start = self.start[step.id] + off
                 for chef in allowed:
                     present = m.NewBoolVar(f'chef_{step.id}_{k}_{chef.id}')
-                    start = self.start[step.id] + off
-                    busy[chef.id].append(m.NewOptionalIntervalVar(start, mins, start + mins, present,
+                    first = present
+                    if at_appliance:
+                        first, second = m.NewBoolVar(f'main_{step.id}_{k}_{chef.id}'), m.NewBoolVar(f'side_{step.id}_{k}_{chef.id}')
+                        m.Add(first + second == present)
+                        alongside[chef.id].append(m.NewOptionalIntervalVar(start, mins, start + mins, second,
+                                                                           f'side_{step.id}_{k}_{chef.id}'))
+                        extra[chef.id].append(mins * second)
+                    main[chef.id].append(m.NewOptionalIntervalVar(start, mins, start + mins, first,
                                                                   f'hands_{step.id}_{k}_{chef.id}'))
                     minutes[chef.id].append(mins * present)
                     literals[chef.id] = present
@@ -597,12 +626,17 @@ class _Model:
                 self.seg_chef[(step.id, k)] = literals
         for chef in data.chefs:
             away = [] if 'windows' in self.relax else unavailable(chef, data)
-            intervals = busy[chef.id] + [m.NewIntervalVar(a, b - a, b, f'away_{chef.id}_{a}') for a, b in away]
-            if len(intervals) > 1:
-                m.AddNoOverlap(intervals)
+            blocks = [m.NewIntervalVar(a, b - a, b, f'away_{chef.id}_{a}') for a, b in away]
+            for lane in (main[chef.id], alongside[chef.id]):
+                if lane and len(lane) + len(blocks) > 1:
+                    m.AddNoOverlap(lane + blocks)
             total = m.NewIntVar(0, 24 * 60, f'load_{chef.id}')
             m.Add(total == sum(minutes[chef.id]))
             self.load.append(total)
+            if extra[chef.id]:
+                juggle = m.NewIntVar(0, 24 * 60 if self.soft else MINOR_JUGGLE, f'juggle_{chef.id}')
+                m.Add(juggle == sum(extra[chef.id]))
+                self.costs.append(self._steeper(juggle, JUGGLE_WEIGHT, JUGGLE_STEEPER, f'juggle_{chef.id}'))
 
     def result(self, solver):
         tasks = []
@@ -618,6 +652,7 @@ class _Model:
             task['kept_hot'] = bool(step.id in self.kept_hot and solver.Value(self.kept_hot[step.id]))
             task['kept_in'] = next((place for lit, place in self.kept_where.get(step.id, []) if solver.Value(lit)), None)
             task['kept_until'] = solver.Value(self.delay) + step.serve if task['kept_hot'] else None
+            task['warm_from'] = solver.Value(self.warm_from[step.id]) if task['kept_hot'] else None
             task['pinned'] = step.pinned_start is not None
             task['done'] = step.done
             task['under_way'] = (not step.done and step.pinned_start is not None and self.data.now is not None
@@ -642,8 +677,20 @@ class _Model:
             'explanation': [],
             'oven_settings': settings,
             'reminders': oven_reminders(settings, self.units),
+            'plating': plating(tasks, solver.Value(self.delay)),
             'chefs': chef_lists(tasks, self.data.chefs),
         }
+
+
+def plating(tasks, delay):
+    """When to start plating up for each serving: when the first dish done in its last few minutes comes off. It
+    waits on the plate while the rest is finished, which is how cooking goes. A label for the plan, not a step."""
+    starts = {}
+    for t in tasks:
+        served = delay + t['serve']
+        if t['final'] and not t['kept_hot'] and 0 < served - t['end'] <= PLATE_MINUTES:
+            starts[served] = min(starts.get(served, t['end']), t['end'])
+    return [{'serve': served, 'from': start} for served, start in sorted(starts.items())]
 
 
 def explain(result, data: PlanInput):
@@ -673,7 +720,7 @@ def explain(result, data: PlanInput):
     delay = result.get('delay', 0)
     for t in tasks:
         step = next(s for s in data.steps if s.id == t['step'])
-        if step.final and delay + step.serve - t['end'] >= 10 and not t.get('over'):
+        if step.final and delay + step.serve - t['end'] > PLATE_MINUTES and not t.get('over'):
             out.append({'kind': 'early', 'dish_name': t['dish_name'], 'step_name': t['name'],
                         'minutes': delay + step.serve - t['end'], 'hold': step.hold_after,
                         'kept_hot': t.get('kept_hot', False),
@@ -707,8 +754,7 @@ def chef_lists(tasks, chefs):
             for seg in t['segments']:
                 if seg.get('chef') == chef.id:
                     items.append({'step': t['step'], 'name': t['name'], 'dish_name': t['dish_name'],
-                                  'start': seg['start'], 'end': seg['end'], 'part': seg['part'],
-                                  'unskilled': bool(seg.get('unskilled'))})
+                                  'start': seg['start'], 'end': seg['end'], 'part': seg['part']})
         items.sort(key=lambda i: i['start'])
         out.append({'id': chef.id, 'name': chef.name, 'items': items,
                     'minutes': sum(i['end'] - i['start'] for i in items)})
@@ -726,7 +772,7 @@ def oven_settings(tasks, steps, units, warm=()):
         if t['unit'] and units[t['unit']].kind in TEMPS:
             by_unit[t['unit']].append((t['start'], t['end'], steps[t['step']].temp_min))
     for t in warm:
-        by_unit[t['kept_in']].append((t['end'], t['kept_until'], WARM_TEMP))
+        by_unit[t['kept_in']].append((t['warm_from'], t['kept_until'], WARM_TEMP))
     for unit_id, items in by_unit.items():
         unit = units[unit_id]
         points = sorted({p for start, end, _ in items for p in (start, end)})
