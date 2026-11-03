@@ -30,7 +30,12 @@ INSTALLED_APPS = [
     'recipes',
     'meals',
     'assistant',
-    'web',
+    'web',  # Before allauth, so its templates replace allauth's.
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.google',
+    'allauth.socialaccount.providers.apple',
 ]
 
 MIDDLEWARE = [
@@ -42,6 +47,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -77,9 +83,49 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
 ]
-LOGIN_URL = '/login/'
+LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
+
+# Accounts (django-allauth): log in with an email address and a password, or with Google or Apple.
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'allauth.account.auth_backends.AuthenticationBackend',
+]
+ACCOUNT_LOGIN_METHODS = {'email'}
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*']
+# Signing up logs straight in (so a guest's work carries on without a break) and sends a link to verify the
+# address. Password resets only go to the address on the account.
+ACCOUNT_EMAIL_VERIFICATION = 'optional'
+ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
+ACCOUNT_SESSION_REMEMBER = True
+ACCOUNT_EMAIL_SUBJECT_PREFIX = 'Roast Timer: '
+ACCOUNT_LOGOUT_REDIRECT_URL = '/'
+# allauth's default rate limits stay on: among them, repeated failed logins for an address or from one IP
+# address are refused for a while.
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True  # Google or Apple with the same verified address logs into that account...
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True  # ...and is linked to it.
+SOCIALACCOUNT_PROVIDERS = {}
+if env('GOOGLE_CLIENT_ID'):
+    SOCIALACCOUNT_PROVIDERS['google'] = {
+        'APPS': [{'client_id': env('GOOGLE_CLIENT_ID'), 'secret': env('GOOGLE_CLIENT_SECRET'), 'key': ''}],
+        'SCOPE': ['profile', 'email'],
+    }
+if env('APPLE_SERVICE_ID'):
+    SOCIALACCOUNT_PROVIDERS['apple'] = {
+        'APPS': [{'client_id': env('APPLE_SERVICE_ID'), 'secret': env('APPLE_KEY_ID'), 'key': env('APPLE_TEAM_ID'),
+                  'settings': {'certificate_key': env('APPLE_PRIVATE_KEY', '').replace('\\n', '\n')}}],
+    }
+
+# Email (verification and password resets). Amazon SES by SMTP in production; printed to the log in development.
+EMAIL_BACKEND = env('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend' if DEBUG
+                    else 'django.core.mail.backends.smtp.EmailBackend')
+EMAIL_HOST = env('EMAIL_HOST', 'email-smtp.eu-west-1.amazonaws.com')
+EMAIL_PORT = int(env('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', True)
+EMAIL_HOST_USER = env('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', '')
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', 'Roast Timer <hello@localhost>')
 
 LANGUAGE_CODE = 'en-gb'
 TIME_ZONE = 'Europe/London'

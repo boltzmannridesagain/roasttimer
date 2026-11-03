@@ -146,8 +146,25 @@ def one_meal(rng, index, dishes, templates, limits=None):
         'suggestion': suggestion and {'names': suggestion['names'], 'status': suggestion['status']},
         'over': sum(t.get('over', 0) for t in result['tasks']),
         **shape(result),
+        **longest_dish(data),
+        'meal_minutes': (result.get('delay', 0) + max(s.serve for s in data.steps) - result['start']) if result['tasks'] else None,
         'timing': result.get('timing', {}),
     }
+
+
+def longest_dish(data):
+    """The dish that takes longest on the day: its steps end to end with no gaps (prep, cooking, resting), in
+    minutes. Something to compare a meal's own time with."""
+    steps = {s.id: s for s in data.steps}
+    done = {}
+
+    def through(step):
+        if step.id not in done:
+            done[step.id] = step.duration + max((through(steps[l.step]) for l in step.after if l.step in steps), default=0)
+        return done[step.id]
+
+    best = max(data.steps, key=through, default=None)
+    return {'longest_dish': best.dish_name if best else None, 'longest_dish_minutes': through(best) if best else 0}
 
 
 def shape(result):

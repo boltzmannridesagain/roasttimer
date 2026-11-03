@@ -1,0 +1,11 @@
+{% extends "web/base.html" %}
+{% comment %}Every account page (log in, sign up, password reset, email, connected sign-ins) in the app's own look.{% endcomment %}
+{% block title %}{% block head_title %}{% endblock head_title %} · Roast Timer{% endblock %}
+{% block body %}
+<main class="card">
+  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% block content %}{% endblock content %}
+  <p class="foot">{% if user.is_authenticated %}<a href="/account">Back to your account</a>{% else %}<a href="/">Back to Roast Timer</a>{% endif %}</p>
+</main>
+{% block extra_body %}{% endblock extra_body %}
+{% endblock %}

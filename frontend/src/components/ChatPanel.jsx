@@ -157,7 +157,7 @@ export default function ChatPanel({ meal, onMeal, firstMessage }) {
       {left !== null && (
         <p className="allowance muted">
           {allowance.guest ? 'Guest chat' : 'Chat'} allowance today: {left}% left
-          {allowance.guest && <> · <a href="/signup/">sign up</a> for more</>}
+          {allowance.guest && <> · <a href="/accounts/signup/">sign up</a> for more</>}
         </p>
       )}
     </aside>

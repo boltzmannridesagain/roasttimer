@@ -19,7 +19,7 @@ def chef_dict(c):
 def household_dict(h, user=None):
     return {
         'id': h.id, 'name': h.name, 'guest': h.is_guest,
-        'user': {'username': user.username, 'name': user.first_name} if user and user.is_authenticated else None,
+        'user': {'name': user.first_name, 'email': user.email} if user and user.is_authenticated else None,
         'appliances': [appliance_dict(a) for a in h.appliances.all()],
         'chefs': [chef_dict(c) for c in h.chefs.prefetch_related('skills')],
         'bug_reports': settings.BUG_REPORTS,

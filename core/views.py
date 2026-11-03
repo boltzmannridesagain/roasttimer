@@ -1,7 +1,11 @@
-from django.db.models import Q
+import json
 
-from . import actions
-from .api import HouseholdView, ok
+from django.db.models import Q
+from django.http import HttpResponse
+from django.utils import timezone
+
+from . import account, actions
+from .api import ActionError, HouseholdView, ok
 from .models import Skill
 from .serialize import appliance_dict, chef_dict, household_dict, skill_dict
 
@@ -50,3 +54,33 @@ class ChefDetail(HouseholdView):
     def delete(self, request, chef_id):
         actions.remove_chef(actions.get_chef(self.household, chef_id))
         return ok()
+
+
+class Account(HouseholdView):
+    """The signed-in person's own account: details, and deleting it. Guests have no account."""
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        if not request.user.is_authenticated:
+            raise ActionError('Log in to see your account.', status_code=403)
+
+    def get(self, request):
+        return ok(account.account_dict(request.user))
+
+    def patch(self, request):
+        return ok(account.account_dict(account.update_account(request.user, request.data)))
+
+    def delete(self, request):
+        account.delete_account(request, request.data)
+        return ok()
+
+
+class AccountExport(Account):
+    """"Download my data": everything that's theirs, as a JSON file."""
+
+    def get(self, request):
+        data = account.export_account(request.user, self.household)
+        response = HttpResponse(json.dumps(data, indent=1, ensure_ascii=False), content_type='application/json')
+        day = timezone.localdate().isoformat()
+        response['Content-Disposition'] = f'attachment; filename="roast-timer-data-{day}.json"'
+        return response

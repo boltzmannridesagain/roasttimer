@@ -6,6 +6,13 @@ Roast Timer works out when to do every step of any meal (a weeknight curry, a th
 
 Open Roast Timer. You can use it straight away as a guest: your meals, kitchen and chefs are kept in your browser session. To keep them for good, choose **Sign up** (top right). Anything you've already set up moves into your new account.
 
+### Your account
+
+- **Sign up** with your email address and a password, or with Google or Apple when those are switched on. You're logged in straight away, and we email you a link to check the address.
+- **Log in** with the same email and password. After 5 wrong passwords in 5 minutes, logging in waits for a few minutes, to stop anyone guessing.
+- **Forgotten your password?** On the log in page, enter your email and we'll send a link to set a new one.
+- **Your account page** (choose your name, top right): change your name or email, change your password, connect Google or Apple, **Download my data** (everything that's yours, as one file), and **Delete account**. Deleting asks for your password (or for you to type "delete" if you only sign in with Google or Apple), and removes your kitchen, cooks, recipes, meals and chats for good.
+
 ## Planning a meal
 
 1. On the **Meals** page, give the meal a name, choose when you want to serve, and say how many people are eating.

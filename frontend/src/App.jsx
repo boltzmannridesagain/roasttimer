@@ -7,6 +7,7 @@ import Chefs from './pages/Chefs.jsx'
 import Recipes from './pages/Recipes.jsx'
 import DishPage from './pages/DishPage.jsx'
 import CookPage from './pages/CookPage.jsx'
+import AccountPage from './pages/AccountPage.jsx'
 import Logo from './components/Logo.jsx'
 import ThemeSwitch from './components/ThemeSwitch.jsx'
 
@@ -16,10 +17,12 @@ function Account() {
   if (household.user) {
     const csrf = document.cookie.match(/csrftoken=([^;]+)/)
     return (
-      <form method="post" action="/logout/" className="account">
+      <form method="post" action="/accounts/logout/" className="account">
         <input type="hidden" name="csrfmiddlewaretoken" value={csrf ? csrf[1] : ''} />
-        <span className="avatar" aria-hidden="true">{(household.user.name || household.user.username || '?').slice(0, 1).toUpperCase()}</span>
-        <span>{household.user.name || household.user.username}</span>
+        <NavLink to="/account" className="account-link">
+          <span className="avatar" aria-hidden="true">{(household.user.name || household.user.email || '?').slice(0, 1).toUpperCase()}</span>
+          <span>{household.user.name || household.user.email}</span>
+        </NavLink>
         <button type="submit" className="link">Log out</button>
       </form>
     )
@@ -27,8 +30,8 @@ function Account() {
   return (
     <div className="account">
       <span className="muted">Guest</span>
-      <a href="/login/">Log in</a>
-      <a href="/signup/">Sign up</a>
+      <a href="/accounts/login/">Log in</a>
+      <a href="/accounts/signup/">Sign up</a>
     </div>
   )
 }
@@ -60,6 +63,7 @@ export default function App() {
           <Route path="/recipes" element={<Recipes />} />
           <Route path="/recipes/:dishId" element={<DishPage />} />
           <Route path="/cook/:token" element={<CookPage />} />
+          <Route path="/account" element={<AccountPage />} />
           <Route path="*" element={<p className="page">Page not found.</p>} />
         </Routes>
       </main>

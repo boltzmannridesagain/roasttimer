@@ -32,7 +32,7 @@ def save_bug_report(meal, details, screenshot, user=None):
     folder = settings.BUG_REPORT_DIR
     folder.mkdir(parents=True, exist_ok=True)
     name = f'{timezone.localtime():%Y%m%d-%H%M%S}-m{meal.id}'
-    who = f'{user.username} (user {user.id})' if user and user.is_authenticated else f'guest (household {meal.household_id})'
+    who = f'{user.email} (user {user.id})' if user and user.is_authenticated else f'guest (household {meal.household_id})'
     (folder / f'{name}.txt').write_text(f'{details}\nWho: {who}\n')
     if png is not None:
         (folder / f'{name}.png').write_bytes(png)
