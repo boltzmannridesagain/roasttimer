@@ -54,6 +54,7 @@ export function useMeal(mealId) {
     applyTemplate: (template) => run(() => post(`meals/${mealId}/template`, { template })),
     setChef: (chef, windows) => run(() => post(`meals/${mealId}/chefs`, { chef, windows })),
     removeChef: (chef) => run(() => del(`meals/${mealId}/chefs/${chef}`)),
+    newLink: (chef) => run(() => post(`meals/${mealId}/chefs/${chef}/link`)),
     addCourse: (data) => run(() => post(`meals/${mealId}/courses`, data)),
     addExtra: (dishId, data) => run(() => post(`meal-dishes/${dishId}/extras`, data)),
     removeExtra: (id) => run(() => del(`extras/${id}`)),

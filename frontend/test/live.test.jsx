@@ -41,3 +41,14 @@ describe('the next job card', () => {
     expect(onDone).toHaveBeenCalledWith('3')
   })
 })
+
+describe('steps written for helpers (part 5)', () => {
+  it('says how to do the next job, and the safety check on the last cooking step', () => {
+    const notes = { '3': { how: 'Into batons about the thickness of a finger.' }, '2': { how: 'Turn halfway.', check: 'No pink meat.' } }
+    const { rerender } = render(<ChefNowNext plan={plan} chefId="9" nowMin={-44} notes={notes} />)
+    expect(screen.getByText('Into batons about the thickness of a finger.')).toBeTruthy()
+    rerender(<ChefNowNext plan={plan} chefId="9" nowMin={-60} notes={notes} />)
+    expect(screen.getByText('Turn halfway.')).toBeTruthy()
+    expect(screen.getByText('Check: No pink meat.')).toBeTruthy()
+  })
+})

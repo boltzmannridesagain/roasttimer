@@ -148,7 +148,7 @@ function DayBefore({ plan }) {
   )
 }
 
-function SideCards({ meal, plan }) {
+function SideCards({ meal, plan, actions }) {
   return (
     <div className="side-cards">
       <section className="card">
@@ -171,7 +171,7 @@ function SideCards({ meal, plan }) {
             </div>
           )
         })}
-        <CookLinks meal={meal} chefs={plan.chefs || []} />
+        <CookLinks meal={meal} chefs={plan.chefs || []} actions={actions} />
         <Link to="cook" className="button dark">Start cooking</Link>
       </section>
     </div>
@@ -202,7 +202,7 @@ export default function PlanOverview({ meal, actions }) {
           {list.map((p, i) => <Phase key={i} phase={p} plan={plan} youName={youName} />)}
         </section>
       )}
-      <SideCards meal={meal} plan={plan} />
+      <SideCards meal={meal} plan={plan} actions={actions} />
       <Link to="timeline" className="card timeline-teaser">
         <div className="teaser-bars" aria-hidden="true">
           <span style={{ width: '60%', marginLeft: '20%', background: 'var(--oven)' }} />

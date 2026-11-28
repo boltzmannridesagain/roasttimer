@@ -77,6 +77,9 @@ def check_inputs(data: PlanInput):
         if data.chefs and step.attention_segments() and not candidate_chefs(step, data):
             if step.pinned_chef:
                 problems.append(_no_chef_problem(step, data))
+            elif step.not_chefs and any(c.can(step.skill) for c in data.chefs):
+                problems.append(Problem('chef', f'{label}: everyone cooking who can do it has passed it on.', [step.id],
+                                        'Someone can take it back from their phone, or tick the skill for another cook.'))
             else:
                 jobs = unticked.setdefault(step.skill_name or step.skill, {})
                 jobs.setdefault(step.name.split(' (batch')[0], []).append(step.id)
@@ -91,7 +94,7 @@ def check_inputs(data: PlanInput):
 def candidate_chefs(step: Step, data: PlanInput):
     """Who may do a step's hands-on moments: only someone cooking who's ticked for its skill (and, when it's been
     given to someone, only them). Skills are a real limit, not a cost: nobody is given a job they can't do."""
-    chefs = [c for c in data.chefs if c.can(step.skill)]
+    chefs = [c for c in data.chefs if c.can(step.skill) and c.id not in step.not_chefs]
     if step.pinned_chef:
         return [c for c in chefs if c.id == step.pinned_chef]
     return chefs
@@ -149,6 +152,7 @@ WARM_GAP = 5  # Minutes after it's done that food can still go in to keep warm: 
 JUGGLE_WEIGHT = 30  # Per minute a cook spends on two things at once...
 JUGGLE_STEEPER = [(5, 60), (15, 120)]  # ...and more per minute past 5 minutes of it, then past 15.
 KITCHEN_WEIGHT = 15  # Per minute between the first step and serving.
+CHANGE_COOK_WEIGHT = 60  # On cooking day, for each hands-on moment given to someone other than who had it before.
 # Compromises small enough to happen quietly. Past these, the plan says so (and isn't "planned").
 MINOR_OVER = 5  # Minutes over for any one step.
 MINOR_JUGGLE = 10  # Minutes of two things at once for any one cook.
@@ -624,6 +628,8 @@ class _Model:
                     literals[chef.id] = present
                 m.AddExactlyOne(literals.values())
                 self.seg_chef[(step.id, k)] = literals
+                if data.now is not None and step.prefer_chef in literals and len(literals) > 1:
+                    self.preferences.append(CHANGE_COOK_WEIGHT * (1 - literals[step.prefer_chef]))
         for chef in data.chefs:
             away = [] if 'windows' in self.relax else unavailable(chef, data)
             blocks = [m.NewIntervalVar(a, b - a, b, f'away_{chef.id}_{a}') for a, b in away]

@@ -39,6 +39,11 @@ class Step:
     serve: int = 0  # When its dish is served (its course), in minutes from the meal's serve time.
     pinned_start: int | None = None
     pinned_chef: str | None = None
+    # Cooks who've passed this job on from their phone (docs/COOKS_PLAN.md, part 4): never given it again.
+    not_chefs: frozenset[str] = frozenset()
+    # Who had it in the plan before this one: on cooking day, giving it to someone else costs a little, so one
+    # person's change doesn't reshuffle everybody's jobs.
+    prefer_chef: str | None = None
     done: bool = False  # Cooking day: already finished (pinned_start then holds when it started).
     meal_step: str | None = None  # The meal step this came from, when it's one batch of several.
     starts_after: list[str] = field(default_factory=list)  # Steps this one mustn't start before (batch order).

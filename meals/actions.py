@@ -432,22 +432,26 @@ def stop_cooking(meal, reset=False):
     return meal
 
 
-def set_step_progress(step, state):
-    """Mark a step as under way, done, or not started (to undo a mistaken tick)."""
+def set_step_progress(step, state, by=None):
+    """Mark a step as under way, done, or not started (to undo a mistaken tick). `by` is the cook who ticked it
+    from their own link; None is the host on the Cook tab."""
     from django.utils import timezone
 
     now = timezone.now()
     if state == 'started':
-        step.started_at, step.done_at = now, None
+        step.started_at, step.done_at, step.start_assumed = now, None, False
     elif state == 'done':
         step.done_at = now
         if step.started_at is None:
             step.started_at = now - timedelta(minutes=step.duration)  # Ticked straight off: assume it took as planned.
+            step.start_assumed = True
     elif state == 'not_started':
         step.started_at = step.done_at = None
+        step.start_assumed = False
     else:
         raise ActionError('Progress must be started, done or not_started', 'state')
-    step.save(update_fields=['started_at', 'done_at'])
+    step.ticked_by = by
+    step.save(update_fields=['started_at', 'done_at', 'start_assumed', 'ticked_by'])
     touch(step.meal_dish.meal)
     return step
 

@@ -6,35 +6,7 @@ import ChefNowNext from './ChefNowNext.jsx'
 import { stepKinds, kindOfTask } from '../lib/plan.js'
 import { PlanSummary } from './PlanView.jsx'
 import CookLinks from './CookLinks.jsx'
-
-function StepChecklist({ plan, nowMin, progress }) {
-  return (
-    <ol className="checklist">
-      {plan.tasks.map((t) => {
-        const overdue = !t.done && !t.under_way && t.start < nowMin - 2
-        return (
-          <li key={t.step} className={[t.done ? 'done' : '', t.under_way ? 'under-way' : '', overdue ? 'overdue' : ''].join(' ')}>
-            <time>{clockAt(plan.serve_at, t.start)}</time>
-            <div className="what"><strong>{t.name}</strong> <span className="muted">· {t.dish_name}</span>
-              {t.under_way && <span className="tag">under way</span>}
-              {overdue && <span className="tag warn">should have started</span>}
-            </div>
-            <div className="buttons">
-              {t.done ? (
-                <button className="link small" onClick={() => progress(t.meal_step || t.step, 'not_started')}>Undo</button>
-              ) : (
-                <>
-                  {!t.under_way && <button className="small" onClick={() => progress(t.meal_step || t.step, 'started')}>Start</button>}
-                  <button className="small primary" onClick={() => progress(t.meal_step || t.step, 'done')}>Done</button>
-                </>
-              )}
-            </div>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
+import StepChecklist from './StepChecklist.jsx'
 
 // What's cooking right now, with how far along each thing is.
 function CookingNow({ meal, plan, nowMin }) {
@@ -54,6 +26,32 @@ function CookingNow({ meal, plan, nowMin }) {
           </div>
         )
       })}
+    </section>
+  )
+}
+
+// The cook who ticked a step from their own link (none when the host ticked it here).
+export function whoTicked(meal) {
+  const byStep = {}
+  for (const d of meal.dishes || []) for (const st of d.steps || []) if (st.ticked_by) byStep[String(st.id)] = st.ticked_by
+  const names = Object.fromEntries((meal.chefs || []).map((c) => [String(c.chef), c.name]))
+  return (stepId) => names[String(byStep[stepId])] || null
+}
+
+// How to do each step, from the meal's own steps (the cooks' pages also get each dish's safety check).
+function stepNotes(meal) {
+  const out = {}
+  for (const d of meal.dishes || []) for (const st of d.steps || []) if (st.instructions) out[String(st.id)] = { how: st.instructions }
+  return out
+}
+
+// What the cooks have done from their phones, newest first (docs/COOKS_PLAN.md, part 2).
+function FromTheCooks({ events }) {
+  if (!events || !events.length) return null
+  return (
+    <section className="card from-cooks">
+      <span className="label">From the cooks' phones</span>
+      <ul>{events.map((e, i) => <li key={i}><time>{e.at}</time> {e.text}</li>)}</ul>
     </section>
   )
 }
@@ -86,7 +84,7 @@ export default function CookingDay({ meal, actions }) {
         {plan && plan.chefs && plan.chefs.length > 0 && (
           <>
             <h3 style={{ margin: '8px 0 0' }}>Send each cook their jobs</h3>
-            <CookLinks meal={meal} chefs={plan.chefs} />
+            <CookLinks meal={meal} chefs={plan.chefs} actions={actions} />
           </>
         )}
       </section>
@@ -120,8 +118,10 @@ export default function CookingDay({ meal, actions }) {
         </ul>
       )}
       <div className="cook-grid">
-        {shown.map((c) => <ChefNowNext key={c.id} plan={plan} chefId={c.id} nowMin={nowMin} onDone={(step) => actions.progress(step, 'done')} />)}
+        {shown.map((c) => <ChefNowNext key={c.id} plan={plan} chefId={c.id} nowMin={nowMin} notes={stepNotes(meal)}
+          onDone={(step) => actions.progress(step, 'done')} />)}
         <CookingNow meal={meal} plan={plan} nowMin={nowMin} />
+        <FromTheCooks events={meal.cook_events} />
       </div>
       <div className="row-buttons">
         <button className="primary big" onClick={() => actions.cooking('replan')}>Running late? Replan from now</button>
@@ -130,11 +130,11 @@ export default function CookingDay({ meal, actions }) {
       </div>
       <details className="more">
         <summary>Every step</summary>
-        <StepChecklist plan={plan} nowMin={nowMin} progress={actions.progress} />
+        <StepChecklist plan={plan} nowMin={nowMin} progress={actions.progress} whoTicked={whoTicked(meal)} />
       </details>
       <details className="more">
         <summary>Links for each cook</summary>
-        <CookLinks meal={meal} chefs={chefs} />
+        <CookLinks meal={meal} chefs={chefs} actions={actions} />
       </details>
     </div>
   )

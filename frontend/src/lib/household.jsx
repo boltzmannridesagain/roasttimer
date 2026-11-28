@@ -4,7 +4,9 @@ import { get } from './api.js'
 // Who's using the app (guest or account), their kitchen and their chefs, shared by every page.
 const HouseholdContext = createContext(null)
 
-export function HouseholdProvider({ children }) {
+// `skip`: a cook's shared page needs no household, and asking for one would make a guest household for every
+// helper who opens their link.
+export function HouseholdProvider({ children, skip = false }) {
   const [household, setHousehold] = useState(null)
   const [skills, setSkills] = useState([])
   const [categories, setCategories] = useState([])
@@ -19,7 +21,7 @@ export function HouseholdProvider({ children }) {
       setError(e.message)
     }
   }, [])
-  useEffect(() => { reload() }, [reload])
+  useEffect(() => { if (!skip) reload() }, [reload, skip])
   return (
     <HouseholdContext.Provider value={{ household, skills, categories, reload, error }}>
       {children}

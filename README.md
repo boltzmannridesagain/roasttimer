@@ -6,6 +6,7 @@ Plan a roast dinner, or any meal with lots of timed steps. Tell it what you're c
 - **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)**: how to use it.
 - **[docs/PROGRESS.md](docs/PROGRESS.md)**: what's been built and tested.
 - **[docs/DECISIONS.md](docs/DECISIONS.md)**: the choices made along the way, and why.
+- **[docs/COOKS_PLAN.md](docs/COOKS_PLAN.md)**: the cooks' phones (a link each, ticking jobs, alerts, swaps, helpers planning their own meal). Built 27 Nov 2026, except push alerts.
 
 ## Running it locally
 
@@ -34,6 +35,7 @@ docker compose run --rm frontend npx vitest run      # front end components
 docker compose run --rm web python manage.py llm_ping          # one tiny model call to check the keys
 docker compose run --rm web python manage.py llm_usage --days 14   # model calls, tokens and cost per day
 docker compose run --rm web python manage.py load_library      # reload the standard recipes
+docker compose run --rm web python manage.py cook_stats --days 30   # what the cooks' phones were used for
 docker compose run --rm web python manage.py chat_eval --budget 0.10   # a few scripted chats against the real model
 docker compose run --rm web python manage.py chat_suite --sample 20 --budget 0.25   # the test suite: personas x test chats, real model
 ```
@@ -45,7 +47,7 @@ docker compose run --rm web python manage.py chat_suite --sample 20 --budget 0.2
 | `planner/` | The scheduler. Plain Python with Google OR-Tools (CP-SAT); knows nothing about the web app. |
 | `core/` | Households (a guest's or an account's), the kitchen (appliances), chefs and skills. |
 | `recipes/` | The recipe library: dishes, steps, ingredients, meal templates. `library.py` holds the standard recipes. |
-| `meals/` | Meals: dishes at quantities, their steps, who's cooking, and the plan. `actions.py` holds every edit. |
+| `meals/` | Meals: dishes at quantities, their steps, who's cooking, and the plan. `actions.py` holds every edit; `cooks.py` the cooks' own links. |
 | `assistant/` | The chat: the model connection (Bedrock Converse), tools, usage log and limits. |
 | `web/` | The page that loads the React app, and sign-up / log-in pages. |
 | `frontend/` | The React app (Vite). |

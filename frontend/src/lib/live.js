@@ -40,16 +40,45 @@ export function until(minutes) {
 
 export const HEADS_UP = 5 // Minutes before a job when it's highlighted.
 
-// A short beep when something becomes due (only if the person has switched sound on).
-export function beep() {
+// Sound. Phones only play sound after a tap, so a page that will beep later makes its sound player during one
+// (unlockSound) and reuses it, rather than making a new one each time.
+let sound = null
+
+function player() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext
+  if (!AudioContext) return null
+  if (!sound) sound = new AudioContext()
+  if (sound.state === 'suspended' && sound.resume) sound.resume()
+  return sound
+}
+
+export function unlockSound() {
   try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext
-    const ctx = new AudioContext()
+    const ctx = player()
+    if (!ctx) return
     const osc = ctx.createOscillator()
-    osc.frequency.value = 880
-    osc.connect(ctx.destination)
+    const gain = ctx.createGain()
+    gain.gain.value = 0 // Silent: just enough to be allowed to play later.
+    osc.connect(gain).connect(ctx.destination)
     osc.start()
-    osc.stop(ctx.currentTime + 0.25)
+    osc.stop(ctx.currentTime + 0.01)
+  } catch {
+    // No sound available; the screen still shows it.
+  }
+}
+
+// A short beep when something becomes due (only if the person has switched sound on); `times` beeps in a row.
+export function beep(times = 1) {
+  try {
+    const ctx = player()
+    if (!ctx) return
+    for (let i = 0; i < times; i++) {
+      const osc = ctx.createOscillator()
+      osc.frequency.value = 880
+      osc.connect(ctx.destination)
+      osc.start(ctx.currentTime + i * 0.35)
+      osc.stop(ctx.currentTime + i * 0.35 + 0.25)
+    }
   } catch {
     // No sound available; the screen still shows it.
   }

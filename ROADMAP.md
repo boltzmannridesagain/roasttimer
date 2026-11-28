@@ -138,6 +138,9 @@ Home cooking of any kind plus small catering (not commercial kitchens).
 - Starters and desserts.
 - Importing a recipe from a web page.
 - Other meal types beyond roasts (Christmas dinner is the obvious next one).
+- Alerts on a locked phone (web push) for the cooks' phones: the rest of [docs/COOKS_PLAN.md](docs/COOKS_PLAN.md) was
+  built on 27 Nov 2026 (a link for each cook, ticking their own jobs, alerts in the page, passing jobs between
+  cooks, steps written for helpers, helpers planning their own meals, and a kitchen screen).
 
 ## Still to decide
 

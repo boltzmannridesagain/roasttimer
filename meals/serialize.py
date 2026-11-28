@@ -17,7 +17,7 @@ def step_dict(s):
         'pinned_start': s.pinned_start.isoformat() if s.pinned_start else None,
         'pinned_appliance': s.pinned_appliance_id, 'pinned_chef': s.pinned_chef_id, 'edited': s.edited,
         'started_at': s.started_at.isoformat() if s.started_at else None,
-        'done_at': s.done_at.isoformat() if s.done_at else None,
+        'done_at': s.done_at.isoformat() if s.done_at else None, 'ticked_by': s.ticked_by_id,
         'day_before': s.day_before, 'for_ahead': s.for_ahead,
     }
 
@@ -57,7 +57,7 @@ def meal_dict(meal):
         'courses': [{'id': c.id, 'name': c.name, 'serve_at': timezone.localtime(c.serve_at).isoformat()}
                     for c in meal.courses.all()],
         'chefs': [
-            {'chef': mc.chef_id, 'name': mc.chef.name, 'windows': mc.windows}
+            {'chef': mc.chef_id, 'name': mc.chef.name, 'windows': mc.windows, 'token': mc.token}
             for mc in meal.meal_chefs.select_related('chef')
         ],
         'plan': meal.plan,
@@ -65,6 +65,17 @@ def meal_dict(meal):
         'plan_built_at': meal.plan_built_at.isoformat() if meal.plan_built_at else None,
         'started_at': meal.started_at.isoformat() if meal.started_at else None,
         'share_token': meal.share_token,
+        'cook_events': cook_events(meal),
         'undo': undo_dict(meal),
     })
     return data
+
+
+def cook_events(meal, limit=8):
+    """What the cooks did from their own links while cooking, newest first, for the host's Cook tab."""
+    if not meal.started_at:
+        return []
+    events = meal.cook_events.filter(created_at__gte=meal.started_at).exclude(kind='opened')[:limit]
+    return [{'kind': e.kind, 'text': e.text, 'chef': e.chef_id,
+             'at': timezone.localtime(e.created_at).strftime('%H:%M')} for e in events]
+

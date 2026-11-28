@@ -197,7 +197,7 @@ Choices made while building, with the reason for each. Chris made the ones marke
 115. **Each cook's link and QR code are on the plan, beside Who's cooking**, as soon as there's a plan, not only once cooking starts **(Chris asked)**. People get their jobs in advance.
 116. **QR codes are made in the page** with one small library (qrcode-generator) and drawn as SVG squares, dark on white whatever the theme, because phone cameras read that best. Nothing is sent anywhere to make them.
 117. **A cook's page shows their whole day** ("All my jobs today") under now and next, with past jobs greyed out. It reuses the Timeline's list for each cook.
-118. **Still one link per meal.** A cook's link opens on their jobs but can show everyone's. Separate secret links per cook, or links that expire, would matter for hired help; not done.
+118. *Replaced by decision 149: each cook now has a link of their own.* **Still one link per meal.** A cook's link opens on their jobs but can show everyone's. Separate secret links per cook, or links that expire, would matter for hired help; not done.
 
 ## Keeping food warm, and fixes for meals that don't fit
 
@@ -269,4 +269,111 @@ Choices made while building, with the reason for each. Chris made the ones marke
 146. **Email goes through Amazon SES by SMTP** **(Chris)**, set by `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD`. In development, emails are printed to the web container's log.
 147. **Failed logins use allauth's limits:** 5 wrong passwords for one address in 5 minutes, or 10 a minute from one IP address, and logging in waits. Password resets and sign-ups have limits too.
 148. **Deleting an account deletes everything in it at once** (kitchen, cooks, recipes, meals, chats), after the password, or typing "delete" for Google- or Apple-only accounts. Records of chat spending are kept without the account, so the daily spending figures stay right. "Download my data" gives everything as one JSON file.
+
+## The cooks' phones (docs/COOKS_PLAN.md)
+
+Chris (27 Nov): build all six parts now, one after the other, documenting as we go. Where the plan's decisions
+table had a suggestion and no answer yet, the suggestion was used; each one says so.
+
+149. **Each cook on a meal has a link of their own** (part 1). `MealChef.token`, random like the meal's (128 bits).
+  It opens on that cook's jobs and can still show everyone's. The meal's link stays as it was: everyone's jobs,
+  view-only, and it doesn't expire. Both are on the Plan tab and the Cook tab, each with Copy link and a QR code.
+  Taking a cook off a meal and putting them back gives them a new link.
+150. **A cook's own link stops working 2 days after the meal's last serving** (the plan's suggestion). After that it
+  shows only "<meal> is over" and a thank-you, no plan. The meal's view-only link doesn't run out, as before.
+151. **The host can make a new link for a cook**, which turns the old one off at once ("New link", with a check
+  first). For a link sent to the wrong person, or forwarded further than meant.
+152. **A cook ticks only their own jobs** (part 2): theirs in the current plan, ones given to them, and ones they
+  ticked themselves (a job ticked Done drops out of the plan's lists, but they may need to undo it). Anyone else's
+  is refused with "That's someone else's job". Taking a job over is part 4. The meal's view-only link can't tick.
+153. **Ticking waits for Start cooking** on the host's Cook tab. Before that the cook's page says the buttons come
+  once cooking starts. Starting is left to the host, who sees the whole kitchen.
+154. **Who ticked a step, and whether its start was real, are saved** (`MealStep.ticked_by`, `start_assumed`). Done
+  without Start still takes the step to have run as planned, but is now marked as a guess, so later learning from
+  real times can leave it out. A tick on the host's Cook tab records nobody.
+155. **Any cook can press "Running behind? Replan from now"** (the plan's suggestion), after a check that it's for
+  everyone. The host sees a line saying who did it.
+156. **Cooks' pages refresh every 10 seconds while cooking**, every 30 before, and straight away after their own tap.
+  It's plain polling on the platform's Postgres engine; none of the triggers in STANDARDS.md for live updates
+  through Valkey or websockets applies.
+157. **30 taps a minute from one cook's link**, counted in Django's cache (the platform's one way to cache). There's
+  no login, so this stops a leaked link doing much.
+158. **What cooks do is kept as cook events** (`meals.CookEvent`): started, finished, un-ticked, running behind, and
+  later passing, taking, popping out and planning a meal of their own. The host's Cook tab shows the last 8 since
+  cooking started ("From the cooks' phones"). Opening a link is counted at most every 6 hours. Events keep only
+  the cook's name as the host typed it and what was done, and stay (without the meal) when a meal is deleted, so
+  the counts in part 6 survive.
+159. **Done is on the jobs a cook is doing now, as well as the next one**, and sends the meal step's id rather than a
+  batch's ("12~2"). Found while building: on the host's cards, Done on one batch of several would have asked for a
+  step that doesn't exist.
+160. **Alerts are in the page only** (part 3): a beep and a short buzz a minute before each of the cook's jobs, and two
+  beeps and a longer buzz when it's due, with the words on screen for a minute. Only for the link's own cook, and
+  only while the page is open on screen. Alerts on a locked phone need web push, which stays for later as the plan
+  says (it's not in STANDARDS.md yet, and needs the platform's scheduled jobs).
+161. **"Turn on alerts" is a tap each time the page is opened, not remembered.** Phones only play sound or buzz after
+  a tap on the page, so a remembered "on" would promise alerts that couldn't sound.
+162. **The screen is kept on while alerts are on and cooking has started** (the browser's Screen Wake Lock), asked for
+  again whenever the page comes back on screen. Where a browser can't, the page says to keep it on screen.
+163. **One sound player, made during the tap and reused.** Phones may refuse to play from one made later. The host's
+  Beep for each step uses the same one. Buzzing works on Android; iPhones don't let web pages buzz, so there it's
+  the beep and the words.
+164. **"Can't do it" passes a job on for good** (part 4). It goes to another cook who's ticked for it, and the plan
+  never gives it back to the one who passed it (`MealStep.not_chefs`) unless they take it back themselves. It's
+  refused when nobody else cooking can do it, with a pointer to Who cooks.
+165. **"Free now?" offers up to 3 jobs** that someone else has, starting within the next hour, not yet started, and
+  that this cook is ticked for. Taking one gives it to them (`pinned_chef`), even over the host's own choice; the
+  host sees a line saying so. The plan still chooses when it happens: taking a job isn't starting it now, because
+  doing an oven job early would spoil the food.
+166. **"Popping out" until a time** means no jobs from now until then (`MealChef.away`), kept apart from the free
+  times the host set, so "I'm back" undoes exactly that and nothing else. It only counts on cooking day. The time
+  must be later than now and no more than 2 hours after the meal.
+167. **On cooking day, a job changing hands costs 60 for each hands-on moment** (`CHANGE_COOK_WEIGHT`), about the
+  same as 4 minutes of food waiting or 4 more minutes in the kitchen. So a tick, a pass or a replan doesn't
+  reshuffle everyone's jobs unless that clearly helps. Plans before the day are worked out as before.
+168. **Each change is a line for the host**: "Sam passed "Make the gravy" to Jo", "Jo took "Peel the carrots" from
+  Sam", "Sam popped out until 17:30", "Sam is back".
+169. **When everyone who can do a job has passed it on**, the plan says that, rather than "Nobody cooking is ticked
+  for", which would be wrong.
+170. **A line on how to do each step is kept in `recipes/helper_notes.py`** (part 5), keyed by dish and step name, and
+  the loader uses it only where `library.py` has no instructions of its own. That keeps `library.py` readable;
+  `tests/test_helper_notes.py` catches a note whose step was renamed and any template step left without one. All 155
+  steps that had none now have one (84 of them in the templates).
+171. **Each note says how, briefly, and how to tell it's done where that helps** ("until it coats the back of a
+  spoon"). Whole-dish food-safety checks stay the dish's own safety text and are shown once, as "Check: …" with
+  the dish's last cooking step on the cook's card, rather than repeated on every step. The host's cards show the
+  how but not the check, which the host already sees on the dish.
+172. **Notes reach a meal when a dish is added to it.** A meal's steps are copies, so meals made before this keep
+  the steps they copied and show notes only where those had instructions.
+173. **Children's jobs (laying the table and so on) are left for later** (the plan's suggestion).
+174. **Changed from the plan: a helper's own meal starts from the menu, not their skills** (part 6). The plan said
+  their new kitchen's cook would have the skills they were ticked for. But a new kitchen's "You" can do
+  everything, which is right for someone running their own meal, and a helper's narrower skills would only get in
+  the way. What they've just seen work is the menu. So **Cook this menu yourself** copies the meal's dishes, at the
+  same quantities and in the same courses, into a new meal in their own kitchen, a week today at the same time.
+  **Plan your own meal** opens the start page.
+175. **Only dishes from the standard library come across.** The host's own recipes (including ones the chat added)
+  stay with the host, and so do the cooks, free times and notes. The link already shows the dishes' names, so
+  nothing new is shared.
+176. **The invitation shows once the meal should be on the table** (the plan's ready time, which is later than the
+  serve time when the plan is running late) on a cook's page, and on a cook's link that has run out. It works
+  from the meal's view-only link too. The host's Cook tab gets a line when someone uses it.
+177. **`manage.py cook_stats --days 30` counts what the cooks' phones are used for** (the plan's suggestion: an events
+  table, no tracking scripts): meals cooked, meals with a cook's link opened, links opened, taps, steps done from a
+  phone and how many had a real start, running behind, jobs passed on and taken, popping out, and helpers who
+  planned their own meal.
+178. **Fixed on the way: a cook's page no longer makes a household.** Opening a cook's link in a browser made a guest
+  household for every helper, twice over: the page itself (`web.views.app`) and the app's `/api/me`. Neither is
+  needed there. The build plan's 30-day clear-out (R-3) would only have removed them later. Found by counting
+  households around the browser check.
+179. **The kitchen screen is a view of the meal's own link** ("Show as a kitchen screen" under Everyone's jobs today):
+  the clock, every cook's now and next and the oven reminders, in big type for a tablet or a TV, with alerts for
+  everyone's jobs (with names) and the screen kept on. It's view-only like the link it comes from, so it can sit on
+  the counter without anyone ticking things by accident.
+180. **Found in the browser check: the safety check isn't repeated when a step already says it.** Roast chicken's own
+  instructions include its "no pink meat" check, so the card showed it twice. A check is now left off when the
+  step's words already contain it. The thank-you card also showed while a late meal still had jobs left, so it now
+  waits for the plan's ready time (176).
+181. **On a cook's own page, once they can tick, the tick list is their day.** The minute-by-minute list (with each
+  job's start, check and finish moments) folds away under "My whole day, minute by minute", because the two lists
+  made the phone page very long. Everyone else's view of a cook's jobs is as before.
 

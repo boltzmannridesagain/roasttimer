@@ -40,7 +40,7 @@ export default function App() {
   // A cook's shared page is for someone who was only sent a link: no menu or account, just the brand and the switch.
   const shared = useLocation().pathname.startsWith('/cook/')
   return (
-    <HouseholdProvider>
+    <HouseholdProvider skip={shared}>
       <header className="topbar">
         <div className="topbar-inner">
           <NavLink to="/" className="brand"><Logo /> Roast Timer</NavLink>

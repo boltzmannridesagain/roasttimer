@@ -537,6 +537,34 @@ details.more[open] > summary { margin-bottom: 10px; }
 .cook-qr .qr { border-radius: 8px; max-width: 100%; height: auto; }
 .cook-qr code { font-size: 12px; overflow-wrap: anywhere; }
 .my-day { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+/* The cooks' phones (docs/COOKS_PLAN.md). */
+.chef-live .how { display: block; font-size: 15px; line-height: 1.4; }
+.chef-live .now .how { font-size: 14px; color: var(--muted); }
+.chef-live .check { display: block; font-size: 14px; font-weight: 600; border-left: 3px solid var(--accent); padding-left: 8px; }
+.chef-live .now-job { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.my-ticks { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.kitchen-screen { display: flex; flex-direction: column; gap: 16px; max-width: none; }
+.kitchen-screen .clock { font-size: 96px; }
+.kitchen-screen .cook-bar .to-go { font-size: 22px; }
+.kitchen-screen .cook-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.kitchen-screen .chef-live h3 { font-size: 28px; }
+.kitchen-screen .chef-live .next strong.big { font-size: 34px; }
+.kitchen-screen .oven-next { font-size: 20px; }
+.kitchen-alert { background: var(--butter); color: #263229; border-radius: var(--radius); padding: 14px 18px; font-family: var(--display); font-size: 30px; }
+@media (max-width: 640px) { .kitchen-screen .clock { font-size: 56px; } }
+.own-meal { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.own-meal p { margin: 0; }
+.help-out { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.offers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.offers li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.offers button, .help-out .row-buttons button { white-space: nowrap; }
+.my-day-folded { margin-top: 16px; }
+.help-out input[type="time"] { margin-left: 6px; }
+.alerts { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.alerts.ringing { background: var(--butter); color: #263229; }
+.alerts .big { font-family: var(--display); font-size: 24px; }
+.from-cooks ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.from-cooks time { font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
 .my-day h2 { margin: 0; }
 .timeline li.past { opacity: 0.45; }
 .tip .fix { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }

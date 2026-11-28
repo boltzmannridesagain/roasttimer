@@ -190,12 +190,32 @@ Open the meal's **Cook** tab and choose **Start cooking** when you begin.
 Each cook has their own page, ready as soon as there's a plan, so you can send it ahead. On the **Plan** tab, under **Who's cooking**, each person has:
 - **Copy link**, to send by text or WhatsApp
 - **QR code**, for them to scan with their phone camera across the kitchen
+- **New link**, which makes a fresh one and turns the old one off (if a link went to the wrong person)
 
 The same links are on the **Cook** tab, before and after you start cooking.
 
-On their phone they see a clock, what they're doing now and next, and **All my jobs today**: every job of theirs with its time and dish, with jobs that are over greyed out. Anything made ahead is listed too. Tapping **Everyone** shows all the cooks' jobs. The page updates by itself and needs no login. It only shows the plan; it can't change anything.
+On their phone they see a clock, what they're doing now and next, and **All my jobs today**: every job of theirs with its time and dish, with jobs that are over greyed out. Anything made ahead is listed too. Tapping **Everyone** shows all the cooks' jobs. The page updates by itself and needs no login.
 
-Anyone with a meal's link can see every cook's jobs on it (it's one link per meal), and it doesn't expire.
+**Ticking jobs off from their phone.** Once you've pressed **Start cooking**, each cook's page has **Tick off my jobs**: their own jobs with **Start**, **Done** and **Undo**, the same as your Every step list. They can only tick their own. **Running behind? Replan from now** works from their phone too, and replans everyone's day. Their page refreshes every 10 seconds while you're cooking, so everyone sees each other's ticks.
+
+**Passing jobs on, helping out and popping out.** On their own page a cook can:
+- tap **Can't do it** beside a job to pass it to someone else who's ticked for it (it won't come back to them);
+- under **Free now?**, tap **Take it** on a job coming up that someone else has, to do it instead;
+- under **Popping out?**, say when they'll be back and tap **Pop out**: they get no jobs until then, or until they tap **I'm back**.
+
+Each time, the plan is worked out again from now, keeping everyone else's jobs where they are as far as it can. You see a line for each on your Cook tab.
+
+**How to do each job.** Under each job, a cook's page says briefly how to do it and how to tell it's done ("Done when a knife slides in easily"), for helpers who haven't done it before. With a dish's last cooking step it also shows the dish's safety check, such as "no pink meat".
+
+**Alerts on their phone.** A cook taps **Turn on alerts** on their page. It then beeps (and buzzes, on Android) a minute before each of their jobs and again when it's due, with the job in big letters, and keeps the screen on while you cook. It only works while the page is open on screen, so prop the phone up rather than pocketing it. They tap it again each time they open the page, because phones only allow sound after a tap.
+
+On your Cook tab, **From the cooks' phones** shows what they've done ("Sam finished "Peel the potatoes""), and Every step says who ticked each one.
+
+**After the meal.** Once it's served, each cook's page thanks them and offers **Cook this menu yourself**, which copies the same dishes into a new meal in their own Roast Timer (a week today, same time), and **Plan your own meal**. Your own recipes, your cooks and your notes don't go with it.
+
+Below the cooks is **Everyone's jobs (view only)**: one link showing every cook's jobs, for the fridge or a tablet. It can't change anything and doesn't expire. On it, **Show as a kitchen screen** turns a tablet or TV into a big clock with every cook's now and next and the oven reminders, and it can beep for everyone's jobs.
+
+A cook's own link stops working two days after the meal. After that it just says the meal is over.
 
 ## Reporting a problem
 

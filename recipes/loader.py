@@ -6,6 +6,7 @@ from django.db import transaction
 from core.models import Skill
 from core.skills import ensure_standard_skills
 
+from .helper_notes import NOTES
 from .library import CATEGORIES, DISHES, TEMPLATES
 from .models import Category, Dish, DishStep, Ingredient, MealTemplate
 
@@ -60,7 +61,7 @@ def load_library():
             ends = step.get('ends')
             temp = step.get('temp') or (None, None)
             DishStep.objects.update_or_create(dish=dish, order=i, defaults=dict(
-                name=step['name'], instructions=step.get('instructions', ''),
+                name=step['name'], instructions=step.get('instructions') or NOTES.get((spec['key'], step['name']), ''),
                 skill=skills.get(step.get('skill')), appliance_kind=step.get('appliance') or '',
                 duration=step['duration'], duration_per=Decimal(str(step.get('per', 0))),
                 duration_scale=step.get('scale', DishStep.KG),

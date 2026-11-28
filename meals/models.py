@@ -138,6 +138,12 @@ class MealStep(models.Model):
     # Cooking day.
     started_at = models.DateTimeField(null=True, blank=True)
     done_at = models.DateTimeField(null=True, blank=True)
+    # Who last ticked it, from their own link (None: the host, on the Cook tab), and whether its start time is a
+    # guess (ticked Done without Start, so it's taken to have run as planned). Real times are worth learning from.
+    ticked_by = models.ForeignKey(Chef, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    start_assumed = models.BooleanField(default=False)
+    # Cooks who passed this job on from their phone (chef ids): the plan never gives it back to them.
+    not_chefs = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ['meal_dish__order', 'meal_dish_id', 'order', 'id']
@@ -153,6 +159,11 @@ class MealChef(models.Model):
     chef = models.ForeignKey(Chef, on_delete=models.CASCADE, related_name='+')
     # [{"from": iso datetime or null, "to": iso datetime or null}, ...]
     windows = models.JSONField(default=list, blank=True)
+    # This cook's own link (docs/COOKS_PLAN.md, part 1): their jobs, and ticking only their own. The meal's
+    # share_token stays the view-only link to everyone's jobs.
+    token = models.CharField(max_length=40, default=new_share_token, unique=True)
+    # Popped out, from their phone: {"from": iso, "to": iso}. Not free in between; None when they're around.
+    away = models.JSONField(null=True, blank=True)
 
     class Meta:
         ordering = ['chef__order', 'chef_id']
@@ -172,3 +183,26 @@ class MealSnapshot(models.Model):
 
     class Meta:
         ordering = ['-id']
+
+
+class CookEvent(models.Model):
+    """Something a cook did from their own link, or that happened to the links (docs/COOKS_PLAN.md): the host sees
+    the recent ones on the Cook tab, and `cook_stats` counts them. Only what the host typed (a cook's name) and what
+    was done; kept when the meal is deleted, without it, so the counts survive."""
+
+    OPENED, STARTED, DONE, UNDONE, LATE = 'opened', 'started', 'done', 'undone', 'late'
+    PASSED, TOOK, AWAY, BACK, OWN_MEAL = 'passed', 'took', 'away', 'back', 'own_meal'
+
+    meal = models.ForeignKey(Meal, null=True, blank=True, on_delete=models.SET_NULL, related_name='cook_events')
+    chef = models.ForeignKey(Chef, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    kind = models.CharField(max_length=20)
+    text = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-id']
+        indexes = [models.Index(fields=['kind', 'created_at'])]
+
+    def __str__(self):
+        return f'{self.kind}: {self.text}'
+

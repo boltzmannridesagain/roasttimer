@@ -126,7 +126,8 @@ class MealStepProgress(HouseholdView):
 
 
 class CookView(APIView):
-    """A chef's view of a meal from a shared link: read-only, no login, no household."""
+    """A cook's view of a meal from a link: no login, no household (meals/cooks.py). The meal's own link is
+    view-only; a cook's own link opens on their jobs."""
 
     authentication_classes = []
     permission_classes = []
@@ -134,14 +135,49 @@ class CookView(APIView):
     def get(self, request, token):
         from django.utils import timezone
 
-        meal = Meal.objects.filter(share_token=token).first()
-        if meal is None:
-            raise NotFound('Meal')
-        if meal.started_at and (not meal.plan_built_at or (timezone.now() - meal.plan_built_at).total_seconds() > 120):
+        from .cooks import cook_payload, find_link, link_open, note_opened
+
+        meal, mc = find_link(token)
+        fresh = not meal.plan_built_at or (timezone.now() - meal.plan_built_at).total_seconds() > 120
+        if meal.started_at and fresh and link_open(meal):
             build_plan(meal)  # Keep a cooking-day plan fresh for people following the link.
-        return ok({'name': meal.name, 'serve_at': timezone.localtime(meal.serve_at).isoformat(),
-                   'guests': meal.guests, 'started_at': meal.started_at.isoformat() if meal.started_at else None,
-                   'plan': meal.plan})
+        if link_open(meal):
+            note_opened(meal, mc)
+        return ok(cook_payload(meal, mc))
+
+
+class CookAct(APIView):
+    """A cook ticking their own jobs, or saying they're running behind, from their own link (meals/cooks.py)."""
+
+    authentication_classes = []
+    permission_classes = []
+
+    def post(self, request, token):
+        from .cooks import act, cook_payload
+
+        meal, mc = act(token, request.data)
+        return ok(cook_payload(meal, mc))
+
+
+class CookOwnMeal(HouseholdView):
+    """A helper planning a meal of their own from the link they were sent: the same menu, in their own kitchen."""
+
+    def post(self, request, token):
+        from .cooks import copy_menu, find_link, log
+        from .models import CookEvent
+
+        source, mc = find_link(token)
+        meal, left_out = copy_menu(source, self.household)
+        log(source, mc, CookEvent.OWN_MEAL, f'{mc.chef.name if mc else "Someone with the link"} planned this menu for themselves')
+        return ok({'meal': meal.id, 'left_out': left_out}, 201)
+
+
+class MealChefLink(HouseholdView):
+    def post(self, request, meal_id, chef_id):
+        from .cooks import new_cook_link
+
+        new_cook_link(actions.get_meal(self.household, meal_id), chef_id)
+        return ok(meal_dict(actions.get_meal(self.household, meal_id)))
 
 
 class MealBugReport(HouseholdView):

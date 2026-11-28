@@ -80,6 +80,7 @@ def plan_input(meal: Meal, now=None) -> PlanInput:
                 final=s.id not in needed, serve=serve,
                 pinned_start=pinned,
                 pinned_chef=str(s.pinned_chef_id) if s.pinned_chef_id else None,
+                not_chefs=frozenset(str(c) for c in (s.not_chefs or [])),
                 done=s.done_at is not None,
             ))
     for step in steps:
@@ -87,8 +88,22 @@ def plan_input(meal: Meal, now=None) -> PlanInput:
         if category:
             step.after += [Link(str(i)) for i in cooking_steps.get(category, []) if str(i) != step.id]
     units = appliance_units(meal.household)
-    return PlanInput(steps=split_into_batches(steps, units), units=units, chefs=meal_chefs(meal),
+    steps = split_into_batches(steps, units)
+    if now is not None:
+        before = previous_cooks(meal)
+        for step in steps:
+            step.prefer_chef = before.get(step.id)
+    return PlanInput(steps=steps, units=units, chefs=meal_chefs(meal, now),
                      now=minutes_from_serve(meal, now) if now else None)
+
+
+def previous_cooks(meal):
+    """Who had each step (or batch) in the meal's last plan, so a replan on the day can keep people's jobs."""
+    out = {}
+    for chef in (meal.plan or {}).get('chefs', []):
+        for item in chef.get('items', []):
+            out.setdefault(str(item['step']), str(chef['id']))
+    return out
 
 
 def split_into_batches(steps, units):
@@ -123,7 +138,7 @@ def split_into_batches(steps, units):
     return out
 
 
-def meal_chefs(meal):
+def meal_chefs(meal, now=None):
     chefs = []
     for mc in meal.meal_chefs.select_related('chef').prefetch_related('chef__skills'):
         windows = None
@@ -133,9 +148,29 @@ def meal_chefs(meal):
                 start = minutes_from_serve(meal, parse_datetime(w['from'])) if w.get('from') else -24 * 60
                 end = minutes_from_serve(meal, parse_datetime(w['to'])) if w.get('to') else 24 * 60
                 windows.append((start, end))
+        if mc.away and now is not None:
+            # Popped out from their phone (docs/COOKS_PLAN.md, part 4): not free from then until they're back.
+            away = (minutes_from_serve(meal, parse_datetime(mc.away['from'])),
+                    minutes_from_serve(meal, parse_datetime(mc.away['to'])))
+            windows = without(windows or [(-24 * 60, 24 * 60)], away)
         chefs.append(Chef(id=str(mc.chef_id), name=mc.chef.name, skills={s.key for s in mc.chef.skills.all()},
                           windows=windows))
     return chefs
+
+
+def without(windows, gap):
+    """Free times (start, end) with a gap taken out of them."""
+    a, b = gap
+    out = []
+    for start, end in windows:
+        if end <= a or start >= b:
+            out.append((start, end))
+            continue
+        if start < a:
+            out.append((start, a))
+        if b < end:
+            out.append((b, end))
+    return out
 
 
 def appliance_units(household):

@@ -605,3 +605,106 @@ No errors in the console.
 - In dark mode the big clock card on cooking pages stays light. It's readable, but it stands out.
 
 The two test meals were deleted afterwards and light mode was put back.
+
+## The cooks' phones (docs/COOKS_PLAN.md, 2026-11-27)
+
+### Part 1: a link for each cook
+
+- Each cook on a meal has their own link (`MealChef.token`, migration `meals/0012`; existing cooks were each given
+  one). It opens on their jobs, marked "(me)", and Everyone still shows the rest.
+- The meal's own link is now listed as "Everyone's jobs (view only)", with its own Copy link and QR code.
+- "New link" beside each cook makes a new one and turns the old one off.
+- A cook's link stops working 2 days after the meal's last serving and then says the meal is over.
+- `meals/cooks.py` holds the link rules; `CookView` serves both kinds of link.
+- **Tests:** `tests/test_cooks_phones.py` (own links, nothing created by following one, new link turns the old one
+  off, only the host makes new links, running out after 2 days) and three more in `frontend/test/cooklinks.test.jsx`.
+
+### Part 2: Start and Done from the cook's phone
+
+- Once cooking has started, a cook's own page has **Tick off my jobs**: their jobs in time order with Start, Done and
+  Undo, plus Done on the jobs they're doing now and the next one.
+- **Running behind? Replan from now** on a cook's page replans everyone's day from now.
+- Each tick saves who did it and whether the start time is real (migration `meals/0013`). The host's Every step
+  list says "ticked by Sam", and the Cook tab shows **From the cooks' phones**, the last 8 things cooks did.
+- `meals.CookEvent` keeps what cooks do. Opening a link is counted at most every 6 hours.
+- Cooks' pages refresh every 10 seconds while cooking. 30 taps a minute per link at most.
+- The checklist moved into `StepChecklist.jsx`, shared by the host's Cook tab and the cook's page.
+- **Fixed on the way:** Done on a batch ("batch 2 of 3") sent the batch's id and would have failed; it now sends the
+  meal step's.
+- **Tests:** eight more in `tests/test_cooks_phones.py` (own jobs only, not someone else's, not from the meal's link,
+  waiting for Start cooking, guessed starts marked, running behind, the tap limit, opening counted once) and two in
+  `frontend/test/cooklinks.test.jsx`.
+
+### Part 3: each phone nudges its own cook
+
+- **Turn on alerts** on a cook's own page: a beep and a buzz a minute before each of their jobs, two beeps and a
+  longer buzz when it's due, and the job in large type on a yellow card for a minute.
+- The screen is kept on while alerts are on and cooking has started, where the browser allows it.
+- `frontend/src/lib/alerts.js` works out which nudges are due (`alertsDue`) and keeps the screen on (`useWakeLock`).
+  `beep()` in `live.js` now reuses one sound player, unlocked by the tap.
+- Not built: alerts on a locked phone (web push), as planned.
+- **Tests:** `frontend/test/alerts.test.jsx` (a nudge a minute before and one at the start, never twice, and the tap
+  turning alerts on and asking to keep the screen on).
+
+### Part 4: swap and hand back
+
+- **Can't do it** beside each of a cook's jobs passes it to another cook who can do it, for good.
+- **Free now?** lists up to 3 jobs coming up in the next hour that someone else has and this cook could do, each
+  with **Take it**.
+- **Popping out?** takes a time they'll be back; they get no jobs until then, and **I'm back** ends it early
+  (migration `meals/0014`).
+- The planner: `Step.not_chefs` (never given to these cooks), `Step.prefer_chef` (who had it in the last plan) and
+  `CHANGE_COOK_WEIGHT`, so on cooking day jobs stay with the people who have them unless moving one clearly helps.
+  `meal_chefs` takes an away time out of a cook's free times (`without`).
+- **Tests:** six more in `tests/test_cooks_phones.py` (a replan keeps everyone's jobs; passing moves only that job
+  and it never comes back; refused when nobody else can; offers and taking one; popping out and coming back; a time
+  that's already passed) and two in `frontend/test/cooklinks.test.jsx`.
+
+### Part 5: steps written for helpers
+
+- `recipes/helper_notes.py`: a line for each of the 155 library steps that had no instructions, written for
+  someone who hasn't done it before, with how to tell it's done.
+- A cook's card shows the how under each job they're doing now and the next one, and "Check: …" (the dish's safety
+  text) with the dish's last cooking step. The host's cards show the how.
+- The cook's page gets the notes as `notes` (meal step id to how and check).
+- **Tests:** `tests/test_helper_notes.py` (every note matches a step, none replaces the library's own, every template
+  step says how, none too long), one more in `tests/test_cooks_phones.py` and one in `frontend/test/live.test.jsx`.
+- Not done: children's jobs, as planned.
+
+### Part 6: helpers become hosts
+
+- After the serve time, a cook's page says **Thanks for cooking, Sam!** with **Cook this menu yourself** and **Plan your
+  own meal**. A cook's link that has run out shows the same.
+- **Cook this menu yourself** (`POST /api/cook/<token>/own-meal`, `copy_menu` in `meals/cooks.py`) makes a new meal
+  in the helper's own kitchen with the same standard dishes, quantities and courses, a week today, and opens it.
+- `python manage.py cook_stats --days 30` prints the counts.
+- **Fixed on the way:** cook pages no longer make a guest household for each helper (the page view skips it for
+  `/cook/`, and `HouseholdProvider skip`).
+- **Tests:** three more in `tests/test_cooks_phones.py` (the same menu in their own kitchen, the host's own recipes
+  left out, the counts) and one in `frontend/test/cooklinks.test.jsx`.
+
+### Later: the kitchen screen
+
+- **Show as a kitchen screen**, under Everyone's jobs today on the meal's own link: a big clock, every cook's card,
+  the oven reminders, alerts for everyone's jobs and the screen kept on. **Leave the kitchen screen** goes back.
+- `useCookAlerts(plan, '*', …)` nudges for every cook's jobs, naming the cook.
+- **Tests:** one in `frontend/test/alerts.test.jsx`.
+
+### Checked in a browser (2026-11-27, headless Chromium)
+
+A script (`var/browser-trial/cooks.js`, git-ignored, run in the Playwright container on the web container's
+network) plays a roast chicken dinner for You and Sam: the host's Plan tab; Sam's own link on a 390-pixel phone;
+alerts on; Start and Done on his first job; taking a job from You, passing it back, popping out and coming back;
+the host's Cook tab; the kitchen screen at 1280 pixels; and, on a meal that's over, the thank-you card and Cook
+this menu yourself opening the copy in a new browser. No console errors. The host saw all six of Sam's lines.
+
+**Fixed after looking**
+- Guest households: the first run made 4 where 2 were expected (the host's and the helper's own meal). Opening a
+  cook's page made one, through the page view and `/api/me`; both now skip it (decision 178). The rerun made 2.
+- Roast chicken's card showed its safety check twice (decision 180).
+- The thank-you card showed while a late meal still had jobs to do; it now waits for the ready time.
+- "Take it" wrapped onto two lines.
+- The cook's own page was very long with both lists; the minute-by-minute one now folds away (decision 181).
+
+The test meals and households were deleted afterwards.
+
